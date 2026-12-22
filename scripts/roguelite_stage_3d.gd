@@ -119,6 +119,7 @@ func _ready() -> void:
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
     salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, _max_salts())
+    shield_charges = clampi(int(profile.get("shield_charges", shield_charges)), 0, int(saved_upgrades.get("shield", 0)))
     var saved_ammo_reserves: Variant = profile.get("ammo_reserves", {})
     var saved_magazines: Variant = profile.get("magazine_ammo", {})
     ammo_reserves = saved_ammo_reserves.duplicate(true) if saved_ammo_reserves is Dictionary else {}
@@ -842,7 +843,7 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
     var reaper_rank := int(upgrades.get("reapers_due", 0))
     if reaper_rank > 0:
         var healing := (3 + (reaper_rank - 1) * 2) * (2 if was_miniboss else 1)
-        var max_hp := 100 + int(upgrades.get("vitality", 0)) * 10
+        var max_hp := _max_player_health()
         player_health = mini(max_hp, player_health + healing)
     var ammo_rank := int(upgrades.get("ammo_scavenger", 0))
     if ammo_rank > 0 and fire_unlocked and stage_rng.randf() < 0.15 * float(ammo_rank):
@@ -851,16 +852,16 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
         ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + 1)
     var salt_rank := int(upgrades.get("salt_harvest", 0))
     if salt_rank > 0:
-        salts = mini(Arsenal.MAX_SALTS, salts + salt_rank * (2 if not was_miniboss else 4))
+        salts = mini(_max_salts(), salts + salt_rank * (2 if not was_miniboss else 4))
 func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
     run_hud.text = "%s  HP %d/%d  SALT %d/%d  SHIELD %d  RUN %d  BANK %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
-        var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
+        var firearm: Dictionary = Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
-        ammo_hud.text = "%s  %d/%d  RESERVE %d" % [current_weapon.to_upper(), int(magazine_ammo.get(current_firearm_id, int(firearm.get("magazine", 8)))), int(firearm.get("magazine", 8)) + int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)) * 2, int(ammo_reserves.get(ammo_type, 0))]
+        ammo_hud.text = "%s  %d/%d  RESERVE %d" % [current_weapon.to_upper(), int(magazine_ammo.get(current_firearm_id, int(firearm.get("magazine", 8)))), int(firearm.get("magazine", 8)), int(ammo_reserves.get(ammo_type, 0))]
     else:
         ammo_hud.text = "SKY-HOOK  ·  MELEE ONLY"
     var merchant_menu := interaction_open and interaction_target == "merchant"
@@ -1335,21 +1336,24 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
         "currency":
             collect_run_currency(5)
         "firearm":
-            var firearm_ids: Array[String] = Arsenal.firearm_ids()
-            var firearm_id: String = firearm_ids[stage_rng.randi_range(0, firearm_ids.size() - 1)]
-            if not unlocked_firearms.has(firearm_id):
-                unlocked_firearms.append(firearm_id)
-                run_model.call("add_run_item", firearm_id)
-                _ensure_ammo_for_unlocked_weapons()
-            else:
-                var duplicate_weapon: Dictionary = Arsenal.firearm(firearm_id)
+            if not Arsenal.FIREARMS.has(item_id):
+                return
+            if unlocked_firearms.has(item_id):
+                var duplicate_weapon: Dictionary = Arsenal.firearm(item_id)
                 var duplicate_ammo := str(duplicate_weapon.get("ammo_type", "pistol"))
                 ammo_reserves[duplicate_ammo] = mini(_ammo_reserve_cap(duplicate_ammo), int(ammo_reserves.get(duplicate_ammo, 0)) + int(duplicate_weapon.get("pickup_ammo", 12)))
-            fire_unlocked = true
-            current_firearm_id = firearm_id
-            current_weapon = Arsenal.firearm_name(firearm_id)
-            _set_action_unlocked("fire", true)
-            _show_notice("%s FOUND · MAGAZINE %d" % [current_weapon.to_upper(), int(Arsenal.firearm(firearm_id).get("magazine", 8))])
+                _show_notice("DUPLICATE WEAPON — AMMO RECOVERED")
+            elif unlocked_firearms.size() >= 2:
+                _show_notice("TWO WEAPON SLOTS FULL")
+                return
+            elif run_model.call("add_run_item", item_id):
+                unlocked_firearms.append(item_id)
+                _ensure_ammo_for_unlocked_weapons()
+                fire_unlocked = true
+                current_firearm_id = item_id
+                current_weapon = Arsenal.firearm_name(item_id)
+                _set_action_unlocked("fire", true)
+                _show_notice("%s FOUND · SLOT %d/2" % [current_weapon.to_upper(), unlocked_firearms.size()])
         "volt":
             # Legacy pickup compatibility only; no world loot table grants Vigors this way.
             if not unlocked_vigors.has("shock_jockey"):
