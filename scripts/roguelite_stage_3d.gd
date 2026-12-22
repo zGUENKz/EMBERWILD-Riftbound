@@ -103,6 +103,13 @@ func _ready() -> void:
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
     salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, Arsenal.MAX_SALTS)
+    var saved_firearm := str(profile.get("equipped_firearm", current_firearm_id))
+    var saved_vigor := str(profile.get("equipped_vigor", current_vigor_id))
+    if unlocked_firearms.has(saved_firearm):
+        current_firearm_id = saved_firearm
+        current_weapon = Arsenal.firearm_name(saved_firearm)
+    if unlocked_vigors.has(saved_vigor):
+        current_vigor_id = saved_vigor
     if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         _enter_archive_zone()
     _refresh_run_ui()
@@ -1065,6 +1072,8 @@ func _save_profile() -> void:
         return
     var save_data: Dictionary = run_model.call("checkpoint_save_data")
     save_data["salts"] = salts
+    save_data["equipped_firearm"] = current_firearm_id
+    save_data["equipped_vigor"] = current_vigor_id
     if save_data.is_empty():
         push_warning("Save rejected: no valid safe-point snapshot.")
         return
