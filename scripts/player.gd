@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-var game: Node
+var game: Variant
 var move_speed := 92.0
 var max_health := 60
 var health := 60
@@ -10,6 +10,13 @@ var invulnerability := 0.0
 var touch_direction := Vector2.ZERO
 var touch_id := -1
 var touch_start := Vector2.ZERO
+
+func _ready() -> void:
+    var camera := Camera2D.new()
+    camera.position_smoothing_enabled = true
+    camera.position_smoothing_speed = 8.0
+    add_child(camera)
+    camera.make_current()
 
 func _physics_process(delta: float) -> void:
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
