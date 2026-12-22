@@ -71,6 +71,18 @@ static func weapon_upgrade_cost(rank: int) -> int:
 static func vigor(id: String) -> Dictionary:
     return VIGORS.get(id, VIGORS["shock_jockey"]).duplicate(true)
 
+static func vigor_upgraded(id: String, rank: int) -> Dictionary:
+    var power := vigor(id)
+    var level := clampi(rank, 0, 3)
+    power["damage"] = int(power.get("damage", 20)) + level * 5
+    power["radius"] = float(power.get("radius", 5.0)) + float(level) * 0.35
+    power["cooldown"] = maxf(1.0, float(power.get("cooldown", 4.0)) * (1.0 - 0.04 * float(level)))
+    power["control_duration"] = 1.0 + float(level) * 0.35
+    # Rank III converts the Vigor into a stronger placed/area-control variant.
+    power["trap_variant"] = level >= 3
+    power["chain_targets"] = 1 + level
+    return power
+
 static func firearm_name(id: String) -> String:
     return str(firearm(id).get("name", "Broadsider Pistol"))
 
