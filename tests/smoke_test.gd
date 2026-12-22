@@ -82,12 +82,36 @@ func _run() -> void:
     game.call("enemy_defeated", route_boss)
     _expect(int(game.get("route_stage")) == 1, "Defeating a guardian advances the expedition route")
     _expect(str(game.get("biome_name")) == "Gilded Ward", "First Rift Gate opens the Gilded Ward")
+    var projectile: Node2D = Node2D.new()
+    projectile.set_script(load("res://scripts/projectile.gd"))
+    projectile.game = game
+    game.add_child(projectile)
+    game.call("_end_expedition", true)
+    await process_frame
+    _expect(not is_instance_valid(projectile), "Projectiles are cleaned up when an expedition ends")
+    game.call("_enter_game")
+    game.call("start_expedition")
+    game.set("run_essence", 17)
+    var essence_before_death: int = int(game.get("banked_essence"))
+    game.call("_end_expedition", false)
+    _expect(int(game.get("banked_essence")) == essence_before_death, "Unbanked essence is lost on expedition defeat")
+    game.call("_enter_game")
+    game.call("start_expedition")
+    game.set("route_stage", 3)
+    var final_boss: Node2D = Node2D.new()
+    final_boss.set_script(load("res://scripts/enemy.gd"))
+    final_boss.is_boss = true
+    final_boss.position = Vector2(20, 20)
+    game.call("enemy_defeated", final_boss)
+    _expect(int(game.get("phase")) == 0, "Defeating the final guardian ends the expedition")
+    _expect(bool(game.get("expedition_completed")), "Final guardian marks the expedition complete")
     player.set("health", 10)
     game.call("use_potion")
     _expect(int(player.get("health")) == 40, "Potion restores 30 health")
     _expect(int(game.get("potions")) == initial_potions, "Potion use consumes one potion")
 
-    game.call("return_to_camp")
+    if int(game.get("phase")) == 1:
+        game.call("return_to_camp")
     _expect(int(game.get("phase")) == 0, "Expedition can return to camp")
     await process_frame
     _expect(FileAccess.file_exists("user://emberwild_save.json"), "Returning to camp writes a local save")
