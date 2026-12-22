@@ -13,6 +13,8 @@ var touch_start := Vector2.ZERO
 
 func _ready() -> void:
     var camera := Camera2D.new()
+    camera.rotation = deg_to_rad(45.0)
+    camera.zoom = Vector2(1.0, 0.72)
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 8.0
     add_child(camera)
@@ -27,6 +29,9 @@ func _physics_process(delta: float) -> void:
     var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
     if touch_direction.length() > 0.1:
         direction = touch_direction
+    # Camera is rotated 45 degrees for a true elevated 2.5D/isometric presentation.
+    # Rotate input back into world space so screen-relative controls remain intuitive.
+    direction = direction.rotated(PI / 4.0)
     if direction.length() > 0.1:
         facing = direction.normalized()
     velocity = direction * move_speed
@@ -59,24 +64,28 @@ func take_damage(amount: int) -> void:
     game.notice_time = 1.0
 
 func _draw() -> void:
-    var suit := Color("#e0d2ae")
+    var coat := Color("#d9c6a0")
     if invulnerability > 0.0 and int(Time.get_ticks_msec() / 100) % 2 == 0:
-        suit = Color("#ffffff")
-    draw_rect(Rect2(Vector2(-8, 7), Vector2(16, 4)), Color(0.02, 0.06, 0.09, 0.7))
-    # Riftbound pathfinder: tailored coat, brass harness and Rift lantern.
-    draw_rect(Rect2(Vector2(-7, 3), Vector2(5, 7)), Color("#293943"))
-    draw_rect(Rect2(Vector2(2, 3), Vector2(5, 7)), Color("#293943"))
-    draw_rect(Rect2(Vector2(-8, -3), Vector2(16, 10)), suit)
-    draw_rect(Rect2(Vector2(-6, -1), Vector2(12, 3)), Color("#b88a4d"))
-    draw_rect(Rect2(Vector2(-5, -12), Vector2(10, 10)), Color("#bd8d68"))
-    draw_rect(Rect2(Vector2(-7, -14), Vector2(14, 5)), Color("#8f7148"))
-    draw_rect(Rect2(Vector2(-5, -11), Vector2(10, 7)), Color("#344b52"))
-    draw_rect(Rect2(Vector2(-3, -9), Vector2(6, 3)), Color("#b5e4d4"))
-    draw_rect(Rect2(Vector2(-9, -3), Vector2(18, 3)), Color("#a65d4f"))
-    draw_rect(Rect2(Vector2(-9, -5), Vector2(3, 6)), Color("#b88a4d"))
-    draw_rect(Rect2(Vector2(6, -5), Vector2(3, 6)), Color("#b88a4d"))
-    draw_rect(Rect2(Vector2(-8, 4), Vector2(16, 3)), Color("#a65d4f"))
-    draw_set_transform(Vector2(0, -1), facing.angle(), Vector2.ONE)
-    draw_rect(Rect2(Vector2(4, -2), Vector2(12, 4)), Color("#c99a58"))
-    draw_rect(Rect2(Vector2(13, -1), Vector2(8, 2)), Color("#e5c17c"))
+        coat = Color("#fff4d8")
+    # Ground shadow and boot silhouettes establish height above the paving.
+    draw_colored_polygon(PackedVector2Array([Vector2(-13, 8), Vector2(0, 3), Vector2(14, 8), Vector2(0, 13)]), Color(0.015, 0.035, 0.045, 0.62))
+    draw_colored_polygon(PackedVector2Array([Vector2(-8, 3), Vector2(-3, 4), Vector2(-4, 12), Vector2(-10, 11)]), Color("#26323a"))
+    draw_colored_polygon(PackedVector2Array([Vector2(3, 4), Vector2(8, 3), Vector2(10, 11), Vector2(4, 12)]), Color("#26323a"))
+    # Long tailored coat, split tails and brass piping.
+    draw_colored_polygon(PackedVector2Array([Vector2(-8, -5), Vector2(-5, -12), Vector2(5, -12), Vector2(9, -5), Vector2(7, 8), Vector2(2, 12), Vector2(0, 5), Vector2(-3, 12), Vector2(-8, 7)]), coat)
+    draw_colored_polygon(PackedVector2Array([Vector2(-8, -5), Vector2(-5, -11), Vector2(-1, -9), Vector2(-3, 8), Vector2(-8, 7)]), Color("#7d3f3e"))
+    draw_colored_polygon(PackedVector2Array([Vector2(1, -9), Vector2(5, -11), Vector2(9, -5), Vector2(7, 8), Vector2(2, 12)]), Color("#a17b4b"))
+    draw_line(Vector2(0, -8), Vector2(1, 8), Color("#d7b36c"), 1.4)
+    draw_circle(Vector2(2, -2), 1.3, Color("#f2d28d"))
+    # Head, swept-back cap and respirator lens.
+    draw_colored_polygon(PackedVector2Array([Vector2(-5, -13), Vector2(-4, -19), Vector2(2, -21), Vector2(6, -16), Vector2(5, -10), Vector2(-2, -9)]), Color("#b98262"))
+    draw_colored_polygon(PackedVector2Array([Vector2(-6, -17), Vector2(-4, -22), Vector2(4, -22), Vector2(7, -18), Vector2(1, -17)]), Color("#273c43"))
+    draw_line(Vector2(-4, -17), Vector2(5, -17), Color("#c49a58"), 1.5)
+    draw_circle(Vector2(3, -14), 1.5, Color("#8bd2c5"))
+    # Brass lantern and weapon are offset toward the facing direction.
+    draw_set_transform(Vector2(0, -2), facing.angle(), Vector2.ONE)
+    draw_colored_polygon(PackedVector2Array([Vector2(7, -3), Vector2(12, -5), Vector2(14, 0), Vector2(10, 4), Vector2(7, 1)]), Color("#9b7548"))
+    draw_line(Vector2(11, -2), Vector2(22, -2), Color("#d9bd7b"), 2.0)
+    draw_line(Vector2(14, -4), Vector2(23, -4), Color("#f0d59a"), 1.0)
+    draw_circle(Vector2(10, 0), 2.0, Color("#82d8d0"))
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
