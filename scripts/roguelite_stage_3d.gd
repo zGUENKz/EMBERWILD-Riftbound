@@ -4,6 +4,7 @@ extends "res://scripts/visual_slice_3d.gd"
 
 const RunModel = preload("res://scripts/roguelite_run.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
+const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
 const ROOM_CENTERS := {
     "entrance": Vector3(0, 0, 0),
     "combat_01": Vector3(0, 0, -24),
@@ -29,6 +30,8 @@ const ROOM_TINTS := {
 
 var run_model: RefCounted
 var active_room_id := "entrance"
+var archive_zone: Node3D
+var in_archive_zone := false
 var run_damage_bonus := 0
 var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
@@ -81,6 +84,7 @@ func _ready() -> void:
     player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
     _build_room_gates()
+    _build_archive_portal()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
     # The UI builder hides locked actions by default; apply persisted unlocks
@@ -239,6 +243,44 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
 func _build_enemies() -> void:
     # Rooms spawn encounters only when entered; the entrance is a safe staging area.
     pass
+
+func _build_archive_portal() -> void:
+    # A real, deliberate doorway into a separately loaded PackedScene.
+    var portal := Node3D.new()
+    portal.name = "CloudreachArchivePortal"
+    portal.position = Vector3(0, 0, -8.0)
+    world_root.add_child(portal)
+    _box("Archive portal left pier", portal.position + Vector3(-1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
+    _box("Archive portal right pier", portal.position + Vector3(1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
+    _box("Archive portal crown", portal.position + Vector3(0, 4.0, 0), Vector3(4.0, 0.42, 0.65), Color("#c49a5b"), true)
+    _box("Archive portal aperture", portal.position + Vector3(0, 2.0, -0.08), Vector3(2.9, 3.45, 0.08), Color("#426c7c"), false)
+
+func _enter_archive_zone() -> void:
+    if in_archive_zone:
+        return
+    archive_zone = ARCHIVE_ZONE_SCENE.instantiate()
+    add_child(archive_zone)
+    in_archive_zone = true
+    world_root.visible = false
+    player.global_position = Vector3(0, 0.1, 5.0)
+    player.velocity = Vector3.ZERO
+    interaction_open = false
+    interaction_target = ""
+    _show_notice("CLOUDREACH ARCHIVE — THE KEEPER REMEMBERS")
+
+func _exit_archive_zone() -> void:
+    if not in_archive_zone:
+        return
+    if is_instance_valid(archive_zone):
+        archive_zone.queue_free()
+    archive_zone = null
+    in_archive_zone = false
+    world_root.visible = true
+    player.global_position = Vector3(0, 0.1, -4.5)
+    player.velocity = Vector3.ZERO
+    interaction_open = false
+    interaction_target = ""
+    _show_notice("CLOUDREACH — RETURNED TO THE PROMENADE")
 
 func _build_room_gates() -> void:
     # Soft region sensors update encounter context. They do not block or teleport.
@@ -571,14 +613,19 @@ func _refresh_run_ui() -> void:
 
 func _update_interaction_target() -> void:
     var next_target := ""
-    if _is_merchant_room():
+    if in_archive_zone:
+        if player.global_position.distance_to(Vector3(0, 0.1, 8.0)) <= 4.2:
+            next_target = "archive_exit"
+    elif player.global_position.distance_to(Vector3(0, 0.1, -8.0)) <= 4.2:
+        next_target = "archive_portal"
+    if next_target.is_empty() and not in_archive_zone and _is_merchant_room():
         var merchant_position: Vector3 = ROOM_CENTERS[active_room_id] + Vector3(0, 0, -5.8)
         if player.global_position.distance_to(merchant_position) <= 5.4:
             next_target = "merchant"
-    if next_target.is_empty() and active_room_id == "checkpoint":
+    if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
         if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
-    if next_target.is_empty() and active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
+    if next_target.is_empty() and not in_archive_zone and active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         if player.global_position.distance_to(ROOM_CENTERS["rift_sanctum"] + Vector3(0, 0, -5.0)) <= 6.0:
             next_target = "sanctum"
     if next_target != interaction_target:
@@ -593,9 +640,19 @@ func _update_interaction_target() -> void:
             interact_button.text = "SAFE"
         elif interaction_target == "sanctum":
             interact_button.text = "SKILLS"
+        elif interaction_target == "archive_portal":
+            interact_button.text = "ENTER ARCHIVE"
+        elif interaction_target == "archive_exit":
+            interact_button.text = "EXIT ARCHIVE"
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
+        return
+    if interaction_target == "archive_portal":
+        _enter_archive_zone()
+        return
+    if interaction_target == "archive_exit":
+        _exit_archive_zone()
         return
     if interaction_target == "checkpoint":
         if not run_model.call("activate_checkpoint"):
