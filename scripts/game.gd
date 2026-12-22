@@ -205,11 +205,13 @@ func _build_ui() -> void:
 
     music_button = _button(layer, "MUSIC: ON", Vector2(332, 120), Vector2(138, 22))
     music_button.pressed.connect(_toggle_music)
-    music_button.text = "MUSIC: ON" if music_setting else "MUSIC: OFF"
+    music_button.text = "AUDIO PAUSED"
+    music_button.visible = false
 
     sfx_button = _button(layer, "SFX: ON", Vector2(332, 146), Vector2(138, 22))
     sfx_button.pressed.connect(_toggle_sfx)
-    sfx_button.text = "SFX: ON" if sfx_setting else "SFX: OFF"
+    sfx_button.text = "AUDIO PAUSED"
+    sfx_button.visible = false
 
     inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
     inventory_button.pressed.connect(_toggle_inventory)
@@ -353,9 +355,11 @@ func _build_title_menu() -> void:
     settings_title.add_theme_color_override("font_color", Color("#f0d69c"))
     settings_panel.add_child(settings_title)
     settings_music_button = _button(settings_panel, "MUSIC: ON", Vector2(17, 55), Vector2(141, 28))
-    settings_music_button.pressed.connect(_toggle_music)
+    settings_music_button.text = "AUDIO PAUSED"
+    settings_music_button.disabled = true
     settings_sfx_button = _button(settings_panel, "SFX: ON", Vector2(17, 89), Vector2(141, 28))
-    settings_sfx_button.pressed.connect(_toggle_sfx)
+    settings_sfx_button.text = "AUDIO PAUSED"
+    settings_sfx_button.disabled = true
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_settings)
     settings_panel.visible = false
