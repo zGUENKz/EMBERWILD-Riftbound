@@ -40,3 +40,16 @@ func _physics_process(delta: float) -> void:
             enemy.take_damage(damage)
             queue_free()
             return
+    # Projectiles also hit destructible urns and crates. Use the same planar
+    # swept-nearby check as enemy hits so fast bolts cannot pass between frames.
+    for prop in game.breakable_props.duplicate():
+        if not is_instance_valid(prop):
+            game.breakable_props.erase(prop)
+            continue
+        var prop_offset: Vector3 = prop.global_position - global_position
+        var vertical_gap := absf(prop_offset.y - 0.45)
+        prop_offset.y = 0.0
+        if prop_offset.length() <= hit_radius + 0.22 and vertical_gap <= 1.1:
+            prop.call("take_hit", 1)
+            queue_free()
+            return
