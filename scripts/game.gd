@@ -351,6 +351,7 @@ func _spawn_enemy() -> void:
     enemy.game = self
     enemy.health = 36 + (camp_level - 1) * 12
     enemy.max_health = enemy.health
+    enemy.archetype = randi_range(0, 2)
     enemy.move_speed = 29.0 + float(camp_level - 1) * 1.2
     var angle := randf() * TAU
     enemy.position = player.position + Vector2.RIGHT.rotated(angle) * randf_range(145.0, 210.0)
