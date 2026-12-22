@@ -9,6 +9,10 @@ var is_miniboss := false
 var is_ranged := false
 var firearm_id := "broadsider_pistol"
 var ranged_attack_damage := 7
+var stun_time := 0.0
+var burn_time := 0.0
+var burn_tick := 0.0
+var possessed_time := 0.0
 var move_speed := 2.25
 var attack_cooldown := 0.0
 var flash_time := 0.0
@@ -146,6 +150,48 @@ func _physics_process(delta: float) -> void:
     flash_time = maxf(0.0, flash_time - delta)
     if is_instance_valid(body_material):
         body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
+
+    if burn_time > 0.0:
+        burn_time = maxf(0.0, burn_time - delta)
+        burn_tick -= delta
+        if burn_tick <= 0.0:
+            take_damage(4)
+            burn_tick = 0.85
+            if health <= 0:
+                return
+
+    if stun_time > 0.0:
+        stun_time = maxf(0.0, stun_time - delta)
+        velocity.x = 0.0
+        velocity.z = 0.0
+        velocity.y -= 18.0 * delta
+        move_and_slide()
+        return
+
+    if possessed_time > 0.0 and not is_boss and not is_miniboss:
+        possessed_time = maxf(0.0, possessed_time - delta)
+        var rival := _find_nearest_rival()
+        if is_instance_valid(rival):
+            var rival_offset := rival.global_position - global_position
+            rival_offset.y = 0.0
+            if rival_offset.length() > 1.55:
+                var possessed_direction := rival_offset.normalized()
+                velocity.x = possessed_direction.x * move_speed * 1.1
+                velocity.z = possessed_direction.z * move_speed * 1.1
+                rotation.y = atan2(possessed_direction.x, possessed_direction.z)
+            else:
+                velocity.x = 0.0
+                velocity.z = 0.0
+                if attack_cooldown <= 0.0:
+                    rival.take_damage(10)
+                    attack_cooldown = 1.2
+        else:
+            velocity.x = 0.0
+            velocity.z = 0.0
+        velocity.y -= 18.0 * delta
+        move_and_slide()
+        return
+
     var offset := target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
@@ -180,6 +226,35 @@ func _physics_process(delta: float) -> void:
     velocity.y -= 18.0 * delta
     move_and_slide()
 
+func _find_nearest_rival() -> Node3D:
+    var nearest: Node3D
+    var nearest_distance := 14.0
+    for candidate in game.enemies:
+        if candidate == self or not is_instance_valid(candidate):
+            continue
+        var offset: Vector3 = candidate.global_position - global_position
+        offset.y = 0.0
+        if offset.length() < nearest_distance:
+            nearest_distance = offset.length()
+            nearest = candidate
+    return nearest
+
+func apply_stun(duration: float) -> void:
+    stun_time = maxf(stun_time, duration)
+
+func apply_burning(duration: float) -> void:
+    burn_time = maxf(burn_time, duration)
+    burn_tick = minf(burn_tick, 0.15) if burn_tick > 0.0 else 0.15
+
+func apply_possession(duration: float) -> bool:
+    if is_boss or is_miniboss:
+        return false
+    possessed_time = maxf(possessed_time, duration)
+    return true
+
+func apply_launch(upward_speed: float) -> void:
+    velocity.y = maxf(velocity.y, upward_speed)
+    apply_stun(0.65)
 func _fire_ranged_attack(offset: Vector3) -> void:
     var projectile := Node3D.new()
     projectile.set_script(load("res://scripts/projectile_3d.gd"))
