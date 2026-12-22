@@ -492,7 +492,11 @@ func enemy_defeated(enemy: Node3D) -> void:
         for vigor_key in Arsenal.VIGORS.keys():
             vigor_ids.append(str(vigor_key))
         var locked_vigors := vigor_ids.filter(func(id: String) -> bool: return not unlocked_vigors.has(id))
-        var reward_vigor := locked_vigors[stage_rng.randi_range(0, locked_vigors.size() - 1)] if not locked_vigors.is_empty() else vigor_ids[stage_rng.randi_range(0, vigor_ids.size() - 1)]
+        var reward_vigor: String = ""
+        if not locked_vigors.is_empty():
+            reward_vigor = str(locked_vigors[stage_rng.randi_range(0, locked_vigors.size() - 1)])
+        else:
+            reward_vigor = vigor_ids[stage_rng.randi_range(0, vigor_ids.size() - 1)]
         _spawn_ground_pickup(death_position, "vigor", reward_vigor)
         _show_notice("ELITE HUNT COMPLETE — VIGOR CACHE DROPPED")
     elif was_ranged:
