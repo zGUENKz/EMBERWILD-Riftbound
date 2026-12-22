@@ -438,9 +438,9 @@ func _update_interaction_target() -> void:
     if is_instance_valid(interact_button):
         interact_button.visible = not interaction_target.is_empty() and not interaction_open
         if interaction_target == "merchant":
-            interact_button.text = "SHOP · E"
+            interact_button.text = "SHOP"
         elif interaction_target == "checkpoint":
-            interact_button.text = "SAFE · E"
+            interact_button.text = "SAFE"
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
