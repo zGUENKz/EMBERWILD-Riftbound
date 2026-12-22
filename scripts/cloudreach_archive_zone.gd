@@ -46,6 +46,28 @@ func _build_architecture() -> void:
         _block(self, "BrassColumn", Vector3(x, 2.8, -6.8), Vector3(0.65, 5.6, 0.65), Color("#a7804a"), 0.72)
     _block(self, "SanctumServiceDesk", Vector3(0, 0.75, -5.4), Vector3(4.2, 1.5, 1.2), Color("#4c3830"))
     _block(self, "DeskBrassEdge", Vector3(0, 1.52, -5.4), Vector3(4.25, 0.12, 1.24), Color("#c49a5b"), 0.78)
+    # A separate armory station makes weapon upgrades a physical Hub service,
+    # distinct from the Keeper's Sigil / Vigor mastery altar.
+    _block(self, "HubArmoryBench", Vector3(5.0, 0.72, -2.8), Vector3(3.7, 1.44, 1.35), Color("#3b302d"), 0.48)
+    _block(self, "HubArmoryBrassTop", Vector3(5.0, 1.48, -2.8), Vector3(3.82, 0.12, 1.42), Color("#c49a5b"), 0.82)
+    _block(self, "HubArmoryBackRack", Vector3(5.0, 2.65, -4.15), Vector3(3.55, 2.35, 0.22), Color("#263b43"), 0.55)
+    for index in range(3):
+        var rack_weapon := MeshInstance3D.new()
+        rack_weapon.name = "ArmoryDisplayWeapon_%d" % index
+        var weapon_mesh := BoxMesh.new()
+        weapon_mesh.size = Vector3(1.15, 0.13, 0.16)
+        rack_weapon.mesh = weapon_mesh
+        rack_weapon.position = Vector3(3.85 + float(index) * 1.15, 2.55 + float(index % 2) * 0.55, -3.98)
+        rack_weapon.material_override = _mat(Color("#c49a5b"), 0.72)
+        add_child(rack_weapon)
+    var armory_sign := Label3D.new()
+    armory_sign.name = "HubArmorySign"
+    armory_sign.text = "FINK MFG.  /  ARMORY"
+    armory_sign.font_size = 28
+    armory_sign.pixel_size = 0.006
+    armory_sign.position = Vector3(5.0, 4.15, -4.0)
+    armory_sign.modulate = Color("#f4d69c")
+    add_child(armory_sign)
     _block(self, "SanctumWindowFrame", Vector3(0, 3.1, -9.48), Vector3(5.0, 3.4, 0.16), Color("#c49a5b"), 0.7)
     _block(self, "SanctumWindowGlass", Vector3(0, 3.1, -9.36), Vector3(4.55, 2.95, 0.08), Color("#315f70"), 0.25)
     _block(self, "ExitPortalFrame", Vector3(0, 2.2, 8.9), Vector3(3.2, 4.4, 0.4), Color("#bd965c"), 0.65)
