@@ -1071,12 +1071,12 @@ func _save_profile() -> void:
         push_warning("Save rejected: current zone is not an approved safe point.")
         return
     var save_data: Dictionary = run_model.call("checkpoint_save_data")
-    save_data["salts"] = salts
-    save_data["equipped_firearm"] = current_firearm_id
-    save_data["equipped_vigor"] = current_vigor_id
     if save_data.is_empty():
         push_warning("Save rejected: no valid safe-point snapshot.")
         return
+    save_data["salts"] = salts
+    save_data["equipped_firearm"] = current_firearm_id
+    save_data["equipped_vigor"] = current_vigor_id
     var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
     if file == null:
         push_error("Unable to write roguelite checkpoint profile.")
