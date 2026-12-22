@@ -1,6 +1,6 @@
 extends Node2D
 
-var game: Node
+var game: Variant
 var kind := "essence"
 var amount := 1
 var bob := 0.0
