@@ -53,3 +53,11 @@ The project is a **playable prototype**, not a content-complete game. CI validat
 5. At least one real connected district route exists with transitions and boundaries.
 6. Audio can be safely enabled and verified on physical Android hardware.
 7. UI communicates costs, cooldowns, current build, route and failure consequences clearly.
+
+
+## Visual foundation pass (in progress)
+- Added a 45-degree elevated camera with compressed vertical framing and screen-relative touch/keyboard movement conversion.
+- Replaced the flat square arena rendering with a district-aware architectural pass: paving, layered facades, Art Deco arches, elevated transit, lamps, banners, pressure pipes and Rift seams.
+- Reworked the Pathfinder and three enemy silhouettes with layered polygons, volume cues, ground shadows and distinct visual identities.
+- This is custom procedural geometry, not final production art. It must be validated in Godot 4.8 headless CI and then visually checked on the target Android device for camera framing, clipping, readability and sustained performance.
+- The project remains an offline Android semi-open-world action roguelite prototype. This pass does not claim that connected handcrafted districts, traversal abilities, player-selected mutations, final sprite animation or functional audio are complete.
