@@ -266,7 +266,7 @@ func _build_mobile_ui() -> void:
     _action_button(layer, "FIRE", Vector2(-165, -78), Callable(self, "fire_weapon"))
     _action_button(layer, "VOLT", Vector2(-85, -78), Callable(self, "cast_volt"))
 
-func _action_button(parent: Control, caption: String, offset: Vector2, action: Callable) -> void:
+func _action_button(parent: Node, caption: String, offset: Vector2, action: Callable) -> void:
     var button := Button.new()
     button.text = caption
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
