@@ -25,8 +25,11 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
 - Interact: contextual SHOP / SAFE / SKILLS / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss sanctum and the post-boss Rift Sanctum portal).
-- Firearm: unlocked by finding a Rift Pistol pickup; FIRE / F.
-- Special ability: unlocked by finding a Volt pickup; VOLT / Q. Permanent ability mastery is only available in the Rift Sanctum after the stage boss.
+- Firearm: unlocked by finding a firearm pickup; FIRE / F. Each firearm has a finite magazine and a typed reserve; reload with RELOAD / R. Ammo drops from containers and matching ranged enemies.
+- Firearm upgrades: interact with the travelling merchant to improve the equipped gun up to three ranks.
+- Miniboss: one appears in each district elite route; defeating it is the only way to obtain a Vigor.
+- Vigor: obtained only from miniboss drops; cast with VOLT / Q using Salts.
+- Sanctum mastery: each boss awards one Sigil, spent on special masteries such as healing on kill, ammo recovery, Salts recovery and Vigor efficiency.
 
 **Legacy fallback campaign**
 - Potion: POTION button.
