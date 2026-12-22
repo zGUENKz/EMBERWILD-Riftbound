@@ -858,7 +858,7 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s  HP %d/%d  SALT %d/%d  SHIELD %d/%d  RUN %d  BANK %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("permanent_upgrades").get("shield", 0)), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
+    run_hud.text = "%s  HP %d/%d  S %d/%d  SH %d/%d  R %d  B %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("permanent_upgrades").get("shield", 0)), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
         var firearm: Dictionary = Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
@@ -892,7 +892,9 @@ func _refresh_run_ui() -> void:
         shop_weapon_upgrade_button.visible = merchant_menu
         shop_ammo_button.visible = merchant_menu
         shop_weapon_upgrade_button.text = "SALT VIAL +30 · 8"
-        shop_ammo_button.text = "AMMO BUNDLE · %d" % (int(ceil(float(_ammo_shop_cost(str(Arsenal.firearm(current_firearm_id).get("ammo_type", "pistol")))) * 1.7)) if fire_unlocked else 0)
+        var equipped_ammo_type := str(Arsenal.firearm(current_firearm_id).get("ammo_type", "pistol"))
+        shop_brass_button.text = "AMMO PACK · %d" % _ammo_shop_cost(equipped_ammo_type) if fire_unlocked else "AMMO PACK · FIND GUN"
+        shop_ammo_button.text = "AMMO BUNDLE · %d" % int(ceil(float(_ammo_shop_cost(equipped_ammo_type)) * 1.7)) if fire_unlocked else "AMMO BUNDLE · FIND GUN"
         checkpoint_button.visible = checkpoint_menu
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
