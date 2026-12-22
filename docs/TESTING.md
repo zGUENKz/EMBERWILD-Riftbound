@@ -25,6 +25,12 @@ This checklist is for the first Godot editor and Android device pass. It is not 
 - [ ] Craft a healing potion at camp and confirm its count persists after relaunch.
 - [ ] Use a potion during an expedition and verify it restores up to 30 HP.
 
+## Inventory and crafting
+- [ ] Open the BAG panel and verify biome, resource, potion, and upgrade values.
+- [ ] Close the panel and confirm gameplay controls remain responsive.
+- [ ] Craft a potion and verify the recipe consumes the correct resources.
+- [ ] Use a potion below maximum HP and verify the 30 HP recovery cap.
+
 ## Biomes and boss
 - [ ] Camp level 1-2 uses Mosswood visuals.
 - [ ] Camp level 3 unlocks Ashen Fen visuals.
