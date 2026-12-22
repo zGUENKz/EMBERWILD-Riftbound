@@ -59,7 +59,7 @@ func take_damage(amount: int) -> void:
     game.notice_time = 1.0
 
 func _draw() -> void:
-    var suit := Color("#315765")
+    var suit := Color("#d8d1b6")
     if invulnerability > 0.0 and int(Time.get_ticks_msec() / 100) % 2 == 0:
         suit = Color("#ffffff")
     draw_rect(Rect2(Vector2(-8, 7), Vector2(16, 4)), Color(0.02, 0.06, 0.09, 0.7))
@@ -67,13 +67,14 @@ func _draw() -> void:
     draw_rect(Rect2(Vector2(-7, 3), Vector2(5, 7)), Color("#293943"))
     draw_rect(Rect2(Vector2(2, 3), Vector2(5, 7)), Color("#293943"))
     draw_rect(Rect2(Vector2(-8, -3), Vector2(16, 10)), suit)
-    draw_rect(Rect2(Vector2(-6, -1), Vector2(12, 3)), Color("#b98b4e"))
-    draw_rect(Rect2(Vector2(-5, -12), Vector2(10, 10)), Color("#c58f52"))
-    draw_rect(Rect2(Vector2(-7, -14), Vector2(14, 5)), Color("#e0b76f"))
-    draw_rect(Rect2(Vector2(-5, -11), Vector2(10, 7)), Color("#173b4c"))
-    draw_rect(Rect2(Vector2(-3, -9), Vector2(6, 3)), Color("#74c9c2"))
-    draw_rect(Rect2(Vector2(-9, -5), Vector2(3, 6)), Color("#c58f52"))
-    draw_rect(Rect2(Vector2(6, -5), Vector2(3, 6)), Color("#c58f52"))
+    draw_rect(Rect2(Vector2(-6, -1), Vector2(12, 3)), Color("#b88a4d"))
+    draw_rect(Rect2(Vector2(-5, -12), Vector2(10, 10)), Color("#bd8d68"))
+    draw_rect(Rect2(Vector2(-7, -14), Vector2(14, 5)), Color("#526e70"))
+    draw_rect(Rect2(Vector2(-5, -11), Vector2(10, 7)), Color("#263e4a"))
+    draw_rect(Rect2(Vector2(-3, -9), Vector2(6, 3)), Color("#83c8c1"))
+    draw_rect(Rect2(Vector2(-9, -5), Vector2(3, 6)), Color("#b88a4d"))
+    draw_rect(Rect2(Vector2(6, -5), Vector2(3, 6)), Color("#b88a4d"))
+    draw_rect(Rect2(Vector2(-8, 4), Vector2(16, 3)), Color("#a65d4f"))
     draw_set_transform(Vector2(0, -1), facing.angle(), Vector2.ONE)
     draw_rect(Rect2(Vector2(4, -2), Vector2(12, 4)), Color("#c99a58"))
     draw_rect(Rect2(Vector2(13, -1), Vector2(8, 2)), Color("#e5c17c"))
