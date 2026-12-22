@@ -487,13 +487,14 @@ func enemy_defeated(enemy: Node3D) -> void:
     var death_position := enemy.global_position
     super.enemy_defeated(enemy)
     if was_boss:
+        run_model.call("collect_run_currency", 20)
         run_model.call("secure_boss_rewards")
         room_cleared["guardian"] = true
         _build_archive_portal()
         _spawn_ground_pickup(death_position, "boss_sigil")
         _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED")
         return
-    var reward := 8 if was_miniboss else (5 if active_room_id == "elite" else 4)
+    var reward := 12 if was_miniboss else (8 if active_room_id == "elite" else 6)
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
@@ -1335,7 +1336,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
             player_health = mini(_max_player_health(), player_health + 28)
             _show_notice("VITAL FRAGMENT — HP RESTORED")
         "currency":
-            collect_run_currency(5)
+            collect_run_currency(10)
         "firearm":
             if not Arsenal.FIREARMS.has(item_id):
                 return
