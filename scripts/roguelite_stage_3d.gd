@@ -49,12 +49,19 @@ var current_vigor_id := "shock_jockey"
 var unlocked_firearms: Array[String] = []
 var unlocked_vigors: Array[String] = []
 var salts := Arsenal.STARTING_SALTS
+var shield_charges := 0
+var reload_time_remaining := 0.0
+var reload_in_progress := false
 var ammo_reserves: Dictionary = {}
 var magazine_ammo: Dictionary = {}
 var ammo_hud: Label
 var reload_button: Button
 var shop_weapon_upgrade_button: Button
 var shop_ammo_button: Button
+var hub_weapon_one_button: Button
+var hub_weapon_two_button: Button
+var salt_capacity_button: Button
+var shield_button: Button
 var reapers_due_button: Button
 var ammo_scavenger_button: Button
 var salt_harvest_button: Button
@@ -65,8 +72,6 @@ var shop_brass_button: Button
 var shop_tonic_button: Button
 var checkpoint_button: Button
 var vitality_button: Button
-var edge_button: Button
-var ward_button: Button
 var voltage_button: Button
 var mastery_button: Button
 var firearm_cycle_button: Button
@@ -102,8 +107,9 @@ func _ready() -> void:
     # Continue must place the player at the exact safe zone, not at the
     # default entrance transform used for a brand-new campaign.
     var saved_upgrades: Dictionary = run_model.get("permanent_upgrades")
-    player_health = 100 + int(saved_upgrades.get("vitality", 0)) * 10
-    run_damage_bonus = int(saved_upgrades.get("edge", 0)) * 5
+    player_health = _max_player_health()
+    run_damage_bonus = 0
+    shield_charges = int(saved_upgrades.get("shield", 0))
     player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
     _build_room_gates()
@@ -112,7 +118,7 @@ func _ready() -> void:
     # The UI builder hides locked actions by default; apply persisted unlocks
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
-    salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, Arsenal.MAX_SALTS)
+    salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, _max_salts())
     var saved_ammo_reserves: Variant = profile.get("ammo_reserves", {})
     var saved_magazines: Variant = profile.get("magazine_ammo", {})
     ammo_reserves = saved_ammo_reserves.duplicate(true) if saved_ammo_reserves is Dictionary else {}
@@ -143,6 +149,8 @@ func _restore_run_loadout() -> void:
             unlocked_vigors.append(item_id)
     if items.has("rift_pistol") and unlocked_firearms.is_empty():
         unlocked_firearms.append("broadsider_pistol")
+    if unlocked_firearms.size() > 2:
+        unlocked_firearms.resize(2)
     if (items.has("volt_surge") or items.has("volt_amplifier")) and unlocked_vigors.is_empty():
         unlocked_vigors.append("shock_jockey")
     fire_unlocked = not unlocked_firearms.is_empty()
@@ -237,7 +245,7 @@ func _populate_stage_loot() -> void:
         if spaced:
             positions.append(candidate)
     # Containers never contain Vigors. They supply ammo, Salts, health and currency.
-    var drop_kinds: Array[String] = ["firearm", "salts", "ammo_pistol", "ammo_light", "ammo_shells", "ammo_rifle", "ammo_heavy", "ammo_explosive"]
+    var drop_kinds: Array[String] = ["salts", "ammo_pistol", "ammo_light", "ammo_shells", "ammo_rifle", "ammo_heavy", "ammo_explosive"]
     var common_kinds: Array[String] = ["currency", "currency", "currency", "health", "health", "health"]
     for kind in common_kinds:
         drop_kinds.append(kind)
@@ -457,7 +465,7 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false) -> void
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
     enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < 0.30
-    var ranged_pool := ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "repeater", "birdseye_sniper"]
+    var ranged_pool := Arsenal.firearm_ids()
     enemy.firearm_id = ranged_pool[stage_rng.randi_range(0, ranged_pool.size() - 1)]
     enemy.health = 104 if boss else (78 if miniboss else 24)
     enemy.move_speed = 1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))
@@ -484,7 +492,7 @@ func enemy_defeated(enemy: Node3D) -> void:
         _spawn_ground_pickup(death_position, "boss_sigil")
         _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED")
         return
-    var reward := 6 if was_miniboss else (4 if active_room_id == "elite" else 3)
+    var reward := 8 if was_miniboss else (5 if active_room_id == "elite" else 4)
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
@@ -502,11 +510,15 @@ func enemy_defeated(enemy: Node3D) -> void:
     elif was_ranged:
         var enemy_weapon: Dictionary = Arsenal.firearm(enemy_firearm)
         var ammo_type := str(enemy_weapon.get("ammo_type", "light"))
-        var ammo_amount := int(Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12))
-        _spawn_ground_pickup(death_position, "ammo", ammo_type, ammo_amount)
+        if unlocked_firearms.size() < 2 and not unlocked_firearms.has(enemy_firearm):
+            _spawn_ground_pickup(death_position, "firearm", enemy_firearm)
+            _show_notice("RANGED HOSTILE DOWN — %s DROPPED" % Arsenal.firearm_name(enemy_firearm).to_upper())
+        else:
+            var ammo_amount := int(Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12))
+            _spawn_ground_pickup(death_position, "ammo", ammo_type, ammo_amount)
+            _show_notice("RANGED HOSTILE DOWN — %s RECOVERED" % Arsenal.ammo_name(ammo_type).to_upper())
         if not _has_live_enemies():
             room_cleared[active_room_id] = true
-            _show_notice("RANGED HOSTILE DOWN — %s RECOVERED" % Arsenal.ammo_name(ammo_type).to_upper())
     else:
         if stage_rng.randf() < 0.10:
             _spawn_ground_pickup(death_position, "health")
