@@ -41,6 +41,8 @@ func _run() -> void:
         legacy_profile_model.call("load_checkpoint_data", {"profile_version": 1, "stage_index": 2, "checkpoint_room_id": "checkpoint", "banked_currency": 900})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("stage_index")) == 0, "Legacy pre-v2 profile cannot send a fresh run to an unearned checkpoint")
         _expect(int(legacy_profile_model.get("banked_currency")) == 0 and not bool(legacy_profile_model.get("checkpoint_activated")), "Legacy profile reset clears stale checkpoint and pre-1.0 progression")
+        legacy_profile_model.set("banked_currency", 500)
+        legacy_profile_model.get("permanent_upgrades")["edge"] = 3
         legacy_profile_model.call("load_checkpoint_data", {"profile_version": 3, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
         legacy_profile_model.call("collect_run_currency", 7)
