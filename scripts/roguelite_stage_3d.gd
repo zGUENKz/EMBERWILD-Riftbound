@@ -872,13 +872,14 @@ func _refresh_run_ui() -> void:
         if merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
-            interaction_title.text = "RIFT SANCTUM · %d SIGILS" % int(run_model.get("boss_skill_points"))
+            interaction_title.text = "RIFT HUB · %d SIGILS / %d BANK" % [int(run_model.get("boss_skill_points")), int(run_model.get("banked_currency"))]
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
         firearm_cycle_button.visible = fire_unlocked and unlocked_firearms.size() > 1 and not interaction_open
         vigor_cycle_button.visible = volt_unlocked and unlocked_vigors.size() > 1 and not interaction_open
         reload_button.visible = fire_unlocked and not interaction_open
+        reload_button.text = "RELOADING" if reload_in_progress else "RELOAD"
         firearm_cycle_button.text = "GUN: " + current_weapon.to_upper().substr(0, 7)
         vigor_cycle_button.text = "VIGOR: " + Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 6)
     if is_instance_valid(shop_brass_button):
@@ -1181,7 +1182,7 @@ func _ensure_ammo_for_unlocked_weapons(fill_magazine: bool = true) -> void:
         if not ammo_reserves.has(ammo_type):
             ammo_reserves[ammo_type] = int(firearm.get("starting_reserve", 0))
 func select_firearm(firearm_id: String) -> bool:
-    if not unlocked_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
+    if reload_in_progress or not unlocked_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
         return false
     current_firearm_id = firearm_id
     current_weapon = Arsenal.firearm_name(firearm_id)
