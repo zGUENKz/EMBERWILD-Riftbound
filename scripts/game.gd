@@ -85,8 +85,8 @@ func _ready() -> void:
     _refresh_ui()
 
 func _load_progress() -> void:
-    has_save_data = FileAccess.file_exists(SaveSystem.SAVE_PATH)
     var data: Dictionary = SaveSystem.load_game()
+    has_save_data = not data.is_empty()
     banked_essence = int(data.get("essence", 0))
     wood = int(data.get("wood", 0))
     camp_level = maxi(1, int(data.get("camp_level", 1)))
