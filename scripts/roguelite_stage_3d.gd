@@ -108,9 +108,28 @@ func _restore_run_loadout() -> void:
     # Rebuild transient combat unlocks from the loadout persisted at the
     # last deliberate save point. A death still clears run_items entirely.
     var items: Array = run_model.get("run_items")
-    fire_unlocked = items.has("rift_pistol")
-    volt_unlocked = items.has("volt_surge") or items.has("volt_amplifier")
-    current_weapon = "RIFT PISTOL" if fire_unlocked else "Bare Hands"
+    unlocked_firearms.clear()
+    unlocked_vigors.clear()
+    for item in items:
+        var item_id := str(item)
+        if Arsenal.FIREARMS.has(item_id) and not unlocked_firearms.has(item_id):
+            unlocked_firearms.append(item_id)
+        if Arsenal.VIGORS.has(item_id) and not unlocked_vigors.has(item_id):
+            unlocked_vigors.append(item_id)
+    if items.has("rift_pistol") and unlocked_firearms.is_empty():
+        unlocked_firearms.append("broadsider_pistol")
+    if (items.has("volt_surge") or items.has("volt_amplifier")) and unlocked_vigors.is_empty():
+        unlocked_vigors.append("shock_jockey")
+    fire_unlocked = not unlocked_firearms.is_empty()
+    volt_unlocked = not unlocked_vigors.is_empty()
+    if fire_unlocked:
+        current_firearm_id = unlocked_firearms[0]
+        current_weapon = Arsenal.firearm_name(current_firearm_id)
+    else:
+        current_weapon = "Sky-Hook"
+    if volt_unlocked:
+        current_vigor_id = unlocked_vigors[0]
+    salts = Arsenal.STARTING_SALTS
     _set_action_unlocked("fire", fire_unlocked)
     _set_action_unlocked("volt", volt_unlocked)
 
@@ -193,7 +212,7 @@ func _populate_stage_loot() -> void:
                 break
         if spaced:
             positions.append(candidate)
-    var drop_kinds: Array[String] = ["firearm", "volt"]
+    var drop_kinds: Array[String] = ["firearm", "volt", "salts", "salts"]
     var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health", "health", "currency", "health", "currency", "health"]
     for kind in common_kinds:
         drop_kinds.append(kind)
