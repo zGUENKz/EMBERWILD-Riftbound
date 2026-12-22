@@ -31,6 +31,7 @@ var run_damage_bonus := 0
 var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
 var breakable_props: Array[Node3D] = []
+var run_drops: Array[Node3D] = []
 var stage_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
@@ -62,6 +63,8 @@ func _ready() -> void:
     else:
         run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
+    # Use the run seed for every stage-side random decision, including loot placement.
+    stage_rng.seed = int(run_model.get("seed_value"))
     super._ready()
     _build_room_gates()
     _enter_room(active_room_id, true)
@@ -124,6 +127,10 @@ func _build_world() -> void:
     rift_light.omni_range = 7.0
     world_root.add_child(rift_light)
 
+    _populate_stage_loot()
+
+func _populate_stage_loot() -> void:
+    # Destructibles are reset on death; weapon/power caches shift each seeded run.
     var prop_positions: Array[Vector3] = [
         Vector3(4,0,-8), Vector3(-5,0,-17), Vector3(6,0,-31),
         Vector3(-5,0,-43), Vector3(8,0,-54), Vector3(-29,0,-69),
@@ -133,8 +140,21 @@ func _build_world() -> void:
     ]
     for i in range(prop_positions.size()):
         _spawn_breakable_prop(prop_positions[i], i % 3 == 0)
-    _spawn_ground_pickup(Vector3(-7,0,-34), "firearm")
-    _spawn_ground_pickup(Vector3(8,0,-83), "volt")
+    var firearm_cache := Vector3(stage_rng.randf_range(-8.0, -3.0), 0.0, stage_rng.randf_range(-39.0, -31.0))
+    var volt_cache := Vector3(stage_rng.randf_range(3.0, 10.0), 0.0, stage_rng.randf_range(-88.0, -80.0))
+    _spawn_ground_pickup(firearm_cache, "firearm")
+    _spawn_ground_pickup(volt_cache, "volt")
+
+func _reset_stage_loot() -> void:
+    for drop in run_drops.duplicate():
+        if is_instance_valid(drop):
+            drop.queue_free()
+    run_drops.clear()
+    for prop in breakable_props.duplicate():
+        if is_instance_valid(prop):
+            prop.queue_free()
+    breakable_props.clear()
+    _populate_stage_loot()
 
 func _room_landmark(room_id: String, center: Vector3) -> void:
     var tint: Color = ROOM_TINTS[room_id]
@@ -273,6 +293,7 @@ func _spawn_currency(at: Vector3, amount: int) -> void:
     pickup.amount = amount
     pickup.position = at
     add_child(pickup)
+    run_drops.append(pickup)
 
 func collect_run_currency(amount: int) -> void:
     run_model.call("collect_run_currency", amount)
@@ -493,10 +514,7 @@ func _physics_process(delta: float) -> void:
             if is_instance_valid(old_enemy):
                 old_enemy.queue_free()
         enemies.clear()
-        for old_prop in breakable_props.duplicate():
-            if is_instance_valid(old_prop):
-                old_prop.queue_free()
-        breakable_props.clear()
+        _reset_stage_loot()
         fire_unlocked = false
         volt_unlocked = false
         current_weapon = "Bare Hands"
@@ -615,6 +633,7 @@ func _spawn_ground_pickup(at: Vector3, kind: String) -> void:
     pickup.item_kind = kind
     pickup.position = at + Vector3(0, 0.55, 0)
     world_root.add_child(pickup)
+    run_drops.append(pickup)
 
 func _on_breakable_destroyed(at: Vector3) -> void:
     for prop in breakable_props.duplicate():
