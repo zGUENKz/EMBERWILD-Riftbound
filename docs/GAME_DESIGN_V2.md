@@ -16,12 +16,14 @@ The primary campaign is a sequence of authored, semi-open stages with branching 
 
 ### Stage and checkpoint rules
 
-- Each stage is handcrafted from modular open districts and traversal links; landmarks, side paths, encounter composition, destructible placement, rewards, events and merchant location can vary between runs. Combat regions are soft zones, not locked arenas.
-- A checkpoint is a safe room / service station. It is the deliberate save point and upgrade hub between stage sections.
-- At checkpoints, the player can save, level up, improve permanent stats/equipment/skills, manage loadout and choose a route.
-- Define checkpoint persistence explicitly: checkpointed permanent progression and secured currency persist; unbanked run currency and temporary build choices follow the current run's death/reset rules.
-- Do not autosave every room. Save at checkpoint activation and explicit safe-state transitions to avoid ambiguous rollback behavior.
-- Death restarts from the last activated checkpoint or the beginning of the run according to the selected difficulty; keep this rule consistent and communicate it in UI.
+- Each stage is handcrafted from modular open districts and traversal links; landmarks, side paths, encounter composition, destructible placement, rewards, events and merchant location vary between runs. Combat regions are soft zones, not locked arenas.
+- A checkpoint follows the bonfire/rest logic of Souls-like games: the player must explicitly interact to rest. Resting banks run currency, saves the checkpoint, restores HP, respawns all ordinary enemies, restores every destroyed urn/crate and clears temporary ground drops. Revisiting a region after resting repopulates its ordinary encounter.
+- Resting does **not** respawn a defeated stage boss. Boss defeat is a persistent world-state flag, saved locally and preserved through checkpoint rests and app restarts.
+- Death returns to the last checkpoint that was explicitly activated. Before the first checkpoint, death returns to the stage entrance. Merely entering or walking near a checkpoint never activates it.
+- In-stage checkpoints offer baseline character stats only: Vitality (maximum HP), Edge (melee/weapon damage) and Ward (incoming damage reduction). They do not offer active-skill mastery.
+- After defeating the stage boss, a connected **Rift Sanctum** opens beyond the boss arena. This is a separate post-boss safe room for permanent special-ability upgrades (Voltage and Rift Mastery). It is not available during ordinary exploration and cannot be used to bypass the boss.
+- Save schema is v2. Pre-v2 development saves are intentionally reset during this pre-1.0 iteration so stale checkpoint flags cannot spawn a new run at a checkpoint the player has not activated in the current save schema.
+- Do not autosave every room. Save on explicit checkpoint rest, boss defeat and other deliberate safe-state transitions.
 
 ### Economy and merchants
 
