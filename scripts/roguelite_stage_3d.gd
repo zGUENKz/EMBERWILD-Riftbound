@@ -247,7 +247,7 @@ func _populate_stage_loot() -> void:
             positions.append(candidate)
     # Containers never contain Vigors. They supply ammo, Salts, health and currency.
     var drop_kinds: Array[String] = ["salts", "ammo_pistol", "ammo_light", "ammo_shells", "ammo_rifle", "ammo_heavy", "ammo_explosive"]
-    var common_kinds: Array[String] = ["currency", "currency", "currency", "health", "health", "health"]
+    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health"]
     for kind in common_kinds:
         drop_kinds.append(kind)
     _seeded_shuffle(drop_kinds)
