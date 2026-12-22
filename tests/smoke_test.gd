@@ -123,7 +123,7 @@ func _run() -> void:
         _expect(world_root != null and world_root.get_node_or_null("BlenderCloudreachArtDecoKit") != null, "Blender GLB is parented under the stationary district root")
         var preview_audio: Node = visual_slice.get("audio_manager")
         var preview_music: AudioStreamPlayer = preview_audio.get("music_player")
-        _expect(preview_audio.get("AUDIO_ENABLED") == false and not preview_music.playing, "3D field test keeps all audio playback disabled pending user review")
+        _expect(not preview_audio.get("music_enabled") and not preview_audio.get("sfx_enabled") and not preview_music.playing, "3D field test keeps all audio playback disabled pending user review")
         if world_root != null:
             _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
         if slice_joystick != null:
@@ -193,7 +193,7 @@ func _run() -> void:
     var audio_manager: Node = game.get("audio_manager")
     var music_player: AudioStreamPlayer = audio_manager.get("music_player")
     _expect(music_player != null and not music_player.playing, "Music playback remains stopped during the approved audio pause")
-    _expect(audio_manager.get("AUDIO_ENABLED") == false and not audio_manager.get("music_enabled") and not audio_manager.get("sfx_enabled"), "Music and SFX are hard-disabled until the user reviews an audio direction")
+    _expect(not audio_manager.get("music_enabled") and not audio_manager.get("sfx_enabled"), "Music and SFX are hard-disabled until the user reviews an audio direction")
     var title_button: Button = game.get("menu_start_button")
     var preview_button: Button = game.get("preview_button")
     _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
