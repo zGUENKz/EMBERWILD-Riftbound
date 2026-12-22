@@ -5,13 +5,14 @@ const SAMPLE_RATE := 22050
 var music_player: AudioStreamPlayer
 var music_enabled := true
 var sfx_enabled := true
+var music_mode := "camp"
 
 func _ready() -> void:
     music_player = AudioStreamPlayer.new()
     music_player.name = "ProceduralMusic"
     music_player.volume_db = -17.0
     add_child(music_player)
-    music_player.stream = _make_music_loop()
+    music_player.stream = _make_music_loop(music_mode)
     if music_enabled:
         music_player.play()
 
@@ -22,6 +23,18 @@ func set_music_enabled(enabled: bool) -> void:
             music_player.play()
     else:
         music_player.stop()
+
+func set_music_mode(mode: String) -> void:
+    if mode != "camp" and mode != "expedition":
+        return
+    music_mode = mode
+    if music_enabled:
+        music_player.stop()
+        music_player.stream = _make_music_loop(music_mode)
+        music_player.play()
+
+func set_sfx_enabled(enabled: bool) -> void:
+    sfx_enabled = enabled
 
 func play_sfx(kind: String) -> void:
     if not sfx_enabled:
@@ -100,12 +113,14 @@ func _make_tone(frequencies: Array[float], duration: float, volume: float, style
     stream.data = bytes
     return stream
 
-func _make_music_loop() -> AudioStreamWAV:
+func _make_music_loop(mode: String) -> AudioStreamWAV:
     var duration := 8.0
     var count := int(SAMPLE_RATE * duration)
     var bytes := PackedByteArray()
     bytes.resize(count * 2)
     var notes: Array[float] = [110.0, 164.81, 196.0, 146.83]
+    if mode == "expedition":
+        notes = [98.0, 116.54, 146.83, 130.81]
     for i in range(count):
         var t := float(i) / SAMPLE_RATE
         var bar := int(floor(t / 2.0)) % notes.size()
