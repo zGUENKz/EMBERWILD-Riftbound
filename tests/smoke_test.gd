@@ -396,7 +396,8 @@ func _run() -> void:
         _expect(matching_weapon_drop, "Ranged enemy drops its own firearm when a weapon slot is available")
         roguelite.call("collect_item_pickup", "firearm", "china_broom_shotgun")
         _expect(roguelite.get("unlocked_firearms").size() == 2, "Player can carry exactly two firearms")
-        _expect(not model.call("add_run_item", "rpg"), "A third firearm cannot enter the run inventory")
+        roguelite.call("collect_item_pickup", "firearm", "rpg")
+        _expect(roguelite.get("unlocked_firearms").size() == 2 and not model.get("run_items").has("rpg"), "A third firearm pickup is rejected by the two-slot limit")
         roguelite.call("_spawn_stage_enemy", Vector3(3, 0.1, -96), false, false)
         await process_frame
         var second_ranged_enemy: Node3D = roguelite.get("enemies").back()
