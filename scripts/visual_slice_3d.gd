@@ -106,7 +106,7 @@ func _build_world() -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Pathfinder"
-    player.position = Vector3(0, 1.1, 2.0)
+    player.position = Vector3(0, 0.0, 2.0)
     add_child(player)
     var collider := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
@@ -146,7 +146,7 @@ func _build_player() -> void:
     shadow_mesh.height = 0.025
     shadow.mesh = shadow_mesh
     shadow.material_override = _material(Color("#111820"), 1.0)
-    shadow.position.y = -0.9
+    shadow.position.y = 0.015
     player.add_child(shadow)
 
 func _build_camera() -> void:
@@ -178,9 +178,9 @@ func _build_lighting() -> void:
     add_child(sun)
 
 func _build_enemies() -> void:
-    _spawn_enemy(Vector3(5.0, 1.1, 0.0))
-    _spawn_enemy(Vector3(-5.0, 1.1, 2.0))
-    _spawn_enemy(Vector3(0.0, 1.1, -5.0))
+    _spawn_enemy(Vector3(5.0, 0.0, 0.0))
+    _spawn_enemy(Vector3(-5.0, 0.0, 2.0))
+    _spawn_enemy(Vector3(0.0, 0.0, -5.0))
 
 func _spawn_enemy(at: Vector3) -> void:
     var enemy: Variant = CharacterBody3D.new()
