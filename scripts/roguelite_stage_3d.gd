@@ -258,7 +258,7 @@ func _build_archive_portal() -> void:
 func _enter_archive_zone() -> void:
     if in_archive_zone:
         return
-    archive_zone = ARCHIVE_ZONE_SCENE.instantiate()
+    archive_zone = ARCHIVE_ZONE_SCENE.instantiate() as Node3D
     add_child(archive_zone)
     in_archive_zone = true
     remove_child(world_root)
@@ -276,7 +276,7 @@ func _exit_archive_zone() -> void:
     archive_zone = null
     in_archive_zone = false
     add_child(world_root)
-    player.global_position = Vector3(0, 0.1, -4.5)
+    player.global_position = Vector3(0, 0.1, -2.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
     interaction_target = ""
