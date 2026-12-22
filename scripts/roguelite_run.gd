@@ -162,8 +162,12 @@ func activate_checkpoint(room_id: String = "checkpoint") -> bool:
 func permanent_upgrade_cost(upgrade_id: String) -> int:
     var level := int(permanent_upgrades.get(upgrade_id, 0))
     if upgrade_id in ["vitality", "salt_capacity"]:
-        return int(ceil(100.0 * pow(1.6, float(level))))
+        if level >= 10:
+            return -1
+        return int(ceil(100.0 * pow(1.6, float(level)))
     if upgrade_id == "shield":
+        if level >= 5:
+            return -1
         return 200 * int(pow(2.0, float(level)))
     return -1
 
