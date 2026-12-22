@@ -138,8 +138,6 @@ func _build_world() -> void:
     _populate_stage_loot()
 
 func _populate_stage_loot() -> void:
-    # Destructibles are reset on death; weapon/power caches shift each seeded run.
-func _populate_stage_loot() -> void:
     stage_container_records.clear()
     var candidate_regions := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite"]
     var positions: Array[Vector3] = []
@@ -624,7 +622,6 @@ func _physics_process(delta: float) -> void:
         current_weapon = "Bare Hands"
         _set_action_unlocked("fire", false)
         _set_action_unlocked("volt", false)
-        room_cleared.clear()
         run_damage_bonus = int(run_model.get("permanent_upgrades").get("edge")) * 5
         player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
         player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
