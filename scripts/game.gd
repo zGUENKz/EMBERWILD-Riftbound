@@ -8,10 +8,10 @@ const AudioManager = preload("res://scripts/audio_manager.gd")
 
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
-var player: CharacterBody2D
-var enemies: Array[Node2D] = []
-var pickups: Array[Node2D] = []
-var audio_manager: Node
+var player: Variant
+var enemies: Array = []
+var pickups: Array = []
+var audio_manager: Variant
 var spawn_timer := 0.0
 var run_kills := 0
 var run_essence := 0
@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _spawn_enemy() -> void:
-    var enemy := Node2D.new()
+    var enemy: Variant = Node2D.new()
     enemy.set_script(EnemyScript)
     enemy.target = player
     enemy.game = self
@@ -163,7 +163,7 @@ func _spawn_enemy() -> void:
     enemies.append(enemy)
 
 func spawn_pickup(at: Vector2, kind: String, amount: int) -> void:
-    var pickup := Node2D.new()
+    var pickup: Variant = Node2D.new()
     pickup.set_script(PickupScript)
     pickup.game = self
     pickup.kind = kind
