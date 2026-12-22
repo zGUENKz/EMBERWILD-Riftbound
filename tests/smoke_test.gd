@@ -92,8 +92,7 @@ func _run() -> void:
             _expect(int(saved_data.get("weapon_level", 0)) == initial_weapon_level + 1, "Save persists weapon level")
             _expect(int(saved_data.get("potions", -1)) == initial_potions, "Save persists potion count")
 
-    game.queue_free()
-    await process_frame
+    game.free()
 
     if failures.is_empty():
         print("EMBERWILD smoke tests passed.")
