@@ -236,7 +236,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     if saved_items is Array:
         for item in saved_items:
             var item_id := str(item)
-            if item_id in ["rift_pistol", "volt_surge", "volt_amplifier"] and not run_items.has(item_id):
+            if item_id in ["rift_pistol", "volt_surge", "volt_amplifier", "broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater", "birdseye_sniper", "rpg", "possession", "devils_kiss", "murder_of_crows", "bucking_bronco", "shock_jockey", "undertow"] and not run_items.has(item_id):
                 run_items.append(item_id)
     checkpoint_activated = valid_checkpoint
     checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
