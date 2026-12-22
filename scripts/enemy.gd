@@ -33,8 +33,8 @@ func take_damage(amount: int) -> void:
 
 func _draw() -> void:
     var body := Color("#f0edcf") if flash_time > 0.0 else (Color("#9b6bc4") if is_boss else Color("#a75e58"))
-    var scale := 1.8 if is_boss else 1.0
-    draw_set_transform(Vector2.ZERO, 0.0, Vector2(scale, scale))
+    var sprite_scale: float = 1.8 if is_boss else 1.0
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2(sprite_scale, sprite_scale))
     draw_rect(Rect2(Vector2(-7, -5), Vector2(14, 12)), body)
     draw_rect(Rect2(Vector2(-5, -9), Vector2(10, 5)), Color("#49375e") if is_boss else Color("#7d494b"))
     draw_rect(Rect2(Vector2(-5, -1), Vector2(2, 2)), Color("#f8d87c"))
