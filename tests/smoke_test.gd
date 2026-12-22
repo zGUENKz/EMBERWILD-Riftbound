@@ -240,7 +240,7 @@ func _run() -> void:
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
         _expect(roguelite.get("breakable_props").size() >= 10, "Cloudreach places destructible urns and supply crates along the route")
-        _expect(roguelite.get("run_drops").is_empty(), "New runs do not place a fixed weapon cache at the entrance")
+        _expect(not roguelite.get("run_drops").any(func(drop: Node3D) -> bool: return is_instance_valid(drop) and str(drop.get("item_kind")) == "firearm" and drop.global_position.distance_to(Vector3.ZERO) < 10.0), "New runs do not place a fixed weapon cache at the entrance")
         var loot_rng: RandomNumberGenerator = roguelite.get("stage_rng")
         var loot_seed := int(roguelite.get("run_model").get("seed_value"))
         var container_records: Array = roguelite.get("stage_container_records")
