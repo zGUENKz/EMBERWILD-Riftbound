@@ -109,6 +109,7 @@ func _run() -> void:
             visual_slice.call("cast_volt")
             _expect(int(combat_enemy.health) == after_melee - 40, "Volt burst damages nearby enemies")
 
+            visual_slice.set("player_invulnerability", 0.0)
             var health_before_hit: int = int(visual_slice.get("player_health"))
             visual_slice.call("take_player_damage", 8)
             _expect(int(visual_slice.get("player_health")) == health_before_hit - 8, "3D enemy attack reduces player health")
