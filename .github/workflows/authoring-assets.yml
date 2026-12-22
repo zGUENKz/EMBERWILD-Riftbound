@@ -44,6 +44,7 @@ jobs:
           test -s assets/audio/menu_bell_source.wav
           test -s assets/audio/melee_impact_source.wav
           test -s assets/audio/rift_activation_source.wav
+          test -s assets/audio/fire_shot_source.wav
           test -s assets/audio/cloudreach_ambience_source.wav
 
       - name: Encode imported OGG runtime audio
@@ -53,10 +54,12 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -i assets/audio/menu_bell_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/menu_bell.ogg
           ffmpeg -hide_banner -loglevel error -y -i assets/audio/melee_impact_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/melee_impact.ogg
           ffmpeg -hide_banner -loglevel error -y -i assets/audio/rift_activation_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/rift_activation.ogg
+          ffmpeg -hide_banner -loglevel error -y -i assets/audio/fire_shot_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/fire_shot.ogg
           test -s assets/audio/runtime/cloudreach_ambience.ogg
           test -s assets/audio/runtime/menu_bell.ogg
           test -s assets/audio/runtime/melee_impact.ogg
           test -s assets/audio/runtime/rift_activation.ogg
+          test -s assets/audio/runtime/fire_shot.ogg
 
       - name: Commit runtime OGG assets
         run: |
