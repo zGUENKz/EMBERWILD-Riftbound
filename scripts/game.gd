@@ -32,6 +32,8 @@ var potions := 0
 var biome_name := "Cloudreach"
 var route_stage := 0
 var boss_spawned := false
+var expedition_completed := false
+var touch_move_state := {"up": false, "down": false, "left": false, "right": false}
 var music_setting := true
 var sfx_setting := true
 var notice := "Explore the wild. Return to camp with resources."
@@ -165,14 +167,14 @@ func _build_ui() -> void:
     var down_button := _button(layer, "▼", Vector2(48, 226), Vector2(34, 28))
     var left_button := _button(layer, "◀", Vector2(12, 196), Vector2(34, 28))
     var right_button := _button(layer, "▶", Vector2(84, 196), Vector2(34, 28))
-    up_button.button_down.connect(func(): _set_touch_move(Vector2.UP))
-    down_button.button_down.connect(func(): _set_touch_move(Vector2.DOWN))
-    left_button.button_down.connect(func(): _set_touch_move(Vector2.LEFT))
-    right_button.button_down.connect(func(): _set_touch_move(Vector2.RIGHT))
-    up_button.button_up.connect(_clear_touch_move)
-    down_button.button_up.connect(_clear_touch_move)
-    left_button.button_up.connect(_clear_touch_move)
-    right_button.button_up.connect(_clear_touch_move)
+    up_button.button_down.connect(func(): _set_touch_move("up", true))
+    down_button.button_down.connect(func(): _set_touch_move("down", true))
+    left_button.button_down.connect(func(): _set_touch_move("left", true))
+    right_button.button_down.connect(func(): _set_touch_move("right", true))
+    up_button.button_up.connect(func(): _set_touch_move("up", false))
+    down_button.button_up.connect(func(): _set_touch_move("down", false))
+    left_button.button_up.connect(func(): _set_touch_move("left", false))
+    right_button.button_up.connect(func(): _set_touch_move("right", false))
 
     return_button = _button(layer, "RETURN", Vector2(300, 178), Vector2(76, 26))
     return_button.pressed.connect(return_to_camp)
@@ -394,7 +396,14 @@ func enemy_defeated(enemy: Variant) -> void:
     if enemy.is_boss:
         spawn_pickup(enemy.position, "essence", 8 + camp_level * 2)
         spawn_pickup(enemy.position + Vector2(12, 0), "wood", 5)
-        route_stage = mini(route_stage + 1, 3)
+        if route_stage >= 3:
+            expedition_completed = true
+            enemies.erase(enemy)
+            notice = "THE RIFT IS STABILIZED — expedition complete!"
+            notice_time = 6.0
+            _end_expedition(true)
+            return
+        route_stage += 1
         biome_name = _route_biome_name(route_stage)
         run_kills = 0
         boss_spawned = false
@@ -423,6 +432,7 @@ func start_expedition() -> void:
     phase = Phase.EXPEDITION
     run_kills = 0
     route_stage = 0
+    expedition_completed = false
     run_essence = 0
     run_damage_bonus = 0
     run_fire_bonus = 0
@@ -430,7 +440,7 @@ func start_expedition() -> void:
     fire_cooldown = 0.0
     volt_cooldown = 0.0
     boss_spawned = false
-    _update_biome()
+    biome_name = _route_biome_name(route_stage)
     player.health = player.max_health
     player.position = Vector2.ZERO
     notice = "The rift is active. Gather resources and survive."
@@ -455,7 +465,10 @@ func _end_expedition(survived: bool) -> void:
     if phase != Phase.EXPEDITION:
         return
     phase = Phase.CAMP
-    banked_essence += run_essence
+    if survived:
+        banked_essence += run_essence
+    else:
+        notice = "Expedition lost — %d unbanked essence dropped." % run_essence
     player.position = Vector2.ZERO
     player.health = player.max_health
     for enemy: Node2D in enemies.duplicate():
@@ -466,7 +479,10 @@ func _end_expedition(survived: bool) -> void:
         if is_instance_valid(pickup):
             pickup.queue_free()
     pickups.clear()
-    notice = "%s — %d kills, %d essence banked." % ["Returned safely" if survived else "Rescued from the wild", run_kills, run_essence]
+    if survived and not expedition_completed:
+        notice = "Returned safely — %d kills, %d essence banked." % [run_kills, run_essence]
+    elif not expedition_completed:
+        notice = "Rescued from the wild — %d kills, unbanked essence lost." % run_kills
     notice_time = 5.0
     main_button.visible = true
     attack_button.visible = false
@@ -597,13 +613,16 @@ func _grant_mutation() -> void:
         notice = "CAPACITOR BLOOD: Volt burst is stronger."
     notice_time = 3.2
 
-func _set_touch_move(direction: Vector2) -> void:
+func _set_touch_move(direction_name: String, pressed: bool) -> void:
+    if not touch_move_state.has(direction_name):
+        return
+    touch_move_state[direction_name] = pressed
     if is_instance_valid(player):
-        player.touch_direction = direction
-
-func _clear_touch_move() -> void:
-    if is_instance_valid(player):
-        player.touch_direction = Vector2.ZERO
+        var direction := Vector2(
+            float(touch_move_state["right"]) - float(touch_move_state["left"]),
+            float(touch_move_state["down"]) - float(touch_move_state["up"])
+        )
+        player.touch_direction = direction.normalized()
 
 func _toggle_music() -> void:
     var enabled: bool = not audio_manager.music_enabled
@@ -629,8 +648,22 @@ func _toggle_sfx() -> void:
     _save_progress()
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST:
         _save_progress()
+    elif what == NOTIFICATION_APPLICATION_PAUSED:
+        _save_progress()
+        if game_started:
+            game_paused = true
+            if is_instance_valid(menu_root):
+                menu_start_button.text = "RESUME"
+                menu_root.visible = true
+                settings_panel.visible = false
+            if is_instance_valid(gameplay_layer):
+                gameplay_layer.visible = false
+    elif what == NOTIFICATION_APPLICATION_RESUMED:
+        # Deliberately remain paused until the player presses RESUME.
+        if game_started:
+            game_paused = true
 
 func _refresh_ui() -> void:
     if not is_instance_valid(hud):
