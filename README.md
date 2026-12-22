@@ -4,7 +4,7 @@
 
 Explore a connected chain of districts, fight through escalating encounters, build a temporary combat loadout, defeat district guardians and push through newly opened Rift Gates. The world is beautiful at first glance; its hidden machinery, propaganda and dimensional wounds reveal the horror beneath.
 
-## Current direction (v0.6.0)
+## Current direction (v0.6.1)
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - Original hybrid art direction: floating-city grandeur above, submerged industrial dread below.
 - Pixel-art readability with an isometric-inspired 2.5D top-down camera.
