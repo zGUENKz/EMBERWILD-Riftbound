@@ -23,6 +23,17 @@ func _block(parent: Node3D, node_name: String, at: Vector3, size: Vector3, color
     mesh_node.position = at
     mesh_node.material_override = _mat(color, metallic)
     parent.add_child(mesh_node)
+    # Every architectural block has a matching physics body so the player
+    # cannot fall through the floor or walk through the archive walls.
+    var body := StaticBody3D.new()
+    body.name = node_name + "_Collision"
+    body.position = at
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    parent.add_child(body)
     return mesh_node
 
 func _build_architecture() -> void:
