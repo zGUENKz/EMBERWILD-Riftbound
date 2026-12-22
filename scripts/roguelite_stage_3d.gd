@@ -89,6 +89,8 @@ func _ready() -> void:
     # The UI builder hides locked actions by default; apply persisted unlocks
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
+    if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
+        _enter_archive_zone()
     _refresh_run_ui()
 
 func _restore_run_loadout() -> void:
