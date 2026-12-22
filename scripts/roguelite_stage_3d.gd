@@ -295,6 +295,9 @@ func _spawn_currency(at: Vector3, amount: int) -> void:
     add_child(pickup)
     run_drops.append(pickup)
 
+func _on_run_drop_collected(drop: Node3D) -> void:
+    run_drops.erase(drop)
+
 func collect_run_currency(amount: int) -> void:
     run_model.call("collect_run_currency", amount)
     _refresh_run_ui()
