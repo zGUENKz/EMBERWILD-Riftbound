@@ -13,13 +13,16 @@ The Android release workflow:
 
 The APK is named `EMBERWILD-Riftbound-vX.Y.Z.apk`. The root `VERSION` file controls the version for builds from `main`. The workflow keeps a stable test signing key in GitHub Actions cache so successive test APKs can update the same installed app.
 
+## Automated coverage scope
+The smoke suite currently checks script parsing, scene startup, camp upgrade, crafting, district unlock, guardian route advancement, final guardian completion, potion use, projectile cleanup, defeat resource loss and local save round-trip. It does not replace combat balance tests, touch-device tests, long-session soak tests, visual review or Android lifecycle testing.
+
 ## Manual Android device checklist
 - [ ] APK installs successfully on the target Android device.
 - [ ] Game opens in landscape orientation.
-- [ ] Touch movement responds across the full virtual joystick area.
+- [ ] Touch movement responds; diagonal movement works when two direction buttons are held together.
 - [ ] Attack and return-to-camp buttons respond.
-- [ ] Music and SFX are audible and their toggles work.
-- [ ] App can be backgrounded and resumed without losing the run.
+- [ ] Audio playback is currently disabled after a native Android AudioTrack crash; do not treat the visible toggles as proof that audio is working.
+- [ ] App can be backgrounded and resumed; it should remain paused until RESUME is pressed.
 - [ ] Returning to camp saves progress.
 - [ ] Closing and reopening the app restores saved progress.
 - [ ] No crashes occur during a normal expedition and boss encounter.
