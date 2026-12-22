@@ -50,6 +50,8 @@ func _on_body_entered(body: Node3D) -> void:
     if body.name != "Pathfinder" or not is_instance_valid(game):
         return
     game.call("collect_item_pickup", item_kind)
+    if game.has_method("_on_run_drop_collected"):
+        game.call("_on_run_drop_collected", self)
     queue_free()
 
 func _mat(color: Color, glow: Color) -> StandardMaterial3D:
