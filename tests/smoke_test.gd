@@ -96,11 +96,13 @@ func _run() -> void:
 
     if failures.is_empty():
         print("EMBERWILD smoke tests passed.")
-        quit(0)
     else:
-        for failure in failures:
+        for failure: String in failures:
             push_error(failure)
-        quit(1)
+    call_deferred("_finish", failures.is_empty())
+
+func _finish(success: bool) -> void:
+    quit(0 if success else 1)
 
 func _expect(condition: bool, description: String) -> void:
     if condition:
