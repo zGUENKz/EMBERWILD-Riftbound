@@ -203,6 +203,8 @@ func _run() -> void:
     var music_player: AudioStreamPlayer = audio_manager.get("music_player")
     _expect(music_player != null and not music_player.playing, "Music playback remains stopped during the approved audio pause")
     _expect(not audio_manager.get("music_enabled") and not audio_manager.get("sfx_enabled"), "Music and SFX are hard-disabled until the user reviews an audio direction")
+    _expect(game.get("inventory_button") is Button and game.get("inventory_panel") is Panel, "Gameplay inventory controls are constructed after audio controls are removed")
+    _expect(game.get("settings_music_button") == null and game.get("settings_sfx_button") == null, "Settings no longer expose inactive music or SFX toggles")
     var title_button: Button = game.get("menu_start_button")
     var preview_button: Button = game.get("preview_button")
     _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
