@@ -195,7 +195,9 @@ func load_checkpoint_data(data: Dictionary) -> void:
     run_currency = 0
     run_items.clear()
     run_active = false
-    begin_run(seed_value, stage_index)
+    # A restored checkpoint begins a fresh run seed; transient loot and shop
+    # placement must not repeat forever after each app restart.
+    begin_run(-1, stage_index)
     checkpoint_room_id = restored_checkpoint
     current_room_id = restored_checkpoint
     for index in range(rooms.size()):
