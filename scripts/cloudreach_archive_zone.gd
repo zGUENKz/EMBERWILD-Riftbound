@@ -3,7 +3,7 @@ extends Node3D
 ## overworld so it can be loaded/unloaded without replacing the player or HUD.
 
 func _ready() -> void:
-    name = "CloudreachArchiveInterior"
+    name = "RiftSanctumCentralRefuge"
     _build_architecture()
     _build_archive_keeper()
 
@@ -24,7 +24,7 @@ func _block(parent: Node3D, node_name: String, at: Vector3, size: Vector3, color
     mesh_node.material_override = _mat(color, metallic)
     parent.add_child(mesh_node)
     # Every architectural block has a matching physics body so the player
-    # cannot fall through the floor or walk through the archive walls.
+    # cannot fall through the floor or walk through the sanctum walls.
     var body := StaticBody3D.new()
     body.name = node_name + "_Collision"
     body.position = at
@@ -44,14 +44,14 @@ func _build_architecture() -> void:
     _block(self, "CeilingRib", Vector3(0, 6.0, -1.5), Vector3(17, 0.35, 0.55), Color("#b18a50"), 0.65)
     for x in [-6.0, 6.0]:
         _block(self, "BrassColumn", Vector3(x, 2.8, -6.8), Vector3(0.65, 5.6, 0.65), Color("#a7804a"), 0.72)
-    _block(self, "ArchiveDesk", Vector3(0, 0.75, -5.4), Vector3(4.2, 1.5, 1.2), Color("#4c3830"))
+    _block(self, "SanctumServiceDesk", Vector3(0, 0.75, -5.4), Vector3(4.2, 1.5, 1.2), Color("#4c3830"))
     _block(self, "DeskBrassEdge", Vector3(0, 1.52, -5.4), Vector3(4.25, 0.12, 1.24), Color("#c49a5b"), 0.78)
-    _block(self, "ArchiveWindowFrame", Vector3(0, 3.1, -9.48), Vector3(5.0, 3.4, 0.16), Color("#c49a5b"), 0.7)
-    _block(self, "ArchiveWindowGlass", Vector3(0, 3.1, -9.36), Vector3(4.55, 2.95, 0.08), Color("#315f70"), 0.25)
+    _block(self, "SanctumWindowFrame", Vector3(0, 3.1, -9.48), Vector3(5.0, 3.4, 0.16), Color("#c49a5b"), 0.7)
+    _block(self, "SanctumWindowGlass", Vector3(0, 3.1, -9.36), Vector3(4.55, 2.95, 0.08), Color("#315f70"), 0.25)
     _block(self, "ExitPortalFrame", Vector3(0, 2.2, 8.9), Vector3(3.2, 4.4, 0.4), Color("#bd965c"), 0.65)
     _block(self, "ExitPortalLight", Vector3(0, 2.2, 8.65), Vector3(2.35, 3.45, 0.08), Color("#9465c4"), 0.15)
     var light := OmniLight3D.new()
-    light.name = "ArchiveWarmLight"
+    light.name = "SanctumWarmLight"
     light.position = Vector3(0, 4.8, -2.0)
     light.light_color = Color("#e5c58c")
     light.light_energy = 1.15
@@ -60,7 +60,7 @@ func _build_architecture() -> void:
 
 func _build_archive_keeper() -> void:
     var keeper := Node3D.new()
-    keeper.name = "ArchiveKeeper"
+    keeper.name = "SanctumKeeper"
     keeper.position = Vector3(0, 0, -3.8)
     add_child(keeper)
     _block(keeper, "KeeperCoat", Vector3(0, 1.15, 0), Vector3(0.85, 1.65, 0.48), Color("#243c45"))
