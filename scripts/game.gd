@@ -36,6 +36,9 @@ var potion_button: Button
 var attack_button: Button
 var music_button: Button
 var sfx_button: Button
+var inventory_button: Button
+var inventory_panel: Panel
+var inventory_details: Label
 var return_button: Button
 
 func _ready() -> void:
@@ -141,7 +144,32 @@ func _build_ui() -> void:
     music_button.pressed.connect(_toggle_music)
 
     sfx_button = _button(layer, "SFX: ON", Vector2(332, 146), Vector2(138, 22))
-    sfx_button.pressed.connect(_toggle_sfx)
+     sfx_button.pressed.connect(_toggle_sfx)
+
+    inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
+    inventory_button.pressed.connect(_toggle_inventory)
+
+    inventory_panel = Panel.new()
+    inventory_panel.position = Vector2(145, 72)
+    inventory_panel.size = Vector2(190, 122)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("#172722")
+    panel_style.border_color = Color("#c6a66a")
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(5)
+    inventory_panel.add_theme_stylebox_override("panel", panel_style)
+    layer.add_child(inventory_panel)
+
+    inventory_details = Label.new()
+    inventory_details.position = Vector2(10, 8)
+    inventory_details.size = Vector2(170, 82)
+    inventory_details.add_theme_font_size_override("font_size", 9)
+    inventory_details.add_theme_color_override("font_color", Color("#f0e5c9"))
+    inventory_panel.add_child(inventory_details)
+
+    var close_inventory := _button(inventory_panel, "X", Vector2(150, 94), Vector2(30, 20))
+    close_inventory.pressed.connect(func(): inventory_panel.visible = false)
+    inventory_panel.visible = false
 
 func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
     var button := Button.new()
@@ -372,6 +400,11 @@ func _toggle_music() -> void:
     var enabled: bool = not audio_manager.music_enabled
     audio_manager.set_music_enabled(enabled)
     music_button.text = "MUSIC: ON" if enabled else "MUSIC: OFF"
+
+func _toggle_inventory() -> void:
+    inventory_panel.visible = not inventory_panel.visible
+    if inventory_panel.visible:
+        inventory_details.text = "FIELD INVENTORY\\nBiome: %s\\nEssence: %d (+%d)\\nWood: %d   Potions: %d\\nCamp Lv.%d   Blade Lv.%d\\n\\nPotion: 3 essence + 2 wood" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
 
 func _toggle_sfx() -> void:
     var enabled: bool = not audio_manager.sfx_enabled
