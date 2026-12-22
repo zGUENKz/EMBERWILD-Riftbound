@@ -11,7 +11,10 @@ var attack_cooldown := 0.0
 var flash_time := 0.0
 
 func _process(delta: float) -> void:
-    if is_instance_valid(game) and (not game.game_started or game.game_paused):
+    if not is_instance_valid(game):
+        queue_free()
+        return
+    if not game.game_started or game.game_paused or game.phase != 1:
         return
     if not is_instance_valid(target):
         return
@@ -26,7 +29,7 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func take_damage(amount: int) -> void:
-    if is_queued_for_deletion():
+    if not is_instance_valid(game) or game.phase != 1 or is_queued_for_deletion():
         return
     health -= amount
     flash_time = 0.12
