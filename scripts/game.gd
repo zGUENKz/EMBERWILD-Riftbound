@@ -29,7 +29,7 @@ var wood := 0
 var camp_level := 1
 var weapon_level := 1
 var potions := 0
-var biome_name := "Mosswood"
+var biome_name := "Cloudreach"
 var boss_spawned := false
 var music_setting := true
 var sfx_setting := true
@@ -475,12 +475,14 @@ func _end_expedition(survived: bool) -> void:
     _save_progress()
 
 func _update_biome() -> void:
-    if camp_level >= 5:
-        biome_name = "Frost Hollow"
+    if camp_level >= 7:
+        biome_name = "The Rift Scar"
+    elif camp_level >= 5:
+        biome_name = "The Undertow"
     elif camp_level >= 3:
-        biome_name = "Ashen Fen"
+        biome_name = "Gilded Ward"
     else:
-        biome_name = "Mosswood"
+        biome_name = "Cloudreach"
 
 func upgrade_camp() -> void:
     var cost := 5 + camp_level * 4
@@ -632,45 +634,62 @@ func _refresh_ui() -> void:
 func _draw() -> void:
     var center: Vector2 = player.position if is_instance_valid(player) else Vector2.ZERO
     var area := Rect2(center - Vector2(270, 170), Vector2(540, 340))
-    draw_rect(area, Color("#071d2b"))
+    var is_underbelly := biome_name == "The Undertow" or biome_name == "The Rift Scar"
+    var sky_base := Color("#172638") if is_underbelly else Color("#83b8c5")
+    draw_rect(area, sky_base)
+
+    # Floating-city paving: pale limestone with brass Art Nouveau inlays.
     var tile_size := 24
     var start_x := int(floor(area.position.x / tile_size)) * tile_size
     var start_y := int(floor(area.position.y / tile_size)) * tile_size
     for x in range(start_x, int(area.end.x) + tile_size, tile_size):
         for y in range(start_y, int(area.end.y) + tile_size, tile_size):
             var pattern := absi((x * 11 + y * 17) % 7)
-            var tile := Color("#0b2a38") if pattern < 4 else Color("#103543")
+            var tile := Color("#b8b7a5") if pattern < 4 else Color("#a6afa6")
+            if is_underbelly:
+                tile = Color("#273b43") if pattern < 4 else Color("#34484b")
             draw_rect(Rect2(Vector2(x, y), Vector2(23, 23)), tile)
-            draw_rect(Rect2(Vector2(x + 2, y + 2), Vector2(19, 1)), Color("#1c4b55"))
+            draw_rect(Rect2(Vector2(x + 2, y + 2), Vector2(19, 1)), Color("#d5c49a") if not is_underbelly else Color("#53686a"))
             if pattern == 0:
-                draw_rect(Rect2(Vector2(x + 5, y + 7), Vector2(2, 2)), Color("#b18a4d"))
-                draw_rect(Rect2(Vector2(x + 15, y + 15), Vector2(3, 2)), Color("#286c72"))
-    # Art-deco floor inlays and brass trim.
+                draw_rect(Rect2(Vector2(x + 5, y + 7), Vector2(2, 2)), Color("#9b7548"))
+                draw_rect(Rect2(Vector2(x + 15, y + 15), Vector2(3, 2)), Color("#6b9c9a"))
+
+    # Concentric civic seal and elevated transit rails.
     for i in range(5):
         var radius := 54.0 + float(i) * 22.0
-        draw_arc(Vector2(0, 0), radius, 0.0, TAU, 64, Color("#28525a"), 1.0)
-    draw_rect(Rect2(Vector2(-220, -145), Vector2(440, 3)), Color("#9a7547"))
-    draw_rect(Rect2(Vector2(-220, 142), Vector2(440, 3)), Color("#9a7547"))
-    # Pillars, broken glass and submerged architecture.
+        draw_arc(Vector2(0, 0), radius, 0.0, TAU, 64, Color("#92794f") if not is_underbelly else Color("#526b6c"), 1.0)
+    draw_rect(Rect2(Vector2(-220, -145), Vector2(440, 3)), Color("#8d7048"))
+    draw_rect(Rect2(Vector2(-220, 142), Vector2(440, 3)), Color("#8d7048"))
+
+    # Ornate sky-city pylons, windows and shadowed machinery.
     for i in range(8):
         var point := Vector2.RIGHT.rotated(float(i) * TAU / 8.0) * 174.0 + Vector2(18, 8)
-        draw_rect(Rect2(point, Vector2(20, 20)), Color("#07141e"))
-        draw_rect(Rect2(point + Vector2(2, 2), Vector2(16, 16)), Color("#31505a"))
-        draw_rect(Rect2(point + Vector2(5, 5), Vector2(10, 2)), Color("#bd9251"))
-        draw_rect(Rect2(point + Vector2(5, 13), Vector2(10, 2)), Color("#bd9251"))
-    # Neon signage and distant window glow.
-    draw_rect(Rect2(Vector2(-205, -118), Vector2(46, 18)), Color("#102f40"))
-    draw_rect(Rect2(Vector2(-201, -114), Vector2(38, 2)), Color("#4ba7a1"))
-    draw_rect(Rect2(Vector2(-201, -108), Vector2(22, 2)), Color("#d09b52"))
-    draw_rect(Rect2(Vector2(155, 92), Vector2(48, 22)), Color("#102f40"))
-    draw_rect(Rect2(Vector2(159, 96), Vector2(40, 2)), Color("#4ba7a1"))
+        draw_rect(Rect2(point, Vector2(20, 20)), Color("#3b4140") if not is_underbelly else Color("#101c25"))
+        draw_rect(Rect2(point + Vector2(2, 2), Vector2(16, 16)), Color("#e2d5b4") if not is_underbelly else Color("#42565b"))
+        draw_rect(Rect2(point + Vector2(5, 5), Vector2(10, 2)), Color("#b88a4d"))
+        draw_rect(Rect2(point + Vector2(5, 13), Vector2(10, 2)), Color("#b88a4d"))
+        draw_rect(Rect2(point + Vector2(8, 8), Vector2(4, 4)), Color("#75b7b0") if not is_underbelly else Color("#b46b54"))
+
+    # Distant floating-island silhouettes and cloud bands.
+    draw_rect(Rect2(Vector2(-245, -158), Vector2(105, 12)), Color("#d8d1b6") if not is_underbelly else Color("#192a35"))
+    draw_rect(Rect2(Vector2(-222, -146), Vector2(62, 8)), Color("#7e9a9b") if not is_underbelly else Color("#243943"))
+    draw_rect(Rect2(Vector2(130, -154), Vector2(118, 15)), Color("#d8d1b6") if not is_underbelly else Color("#192a35"))
+    draw_rect(Rect2(Vector2(154, -139), Vector2(72, 8)), Color("#7e9a9b") if not is_underbelly else Color("#243943"))
+
+    # Propaganda signage: the smiling city above, the warning below.
+    draw_rect(Rect2(Vector2(-205, -118), Vector2(46, 18)), Color("#3e4e4a"))
+    draw_rect(Rect2(Vector2(-201, -114), Vector2(38, 2)), Color("#e7d39f"))
+    draw_rect(Rect2(Vector2(-201, -108), Vector2(22, 2)), Color("#b9854d"))
+    draw_rect(Rect2(Vector2(155, 92), Vector2(48, 22)), Color("#293c43"))
+    draw_rect(Rect2(Vector2(159, 96), Vector2(40, 2)), Color("#7cc5bd"))
     draw_rect(Rect2(Vector2(159, 104), Vector2(28, 2)), Color("#d09b52"))
-    # Camp safe-room console.
+
+    # Expedition safe-room becomes a brass-and-glass Rift anchor.
     if phase == Phase.CAMP:
-        draw_rect(Rect2(Vector2(-46, -34), Vector2(92, 68)), Color("#081722"))
-        draw_rect(Rect2(Vector2(-42, -30), Vector2(84, 60)), Color("#17404a"))
-        draw_rect(Rect2(Vector2(-34, -22), Vector2(68, 44)), Color("#0b2734"))
+        draw_rect(Rect2(Vector2(-46, -34), Vector2(92, 68)), Color("#343a39"))
+        draw_rect(Rect2(Vector2(-42, -30), Vector2(84, 60)), Color("#b6a987"))
+        draw_rect(Rect2(Vector2(-34, -22), Vector2(68, 44)), Color("#526e70"))
         draw_rect(Rect2(Vector2(-25, -14), Vector2(50, 4)), Color("#c69b58"))
-        draw_rect(Rect2(Vector2(-16, -4), Vector2(32, 12)), Color("#1b5960"))
-        draw_rect(Rect2(Vector2(-10, -1), Vector2(20, 3)), Color("#70d2c2"))
+        draw_rect(Rect2(Vector2(-16, -4), Vector2(32, 12)), Color("#3d7779"))
+        draw_rect(Rect2(Vector2(-10, -1), Vector2(20, 3), Color("#a8e0d1"))
         draw_rect(Rect2(Vector2(-4, 12), Vector2(8, 5)), Color("#d8a75c"))
