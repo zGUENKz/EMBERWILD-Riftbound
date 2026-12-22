@@ -46,10 +46,15 @@ var volt_unlocked := false
 var current_weapon := "Sky-Hook"
 var current_firearm_id := "broadsider_pistol"
 var current_vigor_id := "shock_jockey"
-var unlocked_firearms: Array[String] = []
-var unlocked_vigors: Array[String] = []
+var unlocked_firearms: Array[String] = [] # Full campaign collection.
+var unlocked_vigors: Array[String] = [] # Full campaign collection.
+var equipped_firearms: Array[String] = []
+var equipped_vigors: Array[String] = []
 var salts := Arsenal.STARTING_SALTS
-var shield_charges := 0
+var shield_value := 40.0
+var shield_regen_delay_remaining := 0.0
+const SHIELD_REGEN_DELAY := 3.0
+const SHIELD_REGEN_PER_SECOND := 20.0
 var reload_time_remaining := 0.0
 var reload_in_progress := false
 var ammo_reserves: Dictionary = {}
@@ -109,7 +114,7 @@ func _ready() -> void:
     var saved_upgrades: Dictionary = run_model.get("permanent_upgrades")
     player_health = _max_player_health()
     run_damage_bonus = 0
-    shield_charges = int(saved_upgrades.get("shield", 0))
+    shield_value = _max_shield()
     player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
     _build_room_gates()
@@ -119,7 +124,8 @@ func _ready() -> void:
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
     salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, _max_salts())
-    shield_charges = clampi(int(profile.get("shield_charges", shield_charges)), 0, int(saved_upgrades.get("shield", 0)))
+    shield_value = clampf(float(profile.get("shield_value", _max_shield())), 0.0, _max_shield())
+    shield_regen_delay_remaining = 0.0
     var saved_ammo_reserves: Variant = profile.get("ammo_reserves", {})
     var saved_magazines: Variant = profile.get("magazine_ammo", {})
     ammo_reserves = saved_ammo_reserves.duplicate(true) if saved_ammo_reserves is Dictionary else {}
@@ -127,42 +133,47 @@ func _ready() -> void:
     _ensure_ammo_for_unlocked_weapons(false)
     var saved_firearm := str(profile.get("equipped_firearm", current_firearm_id))
     var saved_vigor := str(profile.get("equipped_vigor", current_vigor_id))
-    if unlocked_firearms.has(saved_firearm):
+    if equipped_firearms.has(saved_firearm):
         current_firearm_id = saved_firearm
         current_weapon = Arsenal.firearm_name(saved_firearm)
-    if unlocked_vigors.has(saved_vigor):
+    if equipped_vigors.has(saved_vigor):
         current_vigor_id = saved_vigor
     if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         _enter_archive_zone()
     _refresh_run_ui()
 
 func _restore_run_loadout() -> void:
-    # Rebuild transient combat unlocks from the loadout persisted at the
-    # last deliberate save point. A death still clears run_items entirely.
+    # Collection and equipped combat slots are separate.
     var items: Array = run_model.get("run_items")
     unlocked_firearms.clear()
     unlocked_vigors.clear()
+    equipped_firearms.clear()
+    equipped_vigors.clear()
     for item in items:
         var item_id := str(item)
         if Arsenal.FIREARMS.has(item_id) and not unlocked_firearms.has(item_id):
             unlocked_firearms.append(item_id)
         if Arsenal.VIGORS.has(item_id) and not unlocked_vigors.has(item_id):
             unlocked_vigors.append(item_id)
-    if items.has("rift_pistol") and unlocked_firearms.is_empty():
-        unlocked_firearms.append("broadsider_pistol")
-    if unlocked_firearms.size() > 2:
-        unlocked_firearms.resize(2)
-    if (items.has("volt_surge") or items.has("volt_amplifier")) and unlocked_vigors.is_empty():
-        unlocked_vigors.append("shock_jockey")
-    fire_unlocked = not unlocked_firearms.is_empty()
-    volt_unlocked = not unlocked_vigors.is_empty()
+    for firearm_id in run_model.get("equipped_firearms"):
+        if equipped_firearms.size() < 2 and unlocked_firearms.has(str(firearm_id)):
+            equipped_firearms.append(str(firearm_id))
+    for vigor_id in run_model.get("equipped_vigors"):
+        if equipped_vigors.size() < 2 and unlocked_vigors.has(str(vigor_id)):
+            equipped_vigors.append(str(vigor_id))
+    if equipped_firearms.is_empty() and not unlocked_firearms.is_empty():
+        equipped_firearms.append(unlocked_firearms[0])
+    if equipped_vigors.is_empty() and not unlocked_vigors.is_empty():
+        equipped_vigors.append(unlocked_vigors[0])
+    fire_unlocked = not equipped_firearms.is_empty()
+    volt_unlocked = not equipped_vigors.is_empty()
     if fire_unlocked:
-        current_firearm_id = unlocked_firearms[0]
+        current_firearm_id = equipped_firearms[0]
         current_weapon = Arsenal.firearm_name(current_firearm_id)
     else:
         current_weapon = "Sky-Hook"
     if volt_unlocked:
-        current_vigor_id = unlocked_vigors[0]
+        current_vigor_id = equipped_vigors[0]
     _set_action_unlocked("fire", fire_unlocked)
     _set_action_unlocked("volt", volt_unlocked)
 
@@ -450,7 +461,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
             for index in range(count):
                 var angle := TAU * float(index) / float(count)
                 var spawn: Vector3 = ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
-                _spawn_stage_enemy(spawn, false, room_id == "elite" and index == 0)
+                _spawn_stage_enemy(spawn, false, room_id == str(run_model.get("miniboss_room_id")) and index == 0)
         else:
             room_cleared[room_id] = true
     _refresh_run_ui()
@@ -466,6 +477,15 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false) -> void
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
     enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < 0.30
+    if miniboss:
+        var vigor_pool: Array[String] = []
+        for vigor_key in Arsenal.VIGORS.keys():
+            if not unlocked_vigors.has(str(vigor_key)):
+                vigor_pool.append(str(vigor_key))
+        if vigor_pool.is_empty():
+            for vigor_key in Arsenal.VIGORS.keys():
+                vigor_pool.append(str(vigor_key))
+        enemy.vigor_id = vigor_pool[stage_rng.randi_range(0, vigor_pool.size() - 1)]
     var ranged_pool := Arsenal.firearm_ids()
     enemy.firearm_id = ranged_pool[stage_rng.randi_range(0, ranged_pool.size() - 1)]
     enemy.health = 104 if boss else (78 if miniboss else 24)
@@ -484,6 +504,7 @@ func enemy_defeated(enemy: Node3D) -> void:
     var was_miniboss := bool(enemy.get("is_miniboss"))
     var was_ranged := bool(enemy.get("is_ranged"))
     var enemy_firearm := str(enemy.get("firearm_id"))
+    var enemy_vigor := str(enemy.get("vigor_id"))
     var death_position := enemy.global_position
     super.enemy_defeated(enemy)
     if was_boss:
@@ -498,21 +519,12 @@ func enemy_defeated(enemy: Node3D) -> void:
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
-        var vigor_ids: Array[String] = []
-        for vigor_key in Arsenal.VIGORS.keys():
-            vigor_ids.append(str(vigor_key))
-        var locked_vigors := vigor_ids.filter(func(id: String) -> bool: return not unlocked_vigors.has(id))
-        var reward_vigor: String = ""
-        if not locked_vigors.is_empty():
-            reward_vigor = str(locked_vigors[stage_rng.randi_range(0, locked_vigors.size() - 1)])
-        else:
-            reward_vigor = vigor_ids[stage_rng.randi_range(0, vigor_ids.size() - 1)]
-        _spawn_ground_pickup(death_position, "vigor", reward_vigor)
-        _show_notice("ELITE HUNT COMPLETE — VIGOR CACHE DROPPED")
+        _spawn_ground_pickup(death_position, "vigor", enemy_vigor)
+        _show_notice("%s DEFEATED — VIGOR RECOVERED" % Arsenal.vigor_name(enemy_vigor).to_upper())
     elif was_ranged:
         var enemy_weapon: Dictionary = Arsenal.firearm(enemy_firearm)
         var ammo_type := str(enemy_weapon.get("ammo_type", "light"))
-        if unlocked_firearms.size() < 2 and not unlocked_firearms.has(enemy_firearm):
+        if not unlocked_firearms.has(enemy_firearm):
             _spawn_ground_pickup(death_position, "firearm", enemy_firearm)
             _show_notice("RANGED HOSTILE DOWN — %s DROPPED" % Arsenal.firearm_name(enemy_firearm).to_upper())
         else:
@@ -735,7 +747,8 @@ func _rest_at_checkpoint() -> void:
     _ensure_boss_sigil_drop()
     player_health = _max_player_health()
     salts = _max_salts()
-    shield_charges = int(run_model.get("permanent_upgrades").get("shield", 0))
+    shield_value = _max_shield()
+    shield_regen_delay_remaining = 0.0
     player.velocity = Vector3.ZERO
     interaction_open = false
     _show_notice("SANCTUARY RESTED — HP RESTORED")
@@ -753,6 +766,9 @@ func _max_player_health() -> int:
 
 func _max_salts() -> int:
     return 100 + int(run_model.get("permanent_upgrades").get("salt_capacity", 0)) * 20
+
+func _max_shield() -> float:
+    return 40.0 + float(run_model.get("permanent_upgrades").get("shield", 0)) * 20.0
 
 func _upgrade_vitality() -> void:
     var cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
@@ -777,9 +793,9 @@ func _upgrade_salt_capacity() -> void:
 func _upgrade_shield() -> void:
     var cost := int(run_model.call("permanent_upgrade_cost", "shield"))
     if run_model.call("purchase_permanent_upgrade", "shield"):
-        shield_charges = int(run_model.get("permanent_upgrades").get("shield"))
+        shield_value = _max_shield()
         _save_profile()
-        _show_notice("SHIELD CHARGES +1 · RANK %d" % shield_charges)
+        _show_notice("SHIELD CAPACITY +20 · RANK %d" % int(run_model.get("permanent_upgrades").get("shield")) )
     else:
         _show_notice("SHIELD COST %d · BANKED %d · MAX 5" % [cost, int(run_model.get("banked_currency"))])
     _refresh_run_ui()
@@ -858,7 +874,7 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s  HP %d/%d  S %d/%d  SH %d/%d  R %d  B %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("permanent_upgrades").get("shield", 0)), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
+    run_hud.text = "%s  HP %d/%d  S %d/%d  SH %d/%d  R %d  B %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), int(round(shield_value)), int(_max_shield()), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
         var firearm: Dictionary = Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
@@ -880,8 +896,8 @@ func _refresh_run_ui() -> void:
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
-        firearm_cycle_button.visible = fire_unlocked and unlocked_firearms.size() > 1 and not interaction_open
-        vigor_cycle_button.visible = volt_unlocked and unlocked_vigors.size() > 1 and not interaction_open
+        firearm_cycle_button.visible = fire_unlocked and equipped_firearms.size() > 1 and not interaction_open
+        vigor_cycle_button.visible = volt_unlocked and equipped_vigors.size() > 1 and not interaction_open
         reload_button.visible = fire_unlocked and not interaction_open
         reload_button.text = "RELOADING" if reload_in_progress else "RELOAD"
         firearm_cycle_button.text = "GUN: " + current_weapon.to_upper().substr(0, 7)
@@ -1079,6 +1095,10 @@ func _physics_process(delta: float) -> void:
     _refresh_run_ui()
 
 func _process(delta: float) -> void:
+    if shield_regen_delay_remaining > 0.0:
+        shield_regen_delay_remaining = maxf(0.0, shield_regen_delay_remaining - delta)
+    elif shield_value < _max_shield():
+        shield_value = minf(_max_shield(), shield_value + SHIELD_REGEN_PER_SECOND * delta)
     if reload_in_progress:
         reload_time_remaining = maxf(0.0, reload_time_remaining - delta)
         if reload_time_remaining <= 0.0:
@@ -1089,11 +1109,12 @@ func _process(delta: float) -> void:
 
 func take_player_damage(amount: int) -> void:
     var remaining_damage := amount
-    if shield_charges > 0:
-        shield_charges -= 1
-        var absorbed := mini(20, remaining_damage)
-        remaining_damage -= absorbed
-        _show_notice("SHIELD BLOCKED %d DAMAGE · %d CHARGES LEFT" % [absorbed, shield_charges])
+    if shield_value > 0.0:
+        var absorbed := minf(shield_value, float(remaining_damage))
+        shield_value -= absorbed
+        remaining_damage -= int(ceil(absorbed))
+        shield_regen_delay_remaining = SHIELD_REGEN_DELAY
+        _show_notice("SHIELD ABSORBED %d · RECHARGING IN 3s" % int(round(absorbed)))
     if remaining_damage > 0:
         super.take_player_damage(remaining_damage)
     if player_health <= 0:
@@ -1439,9 +1460,11 @@ func _save_profile() -> void:
         push_warning("Save rejected: no valid safe-point snapshot.")
         return
     save_data["salts"] = salts
-    save_data["shield_charges"] = shield_charges
+    save_data["shield_value"] = shield_value
     save_data["equipped_firearm"] = current_firearm_id
     save_data["equipped_vigor"] = current_vigor_id
+    save_data["equipped_firearms"] = equipped_firearms.duplicate()
+    save_data["equipped_vigors"] = equipped_vigors.duplicate()
     save_data["ammo_reserves"] = ammo_reserves.duplicate(true)
     save_data["magazine_ammo"] = magazine_ammo.duplicate(true)
     var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
