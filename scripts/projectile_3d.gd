@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
             game.breakable_props.erase(prop)
             continue
         var prop_offset: Vector3 = prop.global_position - global_position
-        var vertical_gap := absf(prop_offset.y - 0.45)
+        var vertical_gap := absf((prop.global_position.y + 0.55) - global_position.y)
         prop_offset.y = 0.0
         if prop_offset.length() <= hit_radius + 0.22 and vertical_gap <= 1.1:
             prop.call("take_hit", 1)
