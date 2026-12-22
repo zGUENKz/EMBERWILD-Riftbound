@@ -109,6 +109,8 @@ func _build_world() -> void:
     # Eight arena platforms and connecting marble corridors form a readable
     # stage route. Architecture remains world-space and never follows the camera.
     for room_id in ROOM_CENTERS:
+        if room_id == "rift_sanctum":
+            continue
         var center: Vector3 = ROOM_CENTERS[room_id]
         var tint: Color = ROOM_TINTS[room_id]
         _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(23.5, 0.72, 23.5), tint, true)
@@ -119,8 +121,7 @@ func _build_world() -> void:
         ["entrance", "combat_01"], ["combat_01", "junction"],
         ["junction", "west_gallery"], ["junction", "east_foundry"],
         ["west_gallery", "elite"], ["east_foundry", "elite"],
-        ["elite", "checkpoint"], ["checkpoint", "guardian"],
-        ["guardian", "rift_sanctum"]
+        ["elite", "checkpoint"]
     ]
     for link in links:
         var from_center: Vector3 = ROOM_CENTERS[link[0]]
@@ -245,6 +246,8 @@ func _build_enemies() -> void:
 
 func _build_archive_portal() -> void:
     # A real, deliberate doorway into a separately loaded PackedScene.
+    if world_root.find_child("PostBossSanctumPortal", true, false) != null:
+        return
     var portal := Node3D.new()
     portal.name = "PostBossSanctumPortal"
     portal.position = ROOM_CENTERS["guardian"] + Vector3(0, 0, -8.0)
@@ -255,8 +258,12 @@ func _build_archive_portal() -> void:
     _box("Archive portal aperture", portal.position + Vector3(0, 2.0, -0.08), Vector3(2.9, 3.45, 0.08), Color("#426c7c"), false)
 
 func _enter_archive_zone() -> void:
-    if in_archive_zone:
+    if in_archive_zone or not bool(run_model.get("boss_defeated")):
         return
+    if str(run_model.get("current_room_id")) != "rift_sanctum":
+        if not run_model.call("travel_to", "rift_sanctum"):
+            return
+    active_room_id = "rift_sanctum"
     archive_zone = ARCHIVE_ZONE_SCENE.instantiate() as Node3D
     add_child(archive_zone)
     in_archive_zone = true
@@ -265,7 +272,9 @@ func _enter_archive_zone() -> void:
     player.velocity = Vector3.ZERO
     interaction_open = false
     interaction_target = ""
-    _show_notice("CLOUDREACH ARCHIVE — THE KEEPER REMEMBERS")
+    _rest_at_checkpoint()
+    _save_profile()
+    _show_notice("RIFT SANCTUM — CENTRAL HUB · SAVE SECURED")
 
 func _exit_archive_zone() -> void:
     if not in_archive_zone:
@@ -275,16 +284,19 @@ func _exit_archive_zone() -> void:
     archive_zone = null
     in_archive_zone = false
     add_child(world_root)
-    player.global_position = Vector3(0, 0.1, -2.0)
+    if str(run_model.get("current_room_id")) == "rift_sanctum":
+        run_model.call("travel_to", "guardian")
+    active_room_id = "guardian"
+    player.global_position = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -3.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
     interaction_target = ""
-    _show_notice("CLOUDREACH — RETURNED TO THE PROMENADE")
+    _show_notice("CLOUDREACH — RETURNED THROUGH THE SANCTUM RIFT")
 
 func _build_room_gates() -> void:
     # Soft region sensors update encounter context. They do not block or teleport.
     for room_id in ROOM_CENTERS:
-        if room_id == "entrance":
+        if room_id == "entrance" or room_id == "rift_sanctum":
             continue
         var zone := Area3D.new()
         zone.name = "Region_" + room_id
@@ -334,7 +346,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
         if room_id == "guardian" and not bool(run_model.get("boss_defeated")):
             room_cleared[room_id] = false
             _spawn_stage_enemy(ROOM_CENTERS[room_id] + Vector3(0, 0, -2.0), true)
-        elif room_id == "guardian" or room_id == "rift_sanctum":
+        elif room_id == "guardian":
             room_cleared[room_id] = true
         elif count > 0:
             room_cleared[room_id] = false
@@ -616,7 +628,7 @@ func _update_interaction_target() -> void:
     if in_archive_zone:
         if player.global_position.distance_to(Vector3(0, 0.1, 8.0)) <= 4.2:
             next_target = "archive_exit"
-        elif bool(run_model.get("boss_defeated")) and player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
+        elif player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
             next_target = "sanctum"
     elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
         var portal_position: Vector3 = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -8.0)
@@ -629,9 +641,6 @@ func _update_interaction_target() -> void:
     if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
         if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
-    if next_target.is_empty() and not in_archive_zone and active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
-        if player.global_position.distance_to(ROOM_CENTERS["rift_sanctum"] + Vector3(0, 0, -5.0)) <= 6.0:
-            next_target = "sanctum"
     if next_target != interaction_target:
         if interaction_open:
             _close_interaction()
