@@ -158,11 +158,14 @@ func secure_boss_rewards() -> void:
     run_items.clear()
     run_active = true
 
-func die_and_reset_run() -> void:
-    # Death is a full campaign wipe, even after a checkpoint, boss or later stage.
+func _reset_campaign_progress() -> void:
     banked_currency = 0
     permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0}
     stage_index = 0
+
+func die_and_reset_run() -> void:
+    # Death is a full campaign wipe, even after a checkpoint, boss or later stage.
+    _reset_campaign_progress()
     begin_run(-1, 0)
 
 func can_save_here() -> bool:
@@ -187,7 +190,8 @@ func checkpoint_save_data() -> Dictionary:
 
 func load_checkpoint_data(data: Dictionary) -> bool:
     # Only an explicit SAFE or post-boss Sanctum save is a valid continue point.
-    if int(data.get("profile_version", 0)) != SAVE_VERSION: 
+    if int(data.get("profile_version", 0)) != SAVE_VERSION:
+        _reset_campaign_progress()
         begin_run(-1, 0)
         return false
     var restored_point := str(data.get("save_point_id", ""))
@@ -195,6 +199,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var valid_checkpoint := restored_point == "checkpoint" and restored_room == "checkpoint" and bool(data.get("checkpoint_activated", false))
     var valid_sanctum := restored_point == "rift_sanctum" and restored_room == "rift_sanctum" and bool(data.get("boss_defeated", false))
     if not valid_checkpoint and not valid_sanctum:
+        _reset_campaign_progress()
         begin_run(-1, 0)
         return false
     banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999)
