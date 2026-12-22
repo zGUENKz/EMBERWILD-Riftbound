@@ -648,6 +648,10 @@ func _physics_process(delta: float) -> void:
         _set_action_unlocked("fire", false)
         _set_action_unlocked("volt", false)
         player_health = 100
+        var old_merchant_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
+        if old_merchant_stall != null:
+            old_merchant_stall.queue_free()
+        _build_merchant_stall(ROOM_CENTERS[str(run_model.get("merchant_room_id"))])
         _populate_stage_loot()
         player.global_position = ROOM_CENTERS["entrance"] + Vector3(0, 0.1, 3)
         player.velocity = Vector3.ZERO
