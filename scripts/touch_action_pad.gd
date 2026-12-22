@@ -22,8 +22,9 @@ static func add_button(parent: Node, action_name: String, caption: String, cente
     button.name = "Touch_" + action_name
     button.action = action_name
     var shape := CircleShape2D.new()
-    shape.radius = radius
+    shape.radius = 48.0
     button.shape = shape
+    button.scale = Vector2.ONE * (radius / 48.0)
     button.texture_normal = make_texture(false)
     button.texture_pressed = make_texture(true)
     button.position = center
