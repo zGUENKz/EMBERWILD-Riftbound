@@ -1,10 +1,10 @@
 extends RefCounted
 class_name EmberRogueliteRun
 
-# Deterministic stage graph and economy model for the new pre-1.0 campaign.
-# Room content is authored; a seed only changes eligible branch/shop placement.
+# Campaign state is split into transient run state and deliberate safe-point saves.
 const ROOM_IDS := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite", "checkpoint", "guardian", "rift_sanctum"]
 const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
+const SAVE_VERSION := 3
 const STAGE_DATA := [
     {"id":"cloudreach", "name":"Cloudreach", "district":"Floating Civic Quarter"},
     {"id":"gilded_ward", "name":"Gilded Ward", "district":"The Grand Promenade"},
@@ -25,6 +25,7 @@ var checkpoint_room_id: String = "entrance"
 var checkpoint_activations: int = 0
 var checkpoint_activated: bool = false
 var boss_defeated: bool = false
+var save_point_id: String = ""
 var run_active: bool = false
 var rng := RandomNumberGenerator.new()
 
@@ -39,54 +40,37 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     checkpoint_activations = 0
     checkpoint_activated = false
     boss_defeated = false
+    save_point_id = ""
     run_active = true
     _build_stage_graph()
 
 func _build_stage_graph() -> void:
-    var socket_index := rng.randi_range(0, SHOP_SOCKETS.size() - 1)
-    merchant_room_id = SHOP_SOCKETS[socket_index]
+    merchant_room_id = SHOP_SOCKETS[rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
     rooms.clear()
     var links := {
-        "entrance": ["combat_01"],
-        "combat_01": ["entrance", "junction"],
+        "entrance": ["combat_01"], "combat_01": ["entrance", "junction"],
         "junction": ["combat_01", "west_gallery", "east_foundry"],
-        "west_gallery": ["junction", "elite"],
-        "east_foundry": ["junction", "elite"],
+        "west_gallery": ["junction", "elite"], "east_foundry": ["junction", "elite"],
         "elite": ["west_gallery", "east_foundry", "checkpoint"],
-        "checkpoint": ["elite", "guardian"],
-        "guardian": ["checkpoint", "rift_sanctum"],
+        "checkpoint": ["elite", "guardian"], "guardian": ["checkpoint", "rift_sanctum"],
         "rift_sanctum": ["guardian"]
     }
     for room_id in ROOM_IDS:
-        rooms.append({
-            "id": room_id,
-            "links": links[room_id].duplicate(),
-            "kind": _room_kind(room_id),
-            "has_merchant": room_id == merchant_room_id,
-            "visited": room_id == "entrance"
-        })
+        rooms.append({"id": room_id, "links": links[room_id].duplicate(), "kind": _room_kind(room_id), "has_merchant": room_id == merchant_room_id, "visited": room_id == "entrance"})
 
 func _room_kind(room_id: String) -> String:
-    if room_id == "entrance":
-        return "entrance"
-    if room_id == "checkpoint":
-        return "checkpoint"
-    if room_id == "guardian":
-        return "guardian"
-    if room_id == "rift_sanctum":
-        return "sanctum"
-    if room_id == "elite":
-        return "elite"
-    if room_id == merchant_room_id:
-        return "merchant"
-    if room_id in ["west_gallery", "east_foundry"]:
-        return "branch"
+    if room_id == "entrance": return "entrance"
+    if room_id == "checkpoint": return "checkpoint"
+    if room_id == "guardian": return "guardian"
+    if room_id == "rift_sanctum": return "sanctum"
+    if room_id == "elite": return "elite"
+    if room_id == merchant_room_id: return "merchant"
+    if room_id in ["west_gallery", "east_foundry"]: return "branch"
     return "combat"
 
 func get_room(room_id: String) -> Dictionary:
     for room in rooms:
-        if str(room.get("id", "")) == room_id:
-            return room
+        if str(room.get("id", "")) == room_id: return room
     return {}
 
 func get_stage() -> Dictionary:
@@ -94,13 +78,11 @@ func get_stage() -> Dictionary:
 
 func can_travel_to(room_id: String) -> bool:
     var current := get_room(current_room_id)
-    if room_id == "rift_sanctum" and not boss_defeated:
-        return false
+    if room_id == "rift_sanctum" and not boss_defeated: return false
     return room_id in current.get("links", [])
 
 func travel_to(room_id: String) -> bool:
-    if not can_travel_to(room_id):
-        return false
+    if not can_travel_to(room_id): return false
     current_room_id = room_id
     for index in range(rooms.size()):
         if str(rooms[index].get("id", "")) == room_id:
@@ -109,75 +91,64 @@ func travel_to(room_id: String) -> bool:
     return true
 
 func collect_run_currency(amount: int) -> int:
-    if not run_active or amount <= 0:
-        return run_currency
+    if not run_active or amount <= 0: return run_currency
     run_currency = mini(999999, run_currency + amount)
     return run_currency
 
 func spend_run_currency(amount: int) -> bool:
-    if amount <= 0 or run_currency < amount:
-        return false
+    if amount <= 0 or run_currency < amount: return false
     run_currency -= amount
     return true
 
 func buy_shop_item(cost: int, item_id: String) -> bool:
     var room := get_room(current_room_id)
-    if not bool(room.get("has_merchant", false)) or cost <= 0 or run_currency < cost:
-        return false
-    if item_id.strip_edges().is_empty():
-        return false
+    if not bool(room.get("has_merchant", false)) or cost <= 0 or run_currency < cost or item_id.strip_edges().is_empty(): return false
     run_currency -= cost
     run_items.append(item_id)
     return true
 
 func add_run_item(item_id: String) -> bool:
-    if not run_active or item_id.strip_edges().is_empty():
-        return false
+    if not run_active or item_id.strip_edges().is_empty(): return false
     run_items.append(item_id)
     return true
 
 func activate_checkpoint(room_id: String = "checkpoint") -> bool:
-    if room_id != "checkpoint" or current_room_id != room_id:
-        return false
+    if room_id != "checkpoint" or current_room_id != room_id: return false
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     checkpoint_room_id = room_id
     checkpoint_activations += 1
     checkpoint_activated = true
+    save_point_id = "checkpoint"
     return true
 
 func purchase_permanent_upgrade(upgrade_id: String, cost: int) -> bool:
-    # Checkpoints are reserved for baseline character stats, never active-skill mastery.
-    if current_room_id != "checkpoint" or upgrade_id not in ["vitality", "edge", "ward"]:
-        return false
-    if cost <= 0 or banked_currency < cost:
-        return false
+    if current_room_id != "checkpoint" or upgrade_id not in ["vitality", "edge", "ward"]: return false
+    if cost <= 0 or banked_currency < cost: return false
     banked_currency -= cost
     permanent_upgrades[upgrade_id] = mini(99, int(permanent_upgrades.get(upgrade_id, 0)) + 1)
     return true
 
 func purchase_special_upgrade(upgrade_id: String, cost: int) -> bool:
-    if current_room_id != "rift_sanctum" or not boss_defeated:
-        return false
-    if upgrade_id not in ["voltage", "rift_mastery"] or cost <= 0 or banked_currency < cost:
-        return false
+    if current_room_id != "rift_sanctum" or not boss_defeated: return false
+    if upgrade_id not in ["voltage", "rift_mastery"] or cost <= 0 or banked_currency < cost: return false
     banked_currency -= cost
     permanent_upgrades[upgrade_id] = mini(99, int(permanent_upgrades.get(upgrade_id, 0)) + 1)
     return true
 
 func complete_stage() -> bool:
-    if current_room_id != "rift_sanctum" or not boss_defeated or stage_index >= STAGE_DATA.size() - 1:
-        return false
+    if current_room_id != "rift_sanctum" or not boss_defeated or stage_index >= STAGE_DATA.size() - 1: return false
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     stage_index += 1
-    current_room_id = "entrance"
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
     checkpoint_activated = false
     boss_defeated = false
+    save_point_id = ""
     rng.seed = rng.randi()
     _build_stage_graph()
+    current_room_id = "entrance"
     return true
 
 func secure_boss_rewards() -> void:
@@ -185,20 +156,27 @@ func secure_boss_rewards() -> void:
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     run_items.clear()
-    run_active = false
+    run_active = true
 
 func die_and_reset_run() -> void:
-    run_currency = 0
-    run_items.clear()
-    run_active = true
-    current_room_id = checkpoint_room_id
-    for index in range(rooms.size()):
-        rooms[index]["visited"] = str(rooms[index].get("id", "")) == checkpoint_room_id
+    # Death is a full campaign wipe, even after a checkpoint, boss or later stage.
+    banked_currency = 0
+    permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0}
+    stage_index = 0
+    begin_run(-1, 0)
+
+func can_save_here() -> bool:
+    return current_room_id == "checkpoint" or (current_room_id == "rift_sanctum" and boss_defeated)
 
 func checkpoint_save_data() -> Dictionary:
+    if not can_save_here(): return {}
+    save_point_id = "rift_sanctum" if current_room_id == "rift_sanctum" else "checkpoint"
     return {
-        "profile_version": 2,
+        "profile_version": SAVE_VERSION,
+        "save_point_id": save_point_id,
         "stage_index": stage_index,
+        "current_room_id": current_room_id,
+        "seed_value": seed_value,
         "checkpoint_room_id": checkpoint_room_id,
         "checkpoint_activated": checkpoint_activated,
         "checkpoint_activations": checkpoint_activations,
@@ -207,30 +185,32 @@ func checkpoint_save_data() -> Dictionary:
         "permanent_upgrades": permanent_upgrades.duplicate(true)
     }
 
-func load_checkpoint_data(data: Dictionary) -> void:
-    # Pre-v2 saves are deliberately discarded during pre-1.0 development.
-    # A checkpoint is valid only after the player explicitly rested there.
-    var valid_profile := int(data.get("profile_version", 0)) == 2
-    stage_index = clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1) if valid_profile else 0
-    var restored_checkpoint := str(data.get("checkpoint_room_id", "entrance"))
-    var restored_activated := valid_profile and bool(data.get("checkpoint_activated", false))
-    if not restored_activated or restored_checkpoint != "checkpoint":
-        restored_checkpoint = "entrance"
-    banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999) if valid_profile else 0
-    var upgrades: Variant = data.get("permanent_upgrades", {}) if valid_profile else {}
+func load_checkpoint_data(data: Dictionary) -> bool:
+    # Only an explicit SAFE or post-boss Sanctum save is a valid continue point.
+    if int(data.get("profile_version", 0)) != SAVE_VERSION: 
+        begin_run(-1, 0)
+        return false
+    var restored_point := str(data.get("save_point_id", ""))
+    var restored_room := str(data.get("current_room_id", ""))
+    var valid_checkpoint := restored_point == "checkpoint" and restored_room == "checkpoint" and bool(data.get("checkpoint_activated", false))
+    var valid_sanctum := restored_point == "rift_sanctum" and restored_room == "rift_sanctum" and bool(data.get("boss_defeated", false))
+    if not valid_checkpoint and not valid_sanctum:
+        begin_run(-1, 0)
+        return false
+    banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999)
+    var upgrades: Variant = data.get("permanent_upgrades", {})
     if upgrades is Dictionary:
         for key in permanent_upgrades.keys():
             permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, 99)
-    run_currency = 0
-    run_items.clear()
-    run_active = false
-    # A restored checkpoint begins a fresh run seed; transient loot and shop
-    # placement must not repeat forever after each app restart.
-    begin_run(-1, stage_index)
-    checkpoint_room_id = restored_checkpoint
-    checkpoint_activated = restored_activated
-    checkpoint_activations = int(data.get("checkpoint_activations", 0)) if valid_profile else 0
-    boss_defeated = valid_profile and bool(data.get("boss_defeated", false))
-    current_room_id = restored_checkpoint
+    var restored_stage := clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
+    var restored_seed := int(data.get("seed_value", -1))
+    begin_run(restored_seed, restored_stage)
+    checkpoint_activated = valid_checkpoint
+    checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
+    checkpoint_activations = int(data.get("checkpoint_activations", 0))
+    boss_defeated = valid_sanctum
+    current_room_id = restored_room
+    save_point_id = restored_point
     for index in range(rooms.size()):
-        rooms[index]["visited"] = str(rooms[index].get("id", "")) == checkpoint_room_id
+        rooms[index]["visited"] = str(rooms[index].get("id", "")) == current_room_id
+    return true
