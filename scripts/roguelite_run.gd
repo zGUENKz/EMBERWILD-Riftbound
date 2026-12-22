@@ -153,13 +153,28 @@ func purchase_permanent_upgrade(upgrade_id: String, cost: int) -> bool:
     permanent_upgrades[upgrade_id] = mini(99, int(permanent_upgrades.get(upgrade_id, 0)) + 1)
     return true
 
-func purchase_special_upgrade(upgrade_id: String, cost: int) -> bool:
-    if current_room_id != "rift_sanctum" or not boss_defeated: return false
-    if upgrade_id not in ["voltage", "rift_mastery"] or cost <= 0 or banked_currency < cost: return false
-    banked_currency -= cost
-    permanent_upgrades[upgrade_id] = mini(99, int(permanent_upgrades.get(upgrade_id, 0)) + 1)
+func purchase_special_upgrade(upgrade_id: String, cost: int = 1) -> bool:
+    if current_room_id != "rift_sanctum" or not boss_defeated:
+        return false
+    if upgrade_id not in ["voltage", "rift_mastery", "reapers_due", "ammo_scavenger", "salt_harvest", "vigor_efficiency"]:
+        return false
+    if cost != 1 or boss_skill_points < 1 or int(permanent_upgrades.get(upgrade_id, 0)) >= 3:
+        return false
+    boss_skill_points -= 1
+    permanent_upgrades[upgrade_id] = int(permanent_upgrades.get(upgrade_id, 0)) + 1
     return true
 
+func purchase_weapon_upgrade(firearm_id: String, cost: int) -> bool:
+    if current_room_id not in ["west_gallery", "east_foundry"] or cost <= 0:
+        return false
+    if firearm_id.strip_edges().is_empty() or not run_items.has(firearm_id):
+        return false
+    var level := int(weapon_upgrades.get(firearm_id, 0))
+    if level >= 3 or run_currency < cost:
+        return false
+    run_currency -= cost
+    weapon_upgrades[firearm_id] = level + 1
+    return true
 func complete_stage() -> bool:
     if current_room_id != "rift_sanctum" or not boss_defeated or stage_index >= STAGE_DATA.size() - 1: return false
     banked_currency = mini(999999, banked_currency + run_currency)
@@ -176,18 +191,20 @@ func complete_stage() -> bool:
     return true
 
 func secure_boss_rewards() -> void:
+    if not boss_defeated:
+        boss_skill_points = mini(99, boss_skill_points + 1)
     boss_defeated = true
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     # Keep the acquired weapon and power loadout through the boss reward.
     # The Sanctum is the next explicit save point.
     run_active = true
-
 func _reset_campaign_progress() -> void:
     banked_currency = 0
-    permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0}
+    boss_skill_points = 0
+    weapon_upgrades.clear()
+    permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
     stage_index = 0
-
 func die_and_reset_run() -> void:
     # Death is a full campaign wipe, even after a checkpoint, boss or later stage.
     _reset_campaign_progress()
@@ -197,7 +214,8 @@ func can_save_here() -> bool:
     return current_room_id == "checkpoint" or (current_room_id == "rift_sanctum" and boss_defeated)
 
 func checkpoint_save_data() -> Dictionary:
-    if not can_save_here(): return {}
+    if not can_save_here():
+        return {}
     save_point_id = "rift_sanctum" if current_room_id == "rift_sanctum" else "checkpoint"
     return {
         "profile_version": SAVE_VERSION,
@@ -210,10 +228,11 @@ func checkpoint_save_data() -> Dictionary:
         "checkpoint_activations": checkpoint_activations,
         "boss_defeated": boss_defeated,
         "banked_currency": banked_currency,
+        "boss_skill_points": boss_skill_points,
+        "weapon_upgrades": weapon_upgrades.duplicate(true),
         "permanent_upgrades": permanent_upgrades.duplicate(true),
         "run_items": run_items.duplicate()
     }
-
 func load_checkpoint_data(data: Dictionary) -> bool:
     # Only an explicit SAFE or post-boss Sanctum save is a valid continue point.
     if int(data.get("profile_version", 0)) != SAVE_VERSION:
@@ -232,10 +251,16 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var upgrades: Variant = data.get("permanent_upgrades", {})
     if upgrades is Dictionary:
         for key in permanent_upgrades.keys():
-            permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, 99)
+            permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, 3)
     var restored_stage := clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
     var restored_seed := int(data.get("seed_value", -1))
     begin_run(restored_seed, restored_stage)
+    boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
+    var saved_weapon_upgrades: Variant = data.get("weapon_upgrades", {})
+    if saved_weapon_upgrades is Dictionary:
+        for weapon_id in saved_weapon_upgrades.keys():
+            if weapon_id in ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater", "birdseye_sniper", "rpg"]:
+                weapon_upgrades[str(weapon_id)] = clampi(int(saved_weapon_upgrades[weapon_id]), 0, 3)
     var saved_items: Variant = data.get("run_items", [])
     if saved_items is Array:
         for item in saved_items:
