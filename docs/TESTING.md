@@ -1,5 +1,8 @@
 # Manual QA checklist
 
+## Automated Godot 4.8 checks
+GitHub Actions runs on every push and pull request. It verifies the exact Godot 4.8 stable version, imports the project, explicitly reloads every GDScript to catch parse errors, runs progression/combat-state/save smoke tests, and launches the main scene headlessly. A green workflow confirms these automated checks only; real-device Android performance and touch behavior still require device testing.
+
 This checklist is for the first Godot editor and Android device pass. It is not a claim that these tests have already passed.
 
 ## Project startup
@@ -40,7 +43,6 @@ This checklist is for the first Godot editor and Android device pass. It is not 
 ## Audio
 - [ ] Camp theme starts on launch.
 - [ ] Expedition theme changes when entering the wild.
-- [ ] Camp theme resumes after returning.
 - [ ] Camp theme resumes after returning.
 - [ ] Attack, hit, enemy defeat, pickup, craft, and return effects play.
 - [ ] Music and SFX toggles work independently.
