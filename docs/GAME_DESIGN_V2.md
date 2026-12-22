@@ -10,7 +10,7 @@ Other Godot games are approved as references for production methods and game fee
 
 ## Core game structure
 
-The primary campaign is a sequence of authored, semi-open stages with branching routes and roguelite variation. Each stage is a continuous explorable district: broad plazas, streets, galleries, bridges, side paths and landmarks blend into one navigable space. Use soft encounter regions and patrols rather than sealed rooms, teleport gates or mandatory room-clear locks. The player may reposition, retreat, explore side paths or bypass a fight when the terrain allows it.
+The primary campaign is a sequence of authored districts with a semi-open overworld and diegetic portal doors into dedicated interior/encounter zones. Each district has connected streets, plazas, bridges and side paths to explore freely. When the player chooses a marked doorway, the game transitions to a separate scene/zone with its own layout, lighting, NPCs, enemies, merchant, event or reward. A portal at the district's end loads the next district scene. Do not represent every interior as an adjacent arena on one giant map; zones are independently authored and loaded. Encounters inside a zone may have local combat boundaries, but traversal between the overworld and zones is explicit and player-controlled.
 
 **Run loop:** Stage entrance → freely traverse a continuous district → choose routes and discover side areas → fight roaming enemies / elites or move past them → smash urns, crates and supply containers for possible HP, currency and loot → collect randomly placed weapons and powers → discover a randomly placed merchant → reach a checkpoint → bank/save progression and spend permanent upgrade resources → continue to the next district → face its guardian / final boss.
 
@@ -19,11 +19,13 @@ The primary campaign is a sequence of authored, semi-open stages with branching 
 - Each stage is handcrafted from modular open districts and traversal links; landmarks, side paths, encounter composition, destructible placement, rewards, events and merchant location vary between runs. Combat regions are soft zones, not locked arenas.
 - A checkpoint follows the bonfire/rest logic of Souls-like games: the player must explicitly interact to rest. Resting banks run currency, saves the checkpoint, restores HP, respawns all ordinary enemies, restores every destroyed urn/crate and clears temporary ground drops. Revisiting a region after resting repopulates its ordinary encounter.
 - Resting does **not** respawn a defeated stage boss. Boss defeat is a persistent world-state flag, saved locally and preserved through checkpoint rests and app restarts.
-- Death returns to the last checkpoint that was explicitly activated. Before the first checkpoint, death returns to the stage entrance. Merely entering or walking near a checkpoint never activates it.
+- **Death is a full campaign reset.** It deletes the continue snapshot and wipes the current run, run currency, banked currency, all permanent upgrades, boss flags, special mastery and stage progress. Death always restarts at Cloudreach / Stage 1 entrance—even if the player had rested at a checkpoint, defeated a boss, saved in the Sanctum or reached a later district.
+- **Quitting is not death.** Continue resumes from the most recent deliberate save point with the saved stage, zone, stats, upgrades, banked currency and world seed/randomization. If no valid save point has been reached, Continue starts a fresh campaign.
+- The only save points are (1) an explicitly activated in-stage SAFE checkpoint and (2) the dedicated post-boss Rift Sanctum after entering/interacting with it. Killing a boss alone does not save; the player must reach the Sanctum. Ordinary rooms, shops, doors and stage transitions never autosave.
 - In-stage checkpoints offer baseline character stats only: Vitality (maximum HP), Edge (melee/weapon damage) and Ward (incoming damage reduction). They do not offer active-skill mastery.
 - After defeating the stage boss, a connected **Rift Sanctum** opens beyond the boss arena. This is a separate post-boss safe room for permanent special-ability upgrades (Voltage and Rift Mastery). It is not available during ordinary exploration and cannot be used to bypass the boss.
-- Save schema is v2. Pre-v2 development saves are intentionally reset during this pre-1.0 iteration so stale checkpoint flags cannot spawn a new run at a checkpoint the player has not activated in the current save schema.
-- Do not autosave every room. Save on explicit checkpoint rest, boss defeat and other deliberate safe-state transitions.
+- Save schema is v3. Only SAFE and post-boss Sanctum snapshots are valid Continue points. Older pre-1.0 development saves are intentionally reset.
+- Do not autosave every room. Save only after explicit SAFE activation or explicit entry/interaction in the post-boss Sanctum. Preserve the saved world seed so a Continue restores the same shop and loot arrangement.
 
 ### Economy and merchants
 
@@ -82,9 +84,18 @@ All music and SFX playback is disabled for now. Do not add, regenerate, remix, n
 7. Profile enemy/projectile/VFX stress on target Android hardware before optimizing; use pooling only where profiling demonstrates a benefit.
 8. Keep offline-only: no accounts, backend, telemetry, ads, paid APIs or runtime internet permission.
 
+## Portal and scene architecture
+
+- Each district overworld is its own Godot scene. It contains a semi-open route, environmental storytelling, destructibles, roaming enemies and visible portal doors.
+- Each interior/encounter room is a separate PackedScene loaded through a portal transition. Give each zone its own environment art, spawn/return markers, NPC slots, encounter profile, merchant/checkpoint services and exit portal.
+- Use a reusable portal definition/resource with destination scene, destination spawn marker and transition metadata. Loading a portal must unload the previous zone rather than merely moving the player to a distant coordinate.
+- District exit portals load the next stage scene. The player loops through districts and their dedicated sub-zones; death resets the whole campaign to Stage 1.
+- Only SAFE and post-boss Sanctum are saveable scenes. A Continue restores the exact saved zone and spawn marker.
+
 ## Explicit non-goals
 
-- No mandatory room-by-room arena clearing or teleporting between rooms; the intended structure is semi-open continuous stage traversal.
+- No giant map that pretends every interior is simply another adjacent arena.
+- No automatic room teleporting without a visible, deliberate portal interaction.
 - No side-scroller camera.
 - No automatic survivor-like combat.
 - No audio playback until user approval.
