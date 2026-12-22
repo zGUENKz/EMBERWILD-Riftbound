@@ -10,9 +10,10 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
-- The legacy camp/extraction campaign is still the current launch scene and is being replaced incrementally; it is not represented as the finished new roguelite.
-- A deterministic stage-graph/economy model now defines eight connected Cloudreach room nodes, seeded merchant placement, run currency, checkpoint banking, permanent upgrades and death reset rules. This model is under automated validation before it is wired into the live campaign.
-- The separate 3D visual slice and Add-on Lab remain technical prototypes, not the main playable campaign.
+- The main menu's **CLOUDREACH RUN** launches the new 3D Cloudreach roguelite vertical slice. The legacy camp/extraction campaign remains available as a fallback while the new campaign replaces it.
+- Cloudreach currently has eight authored traversal/encounter regions joined by walkable corridors, a seeded merchant branch, guaranteed ground weapon/power caches, destructible containers, run currency, an explicit-interact checkpoint, permanent upgrades and a multi-part Rift Warden boss.
+- The current layout is an early connected-district prototype, not yet the final continuous semi-open world. Encounter regions are soft triggers: they do not seal the player into arenas or require room-clear locks.
+- Automated Godot 4.8 validation covers the stage graph, economy, checkpoint persistence, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
 - Offline-first: no accounts, backend, analytics, ads, paid APIs or runtime internet requirement.
 
@@ -20,10 +21,14 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EMBERWILD-Riftbound/releases). The APK is debug-signed for device testing, not Google Play distribution.
 
 ## Controls
-- Move: on-screen directional pad / WASD / arrow keys.
-- Melee: MELEE button / Space.
-- Firearm: FIRE button (fires in the direction you are facing).
-- Special ability: VOLT button (area shock burst).
+**Cloudreach Run**
+- Move: on-screen analog joystick / WASD / arrow keys.
+- Melee: MELEE button / Space (available from the start).
+- Interact: contextual SHOP / SAFE button / E (merchant and checkpoint).
+- Firearm: unlocked by finding a Rift Pistol pickup; FIRE / F.
+- Special ability: unlocked by finding a Volt pickup; VOLT / Q.
+
+**Legacy fallback campaign**
 - Potion: POTION button.
 - Extract: RETURN button.
 
@@ -31,7 +36,7 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 The production pipeline includes Pixelorama (pixel-art sprites and animation), LDtk (district topology and encounter sockets), Blender (3D modular environment), LMMS (original music) and Audacity (SFX editing and mastering). Reproducible starter generators and the LDtk-to-Godot layout bridge live under `tools/`; the authoring-assets workflow builds test outputs as a CI artifact.
 
 ## Audio
-Audio playback remains temporarily disabled on Android after a native AudioTrack callback crash. Music and sound effects remain required. The next audio pass will use imported OGG assets and device testing before playback is re-enabled.
+All music and SFX playback is intentionally disabled at the user's request. Do not create, add, regenerate, remix, rebalance or re-enable audio until the user reviews and approves a proposed audio direction. Existing source assets may remain in the repository but are not active in gameplay.
 
 ## Development principles
 - Offline-first and local saves only.
