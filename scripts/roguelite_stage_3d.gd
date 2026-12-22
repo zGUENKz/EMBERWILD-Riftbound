@@ -137,6 +137,7 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
 
 func _build_enemies() -> void:
     # Rooms spawn encounters only when entered; the entrance is a safe staging area.
+    pass
 
 func _build_room_gates() -> void:
     for room in run_model.get("rooms"):
@@ -225,7 +226,7 @@ func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
 
 func _spawn_stage_enemy(at: Vector3, boss: bool) -> void:
-    var enemy: CharacterBody3D = CharacterBody3D.new()
+    var enemy: Variant = CharacterBody3D.new()
     enemy.set_script(load("res://scripts/enemy_3d.gd"))
     enemy.game = self
     enemy.target = player
@@ -247,20 +248,10 @@ func enemy_defeated(enemy: Node3D) -> void:
     var was_boss: bool = bool(enemy.get("is_boss"))
     super.enemy_defeated(enemy)
     if was_boss:
-        if int(run_model.get("stage_index")) < 3:
-            run_model.call("complete_stage")
-            room_cleared.clear()
-            _save_profile()
-            var next_stage: Dictionary = run_model.call("get_stage")
-            player.global_position = ROOM_CENTERS["entrance"] + Vector3(0, 0.1, 3)
-            player.velocity = Vector3.ZERO
-            _enter_room("entrance", true)
-            _show_notice("DISTRICT CLEARED — " + str(next_stage.get("name", "NEXT DISTRICT")).to_upper())
-        else:
-            victory = true
-            run_model.call("complete_stage")
-            _save_profile()
-            _show_notice("THE RIFT IS STABILIZED — CLOUDREACH IS FREE")
+        victory = true
+        run_model.call("secure_boss_rewards")
+        _save_profile()
+        _show_notice("CLOUDREACH CLEARED — THE RIFT IS STABILIZED")
         return
     var reward := 4 if active_room_id == "elite" else 3
     _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
@@ -405,6 +396,7 @@ func _physics_process(delta: float) -> void:
         active_room_id = str(run_model.get("current_room_id"))
         enemies.clear()
         room_cleared.clear()
+        run_damage_bonus = int(run_model.get("permanent_upgrades").get("edge")) * 5
         player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
         player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
         player.velocity = Vector3.ZERO
