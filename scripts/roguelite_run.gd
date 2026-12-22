@@ -111,6 +111,16 @@ func spend_run_currency(amount: int) -> bool:
     run_currency -= amount
     return true
 
+func buy_shop_item(cost: int, item_id: String) -> bool:
+    var room := get_room(current_room_id)
+    if not bool(room.get("has_merchant", false)) or cost <= 0 or run_currency < cost:
+        return false
+    if item_id.strip_edges().is_empty():
+        return false
+    run_currency -= cost
+    run_items.append(item_id)
+    return true
+
 func add_run_item(item_id: String) -> bool:
     if not run_active or item_id.strip_edges().is_empty():
         return false
@@ -133,6 +143,17 @@ func purchase_permanent_upgrade(upgrade_id: String, cost: int) -> bool:
         return false
     banked_currency -= cost
     permanent_upgrades[upgrade_id] = mini(99, int(permanent_upgrades[upgrade_id]) + 1)
+    return true
+
+func complete_stage() -> bool:
+    if current_room_id != "guardian" or stage_index >= STAGE_DATA.size() - 1:
+        return false
+    stage_index += 1
+    current_room_id = "entrance"
+    checkpoint_room_id = "entrance"
+    checkpoint_activations = 0
+    rng.seed = rng.randi()
+    _build_stage_graph()
     return true
 
 func die_and_reset_run() -> void:
