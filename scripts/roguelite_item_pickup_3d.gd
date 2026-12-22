@@ -29,6 +29,11 @@ func _ready() -> void:
         ammo_mesh.size = Vector3(0.42, 0.28, 0.28)
         visual.mesh = ammo_mesh
         visual.material_override = _mat(Color("#d5b45f"), Color("#b58b35"))
+    elif item_kind == "boss_sigil":
+        var sigil_mesh := PrismMesh.new()
+        sigil_mesh.size = Vector3(0.38, 0.72, 0.38)
+        visual.mesh = sigil_mesh
+        visual.material_override = _mat(Color("#c59aff"), Color("#9e58e8"))
     elif item_kind == "salts":
         var salts_mesh := SphereMesh.new()
         salts_mesh.radius = 0.27
