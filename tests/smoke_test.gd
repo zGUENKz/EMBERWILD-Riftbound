@@ -199,6 +199,8 @@ func _run() -> void:
         _expect(roguelite.get("world_root").get_parent() == roguelite, "Leaving the central refuge restores the overworld scene")
         _expect(stage_player.get_parent() == roguelite, "Player remains persistent after returning from the refuge")
         _expect(str(roguelite.get("run_model").get("current_room_id")) == "guardian", "Leaving the Hub returns the campaign to the boss-side overworld")
+        roguelite.get("run_model").set("current_room_id", "junction")
+        roguelite.set("active_room_id", "junction")
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
