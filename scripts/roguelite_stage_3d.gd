@@ -113,8 +113,10 @@ func _ready() -> void:
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
     salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, Arsenal.MAX_SALTS)
-    ammo_reserves = (profile.get("ammo_reserves", {}) as Dictionary).duplicate(true)
-    magazine_ammo = (profile.get("magazine_ammo", {}) as Dictionary).duplicate(true)
+    var saved_ammo_reserves: Variant = profile.get("ammo_reserves", {})
+    var saved_magazines: Variant = profile.get("magazine_ammo", {})
+    ammo_reserves = saved_ammo_reserves.duplicate(true) if saved_ammo_reserves is Dictionary else {}
+    magazine_ammo = saved_magazines.duplicate(true) if saved_magazines is Dictionary else {}
     _ensure_ammo_for_unlocked_weapons(false)
     var saved_firearm := str(profile.get("equipped_firearm", current_firearm_id))
     var saved_vigor := str(profile.get("equipped_vigor", current_vigor_id))
@@ -626,7 +628,7 @@ func _buy_brass_rounds() -> void:
         var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
         var ammo_type := str(weapon.get("ammo_type", "pistol"))
         var amount := int(weapon.get("pickup_ammo", 12))
-        ammo_reserves[ammo_type] = mini(int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", amount)) * 6, int(ammo_reserves.get(ammo_type, 0)) + amount)
+        ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + amount)
         _show_notice("%s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
     else:
         _show_notice("NOT ENOUGH RUN CURRENCY")
@@ -786,7 +788,7 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
     if ammo_rank > 0 and fire_unlocked and stage_rng.randf() < 0.15 * float(ammo_rank):
         var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
         var ammo_type := str(weapon.get("ammo_type", "pistol"))
-        ammo_reserves[ammo_type] = mini(int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", 12)) * 6, int(ammo_reserves.get(ammo_type, 0)) + 1)
+        ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + 1)
     var salt_rank := int(upgrades.get("salt_harvest", 0))
     if salt_rank > 0:
         salts = mini(Arsenal.MAX_SALTS, salts + salt_rank * (2 if not was_miniboss else 4))
@@ -1049,7 +1051,12 @@ func reload_firearm() -> bool:
     _refresh_run_ui()
     return true
 
+func _ammo_reserve_cap(ammo_type: String) -> int:
+    return int(Arsenal.AMMO_TYPES.get(ammo_type, {"max": 60}).get("max", 60))
+
 func _ensure_ammo_for_unlocked_weapons(fill_magazine: bool = true) -> void:
+    for ammo_type in ammo_reserves.keys():
+        ammo_reserves[ammo_type] = clampi(int(ammo_reserves[ammo_type]), 0, _ammo_reserve_cap(str(ammo_type)))
     for firearm_id in unlocked_firearms:
         var firearm: Dictionary = Arsenal.firearm(firearm_id)
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
@@ -1198,7 +1205,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
             else:
                 var duplicate_weapon: Dictionary = Arsenal.firearm(firearm_id)
                 var duplicate_ammo := str(duplicate_weapon.get("ammo_type", "pistol"))
-                ammo_reserves[duplicate_ammo] = int(ammo_reserves.get(duplicate_ammo, 0)) + int(duplicate_weapon.get("pickup_ammo", 12))
+                ammo_reserves[duplicate_ammo] = mini(_ammo_reserve_cap(duplicate_ammo), int(ammo_reserves.get(duplicate_ammo, 0)) + int(duplicate_weapon.get("pickup_ammo", 12)))
             fire_unlocked = true
             current_firearm_id = firearm_id
             current_weapon = Arsenal.firearm_name(firearm_id)
@@ -1232,12 +1239,14 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
         "boss_sigil":
             if run_model.call("collect_boss_skill_point"):
                 _show_notice("BOSS SIGIL SECURED — +1 SANCTUM SKILL POINT")
+                if run_model.call("can_save_here"):
+                    _save_profile()
             else:
                 _show_notice("BOSS SIGIL ALREADY CLAIMED")
         "ammo":
             if not Arsenal.AMMO_TYPES.has(item_id):
                 return
-            var ammo_cap := int(Arsenal.AMMO_TYPES[item_id].get("pickup", 12)) * 6
+            var ammo_cap := _ammo_reserve_cap(item_id)
             ammo_reserves[item_id] = mini(ammo_cap, int(ammo_reserves.get(item_id, 0)) + amount)
             _show_notice("%s +%d" % [Arsenal.ammo_name(item_id).to_upper(), amount])
     _refresh_run_ui()
