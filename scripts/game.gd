@@ -6,6 +6,7 @@ const PickupScript = preload("res://scripts/pickup.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const AudioManager = preload("res://scripts/audio_manager.gd")
 const VisualWorld = preload("res://scripts/visual_world.gd")
+const TouchPad = preload("res://scripts/touch_action_pad.gd")
 
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
@@ -52,9 +53,11 @@ var upgrade_button: Button
 var craft_button: Button
 var craft_potion_button: Button
 var potion_button: Button
-var attack_button: Button
-var fire_button: Button
-var volt_button: Button
+var attack_button: TouchScreenButton
+var fire_button: TouchScreenButton
+var volt_button: TouchScreenButton
+var combat_touch_layer: Node2D
+var movement_joystick: Control
 var fire_cooldown := 0.0
 var volt_cooldown := 0.0
 var run_damage_bonus := 0
@@ -173,28 +176,23 @@ func _build_ui() -> void:
     craft_potion_button = _button(layer, "CRAFT POTION", Vector2(332, 94), Vector2(138, 22))
     craft_potion_button.pressed.connect(craft_potion)
 
-    attack_button = _button(layer, "MELEE", Vector2(294, 210), Vector2(54, 46))
-    attack_button.pressed.connect(_attack_pressed)
-    fire_button = _button(layer, "FIRE", Vector2(354, 210), Vector2(54, 46))
-    fire_button.pressed.connect(fire_weapon)
-    volt_button = _button(layer, "VOLT", Vector2(414, 210), Vector2(54, 46))
-    volt_button.pressed.connect(cast_volt)
-    attack_button.visible = false
-    fire_button.visible = false
-    volt_button.visible = false
+    # Analog steering and TouchScreenButtons use independent touch indices.
+    movement_joystick = Control.new()
+    movement_joystick.set_script(load("res://scripts/analog_joystick.gd"))
+    movement_joystick.name = "MovementJoystick"
+    movement_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    movement_joystick.size = Vector2(160, 160)
+    movement_joystick.position = Vector2(18, -178)
+    movement_joystick.move_changed.connect(_on_campaign_joystick_changed)
+    layer.add_child(movement_joystick)
 
-    var up_button := _button(layer, "▲", Vector2(48, 166), Vector2(34, 28))
-    var down_button := _button(layer, "▼", Vector2(48, 226), Vector2(34, 28))
-    var left_button := _button(layer, "◀", Vector2(12, 196), Vector2(34, 28))
-    var right_button := _button(layer, "▶", Vector2(84, 196), Vector2(34, 28))
-    up_button.button_down.connect(func(): _set_touch_move("up", true))
-    down_button.button_down.connect(func(): _set_touch_move("down", true))
-    left_button.button_down.connect(func(): _set_touch_move("left", true))
-    right_button.button_down.connect(func(): _set_touch_move("right", true))
-    up_button.button_up.connect(func(): _set_touch_move("up", false))
-    down_button.button_up.connect(func(): _set_touch_move("down", false))
-    left_button.button_up.connect(func(): _set_touch_move("left", false))
-    right_button.button_up.connect(func(): _set_touch_move("right", false))
+    combat_touch_layer = Node2D.new()
+    combat_touch_layer.name = "MultiTouchCombatPad"
+    layer.add_child(combat_touch_layer)
+    attack_button = TouchPad.add_button(combat_touch_layer, "attack", "MELEE", Vector2(304, 226), 27.0)
+    fire_button = TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(374, 226), 27.0)
+    volt_button = TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(444, 226), 27.0)
+    combat_touch_layer.visible = false
 
     return_button = _button(layer, "RETURN", Vector2(300, 178), Vector2(76, 26))
     return_button.pressed.connect(return_to_camp)
@@ -412,6 +410,10 @@ func _process(delta: float) -> void:
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
     volt_cooldown = maxf(0.0, volt_cooldown - delta)
     if game_started and phase == Phase.EXPEDITION:
+        if Input.is_action_just_pressed("fire"):
+            fire_weapon()
+        if Input.is_action_just_pressed("volt"):
+            cast_volt()
         spawn_timer -= delta
         if spawn_timer <= 0.0 and enemies.size() < 7:
             if run_kills >= 5 and not boss_spawned:
@@ -527,9 +529,7 @@ func start_expedition() -> void:
     notice = "The rift is active. Gather resources and survive."
     notice_time = 4.0
     main_button.visible = false
-    attack_button.visible = true
-    fire_button.visible = true
-    volt_button.visible = true
+    combat_touch_layer.visible = true
     upgrade_button.visible = false
     craft_button.visible = false
     craft_potion_button.visible = false
@@ -570,9 +570,7 @@ func _end_expedition(survived: bool) -> void:
         notice = "Rescued from the wild — %d kills, unbanked essence lost." % run_kills
     notice_time = 5.0
     main_button.visible = true
-    attack_button.visible = false
-    fire_button.visible = false
-    volt_button.visible = false
+    combat_touch_layer.visible = false
     upgrade_button.visible = true
     craft_button.visible = true
     craft_potion_button.visible = true
@@ -697,6 +695,10 @@ func _grant_mutation() -> void:
         run_volt_bonus += 12
         notice = "CAPACITOR BLOOD: Volt burst is stronger."
     notice_time = 3.2
+
+func _on_campaign_joystick_changed(value: Vector2) -> void:
+    if is_instance_valid(player):
+        player.touch_direction = value
 
 func _set_touch_move(direction_name: String, pressed: bool) -> void:
     if not touch_move_state.has(direction_name):
