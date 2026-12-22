@@ -346,6 +346,33 @@ func _run() -> void:
         _expect(resumed_touch.get_node("Touch_fire").visible and resumed_touch.get_node("Touch_volt").visible, "Continue restores mobile fire and power buttons")
         resumed_stage.free()
         await process_frame
+
+        # Simulate app restart from the post-boss central Hub snapshot.
+        var sanctum_resume_model: RefCounted = resume_script.new()
+        sanctum_resume_model.call("begin_run", 7654322, 0)
+        sanctum_resume_model.call("travel_to", "combat_01")
+        sanctum_resume_model.call("travel_to", "junction")
+        sanctum_resume_model.call("travel_to", str(sanctum_resume_model.get("merchant_room_id")))
+        sanctum_resume_model.call("travel_to", "elite")
+        sanctum_resume_model.call("travel_to", "checkpoint")
+        sanctum_resume_model.call("travel_to", "guardian")
+        sanctum_resume_model.call("add_run_item", "rift_pistol")
+        sanctum_resume_model.call("add_run_item", "volt_surge")
+        sanctum_resume_model.call("secure_boss_rewards")
+        sanctum_resume_model.call("travel_to", "rift_sanctum")
+        var sanctum_snapshot: Dictionary = sanctum_resume_model.call("checkpoint_save_data")
+        var sanctum_file := FileAccess.open("user://emberwild_roguelite.json", FileAccess.WRITE)
+        sanctum_file.store_string(JSON.stringify(sanctum_snapshot))
+        sanctum_file.close()
+        var sanctum_resumed_stage: Node3D = roguelite_scene.instantiate()
+        root.add_child(sanctum_resumed_stage)
+        await process_frame
+        await process_frame
+        _expect(str(sanctum_resumed_stage.get("active_room_id")) == "rift_sanctum" and bool(sanctum_resumed_stage.get("in_archive_zone")), "Continue from a Sanctum save loads directly into the central Hub")
+        _expect(sanctum_resumed_stage.get("world_root").get_parent() == null and sanctum_resumed_stage.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D, "Sanctum Continue restores the dedicated interior and unloads overworld geometry")
+        _expect(bool(sanctum_resumed_stage.get("fire_unlocked")) and bool(sanctum_resumed_stage.get("volt_unlocked")), "Sanctum Continue restores the saved weapon and power loadout")
+        sanctum_resumed_stage.free()
+        await process_frame
         DirAccess.remove_absolute(ProjectSettings.globalize_path("user://emberwild_roguelite.json"))
 
     var visual_slice_scene: PackedScene = load("res://scenes/visual_slice_3d.tscn")
