@@ -442,7 +442,7 @@ func _refresh_ui() -> void:
     notice_label.text = notice if notice_time > 0.0 else "Move: WASD / touch pad   Attack: Space / button"
     
 func _draw() -> void:
-    var center := player.position if is_instance_valid(player) else Vector2.ZERO
+    var center: Vector2 = player.position if is_instance_valid(player) else Vector2.ZERO
     var area := Rect2(center - Vector2(260, 160), Vector2(520, 320))
     draw_rect(area, Color("#182b27"))
     var tile_size := 24
@@ -450,7 +450,7 @@ func _draw() -> void:
     var start_y := int(floor(area.position.y / tile_size)) * tile_size
     for x in range(start_x, int(area.end.x) + tile_size, tile_size):
         for y in range(start_y, int(area.end.y) + tile_size, tile_size):
-            var variation := abs((x * 13 + y * 7) % 5)
+            var variation: int = absi((x * 13 + y * 7) % 5)
             var ground_a := Color("#203832")
             var ground_b := Color("#263d35")
             if biome_name == "Ashen Fen":
