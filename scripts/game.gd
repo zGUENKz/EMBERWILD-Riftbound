@@ -42,6 +42,7 @@ var inventory_button: Button
 var inventory_panel: Panel
 var inventory_details: Label
 var return_button: Button
+var button_style: StyleBoxFlat
 
 func _ready() -> void:
     randomize()
@@ -89,6 +90,12 @@ func _spawn_player() -> void:
     add_child(player)
 
 func _build_ui() -> void:
+    button_style = StyleBoxFlat.new()
+    button_style.bg_color = Color("#3b5145")
+    button_style.border_color = Color("#b99b65")
+    button_style.set_border_width_all(1)
+    button_style.set_corner_radius_all(4)
+
     var layer := CanvasLayer.new()
     add_child(layer)
 
@@ -188,12 +195,7 @@ func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Butt
     button.size = size
     button.add_theme_font_size_override("font_size", 9)
     button.add_theme_color_override("font_color", Color("#fff0ce"))
-    var normal := StyleBoxFlat.new()
-    normal.bg_color = Color("#3b5145")
-    normal.border_color = Color("#b99b65")
-    normal.set_border_width_all(1)
-    normal.set_corner_radius_all(4)
-    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("normal", button_style)
     parent.add_child(button)
     return button
 
