@@ -19,12 +19,12 @@ const FIREARMS := {
     "rpg": {"name":"RPG", "damage":85, "cooldown":1.25, "speed":16.0, "pellets":1, "spread":0.0, "ammo_type":"explosive", "magazine":2, "reserve_max":16, "starting_reserve":4, "pickup_ammo":2}
 }
 const AMMO_TYPES := {
-    "pistol": {"name":"Pistol Rounds", "pickup":12},
-    "light": {"name":"Light Rounds", "pickup":36},
-    "shells": {"name":"Shotgun Shells", "pickup":8},
-    "rifle": {"name":"Rifle Rounds", "pickup":12},
-    "heavy": {"name":"Heavy Rounds", "pickup":6},
-    "explosive": {"name":"RPG Rockets", "pickup":2}
+    "pistol": {"name":"Pistol Rounds", "pickup":12, "max":64},
+    "light": {"name":"Light Rounds", "pickup":36, "max":180},
+    "shells": {"name":"Shotgun Shells", "pickup":8, "max":45},
+    "rifle": {"name":"Rifle Rounds", "pickup":12, "max":72},
+    "heavy": {"name":"Heavy Rounds", "pickup":6, "max":36},
+    "explosive": {"name":"RPG Rockets", "pickup":2, "max":16}
 }
 const VIGORS := {
     "possession": {"name":"Possession", "cost":32, "cooldown":7.0, "radius":7.0, "damage":0},
