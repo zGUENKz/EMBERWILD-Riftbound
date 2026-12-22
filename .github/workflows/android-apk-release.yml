@@ -103,6 +103,7 @@ jobs:
           text = re.sub(r"^version/name=.*$", f'version/name="{os.environ["GAME_VERSION"]}"', text, flags=re.M)
           text = re.sub(r"^version/code=.*$", f'version/code={os.environ["GITHUB_RUN_NUMBER"]}', text, flags=re.M)
           path.write_text(text)
+          PY
 
       - name: Import project and parse scripts
         run: godot --headless --editor --path . --quit
