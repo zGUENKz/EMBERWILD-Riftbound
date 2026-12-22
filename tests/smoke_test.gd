@@ -370,10 +370,10 @@ func _run() -> void:
         await process_frame
         _expect(str(sanctum_resumed_stage.get("active_room_id")) == "rift_sanctum" and bool(sanctum_resumed_stage.get("in_archive_zone")), "Continue from a Sanctum save loads directly into the central Hub")
         _expect(sanctum_resumed_stage.get("world_root").find_child("PostBossSanctumPortal", true, false) != null, "Sanctum Continue rebuilds the return portal in the overworld")
-        sanctum_resumed_stage.call("_exit_archive_zone")
-        _expect(not bool(sanctum_resumed_stage.get("in_archive_zone")) and sanctum_resumed_stage.get("world_root").get_parent() == sanctum_resumed_stage, "Sanctum Continue can leave the Hub through its restored portal")
         _expect(sanctum_resumed_stage.get("world_root").get_parent() == null and sanctum_resumed_stage.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D, "Sanctum Continue restores the dedicated interior and unloads overworld geometry")
         _expect(bool(sanctum_resumed_stage.get("fire_unlocked")) and bool(sanctum_resumed_stage.get("volt_unlocked")), "Sanctum Continue restores the saved weapon and power loadout")
+        sanctum_resumed_stage.call("_exit_archive_zone")
+        _expect(not bool(sanctum_resumed_stage.get("in_archive_zone")) and sanctum_resumed_stage.get("world_root").get_parent() == sanctum_resumed_stage, "Sanctum Continue can leave the Hub through its restored portal")
         sanctum_resumed_stage.free()
         await process_frame
         DirAccess.remove_absolute(ProjectSettings.globalize_path("user://emberwild_roguelite.json"))
