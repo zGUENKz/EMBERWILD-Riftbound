@@ -144,7 +144,7 @@ func _build_ui() -> void:
     music_button.pressed.connect(_toggle_music)
 
     sfx_button = _button(layer, "SFX: ON", Vector2(332, 146), Vector2(138, 22))
-     sfx_button.pressed.connect(_toggle_sfx)
+    sfx_button.pressed.connect(_toggle_sfx)
 
     inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
     inventory_button.pressed.connect(_toggle_inventory)
