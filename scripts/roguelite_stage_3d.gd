@@ -40,6 +40,7 @@ var room_notice: Label
 var death_handled := false
 var victory := false
 var profile_saved := false
+var pending_notice := ""
 
 func _ready() -> void:
     run_model = RunModel.new()
@@ -185,7 +186,6 @@ func _on_gate_body_entered(body: Node3D, from_id: String, to_id: String) -> void
 
 func _enter_room(room_id: String, initial: bool = false) -> void:
     active_room_id = room_id
-    room_cleared[room_id] = true
     var count := 0
     if room_id == "combat_01":
         count = 3
@@ -207,20 +207,18 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
         _show_notice("A TRAVELLING MERCHANT HAS SET UP SHOP")
     elif not initial:
         _show_notice(str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper() + " / " + room_id.replace("_", " ").to_upper())
-    if room_cleared.get(room_id, false) and not initial and not _has_live_enemies():
-        room_cleared[room_id] = false
-    if not initial and not room_cleared.get(room_id, false):
-        pass
-    if room_id == "guardian":
-        _spawn_stage_enemy(ROOM_CENTERS[room_id] + Vector3(0, 0, -2.0), true)
-    elif count > 0 and not _room_has_been_cleared(room_id):
-        room_cleared[room_id] = false
-        for index in range(count):
-            var angle := TAU * float(index) / float(count)
-            var spawn := ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
-            _spawn_stage_enemy(spawn, false)
-    elif room_id == "guardian" and not initial:
-        room_cleared[room_id] = false
+    if not room_cleared.has(room_id):
+        if room_id == "guardian":
+            room_cleared[room_id] = false
+            _spawn_stage_enemy(ROOM_CENTERS[room_id] + Vector3(0, 0, -2.0), true)
+        elif count > 0:
+            room_cleared[room_id] = false
+            for index in range(count):
+                var angle := TAU * float(index) / float(count)
+                var spawn := ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
+                _spawn_stage_enemy(spawn, false)
+        else:
+            room_cleared[room_id] = true
     _refresh_run_ui()
 
 func _room_has_been_cleared(room_id: String) -> bool:
@@ -300,6 +298,7 @@ func _build_roguelite_ui() -> void:
     room_notice.add_theme_font_size_override("font_size", 9)
     room_notice.add_theme_color_override("font_color", Color("#e4c77e"))
     layer.add_child(room_notice)
+    room_notice.text = pending_notice
 
     shop_brass_button = _stage_button(layer, "BUY BRASS ROUNDS · 5", Vector2(300, 70), Vector2(170, 25), _buy_brass_rounds)
     shop_tonic_button = _stage_button(layer, "BUY TONIC · 6", Vector2(300, 99), Vector2(170, 25), _buy_tonic)
@@ -393,6 +392,7 @@ func _show_notice(message: String) -> void:
     if is_instance_valid(room_notice):
         room_notice.text = message
     else:
+        pending_notice = message
         print(message)
 
 func _physics_process(delta: float) -> void:
@@ -416,8 +416,7 @@ func _physics_process(delta: float) -> void:
         combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d" % [active_room_id.replace("_", " ").to_upper(), enemies.size()]
     _refresh_run_ui()
 
-func _process(delta: float) -> void:
-    super._process(delta)
+func _process(_delta: float) -> void:
     if is_instance_valid(room_notice):
         room_notice.visible = room_notice.text != "" and not victory
     _refresh_run_ui()
