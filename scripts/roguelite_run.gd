@@ -4,7 +4,7 @@ class_name EmberRogueliteRun
 # Campaign state is split into transient run state and deliberate safe-point saves.
 const ROOM_IDS := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite", "checkpoint", "guardian", "rift_sanctum"]
 const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const STAGE_DATA := [
     {"id":"cloudreach", "name":"Cloudreach", "district":"Floating Civic Quarter"},
     {"id":"gilded_ward", "name":"Gilded Ward", "district":"The Grand Promenade"},
