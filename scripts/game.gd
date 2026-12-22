@@ -3,12 +3,15 @@ extends Node2D
 const PlayerScript = preload("res://scripts/player.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const PickupScript = preload("res://scripts/pickup.gd")
+const SaveSystem = preload("res://scripts/save_system.gd")
+const AudioManager = preload("res://scripts/audio_manager.gd")
 
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
 var player: CharacterBody2D
 var enemies: Array[Node2D] = []
 var pickups: Array[Node2D] = []
+var audio_manager: Node
 var spawn_timer := 0.0
 var run_kills := 0
 var run_essence := 0
@@ -20,21 +23,49 @@ var notice := "Explore the wild. Return to camp with resources."
 var notice_time := 5.0
 
 var hud: Label
+var inventory_label: Label
 var notice_label: Label
 var main_button: Button
 var upgrade_button: Button
+var craft_button: Button
 var attack_button: Button
+var music_button: Button
 var return_button: Button
 
 func _ready() -> void:
+    randomize()
+    _load_progress()
+    audio_manager = AudioManager.new()
+    add_child(audio_manager)
     _spawn_player()
     _build_ui()
     _refresh_ui()
+
+func _load_progress() -> void:
+    var data: Dictionary = SaveSystem.load_game()
+    banked_essence = int(data.get("essence", 0))
+    wood = int(data.get("wood", 0))
+    camp_level = maxi(1, int(data.get("camp_level", 1)))
+    weapon_level = maxi(1, int(data.get("weapon_level", 1)))
+
+func _save_progress() -> void:
+    var data := {
+        "essence": banked_essence,
+        "wood": wood,
+        "camp_level": camp_level,
+        "weapon_level": weapon_level,
+        "max_health": player.max_health if is_instance_valid(player) else 60
+    }
+    if not SaveSystem.save_game(data):
+        notice = "Save failed. Check device storage."
+        notice_time = 3.0
 
 func _spawn_player() -> void:
     player = CharacterBody2D.new()
     player.set_script(PlayerScript)
     player.game = self
+    player.max_health = 60 + (camp_level - 1) * 10
+    player.health = player.max_health
     add_child(player)
 
 func _build_ui() -> void:
@@ -46,6 +77,13 @@ func _build_ui() -> void:
     hud.add_theme_font_size_override("font_size", 11)
     hud.add_theme_color_override("font_color", Color("#f5e9c9"))
     layer.add_child(hud)
+
+    inventory_label = Label.new()
+    inventory_label.position = Vector2(10, 24)
+    inventory_label.size = Vector2(310, 16)
+    inventory_label.add_theme_font_size_override("font_size", 9)
+    inventory_label.add_theme_color_override("font_color", Color("#a8d7bd"))
+    layer.add_child(inventory_label)
 
     notice_label = Label.new()
     notice_label.position = Vector2(10, 30)
@@ -59,6 +97,9 @@ func _build_ui() -> void:
 
     upgrade_button = _button(layer, "UPGRADE CAMP", Vector2(332, 42), Vector2(138, 25))
     upgrade_button.pressed.connect(upgrade_camp)
+
+    craft_button = _button(layer, "CRAFT BLADE", Vector2(332, 66), Vector2(138, 24))
+    craft_button.pressed.connect(craft_blade)
 
     attack_button = _button(layer, "ATTACK", Vector2(386, 207), Vector2(82, 48))
     attack_button.pressed.connect(_attack_pressed)
@@ -79,6 +120,9 @@ func _build_ui() -> void:
     return_button = _button(layer, "RETURN", Vector2(300, 220), Vector2(76, 30))
     return_button.pressed.connect(return_to_camp)
     return_button.visible = false
+
+    music_button = _button(layer, "MUSIC: ON", Vector2(332, 94), Vector2(138, 22))
+    music_button.pressed.connect(_toggle_music)
 
 func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
     var button := Button.new()
@@ -130,6 +174,7 @@ func spawn_pickup(at: Vector2, kind: String, amount: int) -> void:
 
 func enemy_defeated(enemy: Node2D) -> void:
     run_kills += 1
+    audio_manager.play_sfx("enemy_down")
     if randf() < 0.9:
         spawn_pickup(enemy.position, "essence", randi_range(1, 2))
     if randf() < 0.5:
@@ -141,6 +186,9 @@ func collect_resource(kind: String, amount: int) -> void:
         run_essence += amount
     elif kind == "wood":
         wood += amount
+    if kind == "wood":
+        _save_progress()
+    audio_manager.play_sfx("pickup")
     notice = "+%d %s" % [amount, kind]
     notice_time = 1.5
 
@@ -157,6 +205,7 @@ func start_expedition() -> void:
     main_button.visible = false
     upgrade_button.visible = false
     return_button.visible = true
+    audio_manager.play_sfx("camp")
 
 func return_to_camp() -> void:
     if phase == Phase.EXPEDITION:
@@ -182,6 +231,8 @@ func _end_expedition(survived: bool) -> void:
     main_button.visible = true
     upgrade_button.visible = true
     return_button.visible = false
+    audio_manager.play_sfx("death" if not survived else "camp")
+    _save_progress()
 
 func upgrade_camp() -> void:
     var cost := 5 + camp_level * 4
@@ -192,8 +243,24 @@ func upgrade_camp() -> void:
         player.max_health += 10
         player.health = player.max_health
         notice = "Camp upgraded! Maximum HP increased by 10."
+        audio_manager.play_sfx("craft")
+        _save_progress()
     else:
         notice = "Upgrade needs %d essence and 3 wood." % cost
+    notice_time = 3.0
+
+func craft_blade() -> void:
+    var essence_cost := 8 + (weapon_level - 1) * 6
+    var wood_cost := 5 + (weapon_level - 1) * 3
+    if banked_essence >= essence_cost and wood >= wood_cost:
+        banked_essence -= essence_cost
+        wood -= wood_cost
+        weapon_level += 1
+        notice = "Blade upgraded to Lv.%d! Damage increased." % weapon_level
+        audio_manager.play_sfx("craft")
+        _save_progress()
+    else:
+        notice = "Blade needs %d essence + %d wood." % [essence_cost, wood_cost]
     notice_time = 3.0
 
 func _attack_pressed() -> void:
@@ -208,12 +275,18 @@ func _clear_touch_move() -> void:
     if is_instance_valid(player):
         player.touch_direction = Vector2.ZERO
 
+func _toggle_music() -> void:
+    var enabled: bool = not audio_manager.music_enabled
+    audio_manager.set_music_enabled(enabled)
+    music_button.text = "MUSIC: ON" if enabled else "MUSIC: OFF"
+
 func _refresh_ui() -> void:
     if not is_instance_valid(hud):
         return
     var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
-    hud.text = "EMBERWILD  |  %s   HP %d/%d" % [phase_name, player.health, player.max_health]
-    notice_label.text = notice if notice_time > 0.0 else "Move: WASD / arrows / left side touch. Attack: Space / button."
+    hud.text = "EMBERWILD | %s  HP %d/%d" % [phase_name, player.health, player.max_health]
+    inventory_label.text = "Essence %d (+%d)  Wood %d  Camp Lv.%d  Blade Lv.%d" % [banked_essence, run_essence, wood, camp_level, weapon_level]
+    notice_label.text = notice if notice_time > 0.0 else "Move: WASD / touch pad   Attack: Space / button"
     
 func _draw() -> void:
     var center := player.position if is_instance_valid(player) else Vector2.ZERO
