@@ -35,6 +35,7 @@ jobs:
             exit 1
           fi
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "GAME_VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "APK_NAME=EMBERWILD-Riftbound-v$VERSION.apk" >> "$GITHUB_ENV"
 
       - name: Set up Java 17
@@ -50,6 +51,22 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+
+      - name: Cache stable Android test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/emberwild-debug.keystore
+          key: emberwild-android-test-key-v1
+
+      - name: Create Android test signing key if needed
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/emberwild-debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/emberwild-debug.keystore" \
+              -storepass emberwildtest -keypass emberwildtest -alias emberwild \
+              -dname "CN=EMBERWILD Test Build" -keyalg RSA -keysize 2048 -validity 10000
+          fi
 
       - name: Download Godot 4.8 editor
         run: |
@@ -76,15 +93,28 @@ jobs:
       - name: Prepare Android export version
         run: |
           mkdir -p build
-          sed -i "s#^export_path=.*#export_path=\\"build/$APK_NAME\\"#" export_presets.cfg
-          sed -i "s#^version/name=.*#version/name=\\"\${{ steps.version.outputs.value }}\\"#" export_presets.cfg
-          sed -i "s#^version/code=.*#version/code=\${GITHUB_RUN_NUMBER}#" export_presets.cfg
+                    python3 - <<'PY'
+                    import os
+                    import re
+                    from pathlib import Path
+                    path = Path("export_presets.cfg")
+                    text = path.read_text()
+                    text = re.sub(r"^export_path=.*$", f'export_path="build/{os.environ["APK_NAME"]}"', text, flags=re.M)
+                    text = re.sub(r"^version/name=.*$", f'version/name="{os.environ["GAME_VERSION"]}"', text, flags=re.M)
+                    text = re.sub(r"^version/code=.*$", f'version/code={os.environ["GITHUB_RUN_NUMBER"]}', text, flags=re.M)
+                    path.write_text(text)
+                    PY
 
       - name: Import project and parse scripts
         run: godot --headless --editor --path . --quit
 
       - name: Export installable Android testing APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/emberwild-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: emberwild
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: emberwildtest
         run: |
+          cp "$HOME/.android/emberwild-debug.keystore" "$RUNNER_TEMP/emberwild-debug.keystore"
           godot --headless --path . --export-debug "Android" "build/$APK_NAME"
           test -s "build/$APK_NAME"
           unzip -t "build/$APK_NAME" >/dev/null
