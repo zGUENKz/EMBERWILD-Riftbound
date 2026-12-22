@@ -93,17 +93,16 @@ jobs:
       - name: Prepare Android export version
         run: |
           mkdir -p build
-                    python3 - <<'PY'
-                    import os
-                    import re
-                    from pathlib import Path
-                    path = Path("export_presets.cfg")
-                    text = path.read_text()
-                    text = re.sub(r"^export_path=.*$", f'export_path="build/{os.environ["APK_NAME"]}"', text, flags=re.M)
-                    text = re.sub(r"^version/name=.*$", f'version/name="{os.environ["GAME_VERSION"]}"', text, flags=re.M)
-                    text = re.sub(r"^version/code=.*$", f'version/code={os.environ["GITHUB_RUN_NUMBER"]}', text, flags=re.M)
-                    path.write_text(text)
-                    PY
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          text = path.read_text()
+          text = re.sub(r"^export_path=.*$", f'export_path="build/{os.environ["APK_NAME"]}"', text, flags=re.M)
+          text = re.sub(r"^version/name=.*$", f'version/name="{os.environ["GAME_VERSION"]}"', text, flags=re.M)
+          text = re.sub(r"^version/code=.*$", f'version/code={os.environ["GITHUB_RUN_NUMBER"]}', text, flags=re.M)
+          path.write_text(text)
 
       - name: Import project and parse scripts
         run: godot --headless --editor --path . --quit
