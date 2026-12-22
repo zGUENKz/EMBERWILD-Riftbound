@@ -50,3 +50,18 @@ The production project currently targets Godot 4.8 with GL Compatibility for des
 3. Prototype Daicon separately with its required renderer; compare it against the official demo approach and assess license implications before deciding whether any code ships.
 4. Integrate only the best-performing compatible path into a small playable district; run Godot smoke tests, Android export, APK size checks and physical-device QA.
 5. Keep Blender for unique Art Deco hero architecture and props; use TileMapLayer3D for repeatable modular environment surfaces, and Pixelorama-authored sprites with the selected 2.5D actor pipeline.
+
+
+## Add-on Lab status (pre-1.0)
+
+The title menu now exposes **ADD-ON LAB**, which opens `scenes/addon_lab.tscn` without changing the campaign scene. The lab is deliberately isolated and contains:
+- a Daicon compatibility-proxy actor bay with runtime plugin-presence detection;
+- a 5×5 static 3D tile/collision grid to validate the baked-scene fallback path while the actual TileMapLayer3D extension is evaluated;
+- an official-demo-inspired 2.5D concept bay using a billboard Sprite3D, world-space depth and a ground shadow;
+- the same drag joystick used by the 3D field slice, so touch direction can change continuously without lifting.
+
+**Important:** the proxy and baked-tile grid are test fixtures, not proof that the external Daicon or TileMapLayer3D add-ons are installed. Their status is shown in the lab. The official 2.5D bay is an original Godot 4.8 compatibility prototype of the relevant concepts, not a claim that the Godot 4.2 demo has been imported wholesale. Only a pinned, license-checked, Android-compatible addon build may be considered for production.
+
+### Save-data policy before v1.0
+
+Pre-1.0 builds are development builds. Save schema and progression may be reset or changed without migration guarantees; uninstalling the app clears its local app data, and a clean install starts fresh. Do not spend time maintaining backward compatibility between pre-1.0 builds. After v1.0, preserve saves by default and introduce explicit migrations only when a necessary gameplay/system change requires them.
