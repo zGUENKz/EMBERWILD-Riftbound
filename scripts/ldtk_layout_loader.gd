@@ -82,9 +82,10 @@ func load_layout(path: String) -> bool:
     return true
 
 func _clear_layout() -> void:
-    for child in get_children():
-        child.queue_free()
     entity_markers.clear()
+    for child in get_children():
+        remove_child(child)
+        child.free()
 
 func _layer_material(layer_name: String) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
