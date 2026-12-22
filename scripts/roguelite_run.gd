@@ -4,7 +4,8 @@ class_name EmberRogueliteRun
 # Campaign state is split into transient run state and deliberate safe-point saves.
 const ROOM_IDS := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite", "checkpoint", "guardian", "rift_sanctum"]
 const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
+const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const STAGE_DATA := [
     {"id":"cloudreach", "name":"Cloudreach", "district":"Floating Civic Quarter"},
     {"id":"gilded_ward", "name":"Gilded Ward", "district":"The Grand Promenade"},
@@ -20,7 +21,7 @@ var merchant_room_id: String = ""
 var run_currency: int = 0
 var banked_currency: int = 0
 var run_items: Array[String] = []
-var permanent_upgrades: Dictionary = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
+var permanent_upgrades: Dictionary = {"vitality": 0, "salt_capacity": 0, "shield": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
 var boss_skill_points: int = 0
 var boss_skill_point_awarded: bool = false
 var weapon_upgrades: Dictionary = {}
@@ -136,6 +137,15 @@ func buy_shop_item(cost: int, item_id: String) -> bool:
 
 func add_run_item(item_id: String) -> bool:
     if not run_active or item_id.strip_edges().is_empty(): return false
+    if item_id in Arsenal.FIREARMS:
+        var firearm_count := 0
+        for owned_item in run_items:
+            if owned_item in Arsenal.FIREARMS:
+                firearm_count += 1
+        if firearm_count >= 2 or run_items.has(item_id):
+            return false
+    elif run_items.has(item_id):
+        return false
     run_items.append(item_id)
     return true
 
@@ -149,11 +159,24 @@ func activate_checkpoint(room_id: String = "checkpoint") -> bool:
     save_point_id = "checkpoint"
     return true
 
-func purchase_permanent_upgrade(upgrade_id: String, cost: int) -> bool:
-    if current_room_id != "checkpoint" or upgrade_id not in ["vitality", "edge", "ward"]: return false
-    if cost <= 0 or banked_currency < cost: return false
+func permanent_upgrade_cost(upgrade_id: String) -> int:
+    var level := int(permanent_upgrades.get(upgrade_id, 0))
+    if upgrade_id in ["vitality", "salt_capacity"]:
+        return int(ceil(100.0 * pow(1.6, float(level))))
+    if upgrade_id == "shield":
+        return 200 * int(pow(2.0, float(level)))
+    return -1
+
+func purchase_permanent_upgrade(upgrade_id: String, requested_cost: int = -1) -> bool:
+    if current_room_id != "checkpoint" or upgrade_id not in ["vitality", "salt_capacity", "shield"]:
+        return false
+    var cost := permanent_upgrade_cost(upgrade_id)
+    var level := int(permanent_upgrades.get(upgrade_id, 0))
+    var level_cap := 5 if upgrade_id == "shield" else 10
+    if level >= level_cap or cost <= 0 or (requested_cost >= 0 and requested_cost != cost) or banked_currency < cost:
+        return false
     banked_currency -= cost
-    permanent_upgrades[upgrade_id] = mini(99, int(permanent_upgrades.get(upgrade_id, 0)) + 1)
+    permanent_upgrades[upgrade_id] = level + 1
     return true
 
 func purchase_special_upgrade(upgrade_id: String, cost: int = 1) -> bool:
@@ -167,15 +190,16 @@ func purchase_special_upgrade(upgrade_id: String, cost: int = 1) -> bool:
     permanent_upgrades[upgrade_id] = int(permanent_upgrades.get(upgrade_id, 0)) + 1
     return true
 
-func purchase_weapon_upgrade(firearm_id: String, cost: int) -> bool:
-    if current_room_id not in ["west_gallery", "east_foundry"] or cost <= 0:
+func purchase_weapon_upgrade(firearm_id: String, requested_cost: int = -1) -> bool:
+    if current_room_id != "rift_sanctum" or not boss_defeated:
         return false
-    if firearm_id.strip_edges().is_empty() or not run_items.has(firearm_id):
+    if firearm_id.strip_edges().is_empty() or not run_items.has(firearm_id) or firearm_id not in Arsenal.FIREARMS:
         return false
     var level := int(weapon_upgrades.get(firearm_id, 0))
-    if level >= 3 or run_currency < cost:
+    var cost := Arsenal.weapon_upgrade_cost(level)
+    if level >= 3 or (requested_cost >= 0 and requested_cost != cost) or banked_currency < cost:
         return false
-    run_currency -= cost
+    banked_currency -= cost
     weapon_upgrades[firearm_id] = level + 1
     return true
 
@@ -215,7 +239,7 @@ func _reset_campaign_progress() -> void:
     boss_skill_points = 0
     boss_skill_point_awarded = false
     weapon_upgrades.clear()
-    permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
+    permanent_upgrades = {"vitality": 0, "salt_capacity": 0, "shield": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
     stage_index = 0
 
 func die_and_reset_run() -> void:
@@ -265,7 +289,8 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var upgrades: Variant = data.get("permanent_upgrades", {})
     if upgrades is Dictionary:
         for key in permanent_upgrades.keys():
-            permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, 3)
+            var cap := 10 if key in ["vitality", "salt_capacity"] else (5 if key == "shield" else 3)
+            permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, cap)
     var restored_stage := clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
     var restored_seed := int(data.get("seed_value", -1))
     begin_run(restored_seed, restored_stage)
@@ -281,7 +306,8 @@ func load_checkpoint_data(data: Dictionary) -> bool:
         for item in saved_items:
             var item_id := str(item)
             if item_id in ["rift_pistol", "volt_surge", "volt_amplifier", "broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater", "birdseye_sniper", "rpg", "possession", "devils_kiss", "murder_of_crows", "bucking_bronco", "shock_jockey", "undertow"] and not run_items.has(item_id):
-                run_items.append(item_id)
+                if item_id not in Arsenal.FIREARMS or run_items.filter(func(saved_id: String) -> bool: return saved_id in Arsenal.FIREARMS).size() < 2:
+                    run_items.append(item_id)
     checkpoint_activated = valid_checkpoint
     checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
     checkpoint_activations = int(data.get("checkpoint_activations", 0))
