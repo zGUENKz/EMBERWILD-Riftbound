@@ -34,6 +34,8 @@ func _ready() -> void:
     music_player.name = "MusicPlayer"
     music_player.volume_db = -15.0
     add_child(music_player)
+    if not AUDIO_ENABLED:
+        return
     var music_stream: AudioStream = load(MUSIC_PATH)
     if music_stream is AudioStreamOggVorbis:
         music_stream.loop = true
