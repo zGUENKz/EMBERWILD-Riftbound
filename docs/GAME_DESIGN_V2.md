@@ -58,8 +58,9 @@ Merchant/shop rooms spawn at randomized eligible sockets, never blocking critica
 Replace the current prototype labels and generic rectangular buttons with a unified diegetic-but-readable interface:
 - Title screen: strong original logo lockup, animated pixel-art scene vignette, clear Continue / New Run / Settings / Credits hierarchy.
 - In-run HUD: health, current weapon, active powers/cooldowns, run currency, banked currency (only where relevant), stage name/progress and checkpoint indicator.
-- Shop: item cards with icon, rarity, concise effect, cost and affordability state; clear buy/sell/reroll feedback.
-- Checkpoint: separate tabs for heal, level-up, weapon/skill upgrades, loadout and route selection.
+- Shop: item cards with icon, rarity, concise effect, cost and affordability state; clear buy/sell/reroll feedback. The merchant menu opens only when the player is in range and explicitly presses Interact (E / mobile Interact button); proximity alone never opens a menu.
+- Checkpoint: a sanctuary/service point with explicit Interact activation. Interact banks run currency and saves the checkpoint, then opens the upgrade service; proximity alone never banks currency or opens the upgrade menu. Use the same interaction contract for future NPCs, chests, doors and terminals.
+- Contextual interaction: one reusable prompt/button appears only when a valid target is in range; opening one interaction closes any previous panel, leaving range closes the panel, and Close returns control to movement/combat.
 - Mutation/pickup choices: pause combat, show a small number of legible options, communicate synergies and trade-offs.
 - Mobile-first touch targets, safe areas, left movement zone and right combat/ability cluster; simultaneous move + attack must work.
 - Use a restrained pixel-art frame language based on brass, enamel, dark teal and ivory, not generic flat sci-fi UI. Preserve text contrast and minimum touch size.
