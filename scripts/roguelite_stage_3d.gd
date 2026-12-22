@@ -49,6 +49,16 @@ var current_vigor_id := "shock_jockey"
 var unlocked_firearms: Array[String] = []
 var unlocked_vigors: Array[String] = []
 var salts := Arsenal.STARTING_SALTS
+var ammo_reserves: Dictionary = {}
+var magazine_ammo: Dictionary = {}
+var ammo_hud: Label
+var reload_button: Button
+var shop_weapon_upgrade_button: Button
+var shop_ammo_button: Button
+var reapers_due_button: Button
+var ammo_scavenger_button: Button
+var salt_harvest_button: Button
+var vigor_efficiency_button: Button
 var gate_lock := 0.0
 var run_hud: Label
 var shop_brass_button: Button
@@ -103,6 +113,9 @@ func _ready() -> void:
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
     salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, Arsenal.MAX_SALTS)
+    ammo_reserves = (profile.get("ammo_reserves", {}) as Dictionary).duplicate(true)
+    magazine_ammo = (profile.get("magazine_ammo", {}) as Dictionary).duplicate(true)
+    _ensure_ammo_for_unlocked_weapons(false)
     var saved_firearm := str(profile.get("equipped_firearm", current_firearm_id))
     var saved_vigor := str(profile.get("equipped_vigor", current_vigor_id))
     if unlocked_firearms.has(saved_firearm):
@@ -139,7 +152,6 @@ func _restore_run_loadout() -> void:
         current_weapon = "Sky-Hook"
     if volt_unlocked:
         current_vigor_id = unlocked_vigors[0]
-    salts = Arsenal.STARTING_SALTS
     _set_action_unlocked("fire", fire_unlocked)
     _set_action_unlocked("volt", volt_unlocked)
 
@@ -222,8 +234,9 @@ func _populate_stage_loot() -> void:
                 break
         if spaced:
             positions.append(candidate)
-    var drop_kinds: Array[String] = ["firearm", "volt", "vigor", "salts"]
-    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health", "health", "currency", "health"]
+    # Containers never contain Vigors. They supply ammo, Salts, health and currency.
+    var drop_kinds: Array[String] = ["firearm", "salts", "ammo_pistol", "ammo_light", "ammo_shells", "ammo_rifle", "ammo_heavy", "ammo_explosive"]
+    var common_kinds: Array[String] = ["currency", "currency", "currency", "health", "health", "health"]
     for kind in common_kinds:
         drop_kinds.append(kind)
     _seeded_shuffle(drop_kinds)
@@ -235,7 +248,6 @@ func _populate_stage_loot() -> void:
             "drop_kind": drop_kinds[index]
         })
     _restore_stage_loot()
-
 func _seeded_shuffle(values: Array) -> void:
     for index in range(values.size() - 1, 0, -1):
         var swap_index := stage_rng.randi_range(0, index)
@@ -411,7 +423,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     elif room_id == "guardian":
         _show_notice("RIFT WARDEN — DEFEAT THE GUARDIAN")
     elif room_id == "rift_sanctum":
-        _show_notice("RIFT SANCTUM — SPECIAL SKILL MASTERY")
+        _show_notice("RIFT SANCTUM — BOSS SIGILS / SPECIAL MASTERY")
     elif bool(run_model.call("get_room", room_id).get("has_merchant", false)):
         _show_notice("THE WAYFARER — SUPPLIES & UPGRADES")
     elif not initial:
@@ -427,27 +439,29 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
             for index in range(count):
                 var angle := TAU * float(index) / float(count)
                 var spawn: Vector3 = ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
-                _spawn_stage_enemy(spawn, false)
+                _spawn_stage_enemy(spawn, false, room_id == "elite" and index == 0)
         else:
             room_cleared[room_id] = true
     _refresh_run_ui()
-
 func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
 
-func _spawn_stage_enemy(at: Vector3, boss: bool) -> void:
+func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false) -> void:
     var enemy: Variant = CharacterBody3D.new()
     enemy.set_script(load("res://scripts/enemy_3d.gd"))
     enemy.game = self
     enemy.target = player
     enemy.position = at
     enemy.is_boss = boss
-    enemy.health = 104 if boss else 24
-    enemy.move_speed = 1.55 if boss else 2.25
-    enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else Vector3.ONE
+    enemy.is_miniboss = miniboss
+    enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < 0.30
+    var ranged_pool := ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "repeater", "birdseye_sniper"]
+    enemy.firearm_id = ranged_pool[stage_rng.randi_range(0, ranged_pool.size() - 1)]
+    enemy.health = 104 if boss else (78 if miniboss else 24)
+    enemy.move_speed = 1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))
+    enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
     enemies.append(enemy)
-
 func _has_live_enemies() -> bool:
     for enemy in enemies:
         if is_instance_valid(enemy):
@@ -455,28 +469,43 @@ func _has_live_enemies() -> bool:
     return false
 
 func enemy_defeated(enemy: Node3D) -> void:
-    var was_boss: bool = bool(enemy.get("is_boss"))
+    var was_boss := bool(enemy.get("is_boss"))
+    var was_miniboss := bool(enemy.get("is_miniboss"))
+    var was_ranged := bool(enemy.get("is_ranged"))
+    var enemy_firearm := str(enemy.get("firearm_id"))
+    var death_position := enemy.global_position
     super.enemy_defeated(enemy)
     if was_boss:
         run_model.call("secure_boss_rewards")
         room_cleared["guardian"] = true
-        # Boss defeat banks rewards in memory; the Sanctum is the actual save point.
         _build_archive_portal()
-        _show_notice("RIFT WARDEN DEFEATED — THE SANCTUM PORTAL HAS AWAKENED")
+        _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL +1")
         return
-    var reward := 4 if active_room_id == "elite" else 3
-    _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
-    var loot_roll := stage_rng.randf()
-    if loot_roll < 0.045:
-        _spawn_ground_pickup(enemy.global_position, "firearm")
-    elif loot_roll < 0.085:
-        _spawn_ground_pickup(enemy.global_position, "volt")
-    elif loot_roll < 0.14:
-        _spawn_ground_pickup(enemy.global_position, "health")
-    if not _has_live_enemies():
-        room_cleared[active_room_id] = true
-        _show_notice("PATROL DEFEATED — KEEP EXPLORING")
-
+    var reward := 6 if was_miniboss else (4 if active_room_id == "elite" else 3)
+    _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
+    _apply_on_kill_masteries(was_miniboss)
+    if was_miniboss:
+        var vigor_ids: Array[String] = []
+        for vigor_key in Arsenal.VIGORS.keys():
+            vigor_ids.append(str(vigor_key))
+        var locked_vigors := vigor_ids.filter(func(id: String) -> bool: return not unlocked_vigors.has(id))
+        var reward_vigor := locked_vigors[stage_rng.randi_range(0, locked_vigors.size() - 1)] if not locked_vigors.is_empty() else vigor_ids[stage_rng.randi_range(0, vigor_ids.size() - 1)]
+        _spawn_ground_pickup(death_position, "vigor", reward_vigor)
+        _show_notice("ELITE HUNT COMPLETE — VIGOR CACHE DROPPED")
+    elif was_ranged:
+        var enemy_weapon: Dictionary = Arsenal.firearm(enemy_firearm)
+        var ammo_type := str(enemy_weapon.get("ammo_type", "light"))
+        var ammo_amount := int(Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12))
+        _spawn_ground_pickup(death_position, "ammo", ammo_type, ammo_amount)
+        if not _has_live_enemies():
+            room_cleared[active_room_id] = true
+            _show_notice("RANGED HOSTILE DOWN — %s RECOVERED" % Arsenal.ammo_name(ammo_type).to_upper())
+    else:
+        if stage_rng.randf() < 0.10:
+            _spawn_ground_pickup(death_position, "health")
+        if not _has_live_enemies():
+            room_cleared[active_room_id] = true
+            _show_notice("PATROL DEFEATED — KEEP EXPLORING")
 func _spawn_currency(at: Vector3, amount: int) -> void:
     var pickup := Area3D.new()
     pickup.set_script(load("res://scripts/roguelite_pickup_3d.gd"))
@@ -499,13 +528,19 @@ func _build_roguelite_ui() -> void:
     add_child(layer)
     run_hud = Label.new()
     run_hud.position = Vector2(12, 30)
-    run_hud.size = Vector2(300, 34)
+    run_hud.size = Vector2(300, 20)
     run_hud.add_theme_font_size_override("font_size", 9)
     run_hud.add_theme_color_override("font_color", Color("#f5e8c8"))
     layer.add_child(run_hud)
+    ammo_hud = Label.new()
+    ammo_hud.position = Vector2(12, 49)
+    ammo_hud.size = Vector2(250, 14)
+    ammo_hud.add_theme_font_size_override("font_size", 8)
+    ammo_hud.add_theme_color_override("font_color", Color("#e5c783"))
+    layer.add_child(ammo_hud)
 
     room_notice = Label.new()
-    room_notice.position = Vector2(12, 62)
+    room_notice.position = Vector2(12, 66)
     room_notice.size = Vector2(270, 30)
     room_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     room_notice.add_theme_font_size_override("font_size", 9)
@@ -515,7 +550,7 @@ func _build_roguelite_ui() -> void:
 
     interaction_panel = Panel.new()
     interaction_panel.position = Vector2(292, 28)
-    interaction_panel.size = Vector2(180, 204)
+    interaction_panel.size = Vector2(180, 228)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#102630")
     panel_style.border_color = Color("#c9a264")
@@ -532,15 +567,22 @@ func _build_roguelite_ui() -> void:
     interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
     layer.add_child(interaction_title)
 
-    shop_brass_button = _stage_button(layer, "VOLT AMPLIFIER · 5", Vector2(300, 61), Vector2(164, 23), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 87), Vector2(164, 23), _buy_tonic)
-    checkpoint_button = _stage_button(layer, "REST & REFILL", Vector2(300, 61), Vector2(164, 23), _activate_checkpoint)
-    vitality_button = _stage_button(layer, "VITALITY · 10", Vector2(300, 87), Vector2(164, 23), _upgrade_vitality)
-    edge_button = _stage_button(layer, "EDGE · 10", Vector2(300, 113), Vector2(164, 23), _upgrade_edge)
-    ward_button = _stage_button(layer, "WARD · 12", Vector2(300, 139), Vector2(164, 23), _upgrade_ward)
-    voltage_button = _stage_button(layer, "VOLTAGE MASTERY · 15", Vector2(300, 61), Vector2(164, 23), _upgrade_voltage)
-    mastery_button = _stage_button(layer, "RIFT MASTERY · 20", Vector2(300, 87), Vector2(164, 23), _upgrade_rift_mastery)
-    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 176), Vector2(164, 23), _close_interaction)
+    shop_brass_button = _stage_button(layer, "AMMO CRATE · 5", Vector2(300, 61), Vector2(164, 22), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 86), Vector2(164, 22), _buy_tonic)
+    shop_weapon_upgrade_button = _stage_button(layer, "UPGRADE GUN · 12", Vector2(300, 111), Vector2(164, 22), _upgrade_current_firearm)
+    shop_ammo_button = _stage_button(layer, "SPECIAL AMMO · 8", Vector2(300, 136), Vector2(164, 22), _buy_ammo_bundle)
+    checkpoint_button = _stage_button(layer, "REST & REFILL", Vector2(300, 61), Vector2(164, 22), _activate_checkpoint)
+    vitality_button = _stage_button(layer, "VITALITY · 10", Vector2(300, 86), Vector2(164, 22), _upgrade_vitality)
+    edge_button = _stage_button(layer, "EDGE · 10", Vector2(300, 111), Vector2(164, 22), _upgrade_edge)
+    ward_button = _stage_button(layer, "WARD · 12", Vector2(300, 136), Vector2(164, 22), _upgrade_ward)
+    voltage_button = _stage_button(layer, "VOLTAGE MASTERY · 1", Vector2(300, 61), Vector2(164, 19), _upgrade_voltage)
+    mastery_button = _stage_button(layer, "RIFT MASTERY · 1", Vector2(300, 82), Vector2(164, 19), _upgrade_rift_mastery)
+    reapers_due_button = _stage_button(layer, "REAPER'S DUE · 1", Vector2(300, 103), Vector2(164, 19), _upgrade_reapers_due)
+    ammo_scavenger_button = _stage_button(layer, "AMMO SCAVENGER · 1", Vector2(300, 124), Vector2(164, 19), _upgrade_ammo_scavenger)
+    salt_harvest_button = _stage_button(layer, "SALT HARVEST · 1", Vector2(300, 145), Vector2(164, 19), _upgrade_salt_harvest)
+    vigor_efficiency_button = _stage_button(layer, "VIGOR EFFICIENCY · 1", Vector2(300, 166), Vector2(164, 19), _upgrade_vigor_efficiency)
+    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 207), Vector2(164, 20), _close_interaction)
+    reload_button = _stage_button(layer, "RELOAD", Vector2(276, 207), Vector2(60, 18), reload_firearm)
     firearm_cycle_button = _stage_button(layer, "SWAP GUN", Vector2(342, 207), Vector2(62, 18), _cycle_firearm)
     vigor_cycle_button = _stage_button(layer, "SWAP VIGOR", Vector2(408, 207), Vector2(66, 18), _cycle_vigor)
     interact_button = _stage_button(layer, "INTERACT", Vector2(208, 184), Vector2(94, 30), _interact)
@@ -555,7 +597,6 @@ func _build_roguelite_ui() -> void:
         if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
             child.visible = false
     _refresh_run_ui()
-
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
     var button := Button.new()
     button.text = caption
@@ -577,14 +618,18 @@ func _buy_brass_rounds() -> void:
     if not _is_merchant_room():
         _show_notice("NO MERCHANT IN THIS ROOM")
         return
-    if run_model.call("buy_shop_item", 5, "volt_amplifier"):
-        volt_unlocked = true
-        _set_action_unlocked("volt", true)
-        _show_notice("VOLT AMPLIFIER ACQUIRED")
+    if not fire_unlocked:
+        _show_notice("FIND A FIREARM FIRST")
+        return
+    if run_model.call("spend_run_currency", 5):
+        var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
+        var ammo_type := str(weapon.get("ammo_type", "pistol"))
+        var amount := int(weapon.get("pickup_ammo", 12))
+        ammo_reserves[ammo_type] = mini(int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", amount)) * 6, int(ammo_reserves.get(ammo_type, 0)) + amount)
+        _show_notice("%s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
     else:
         _show_notice("NOT ENOUGH RUN CURRENCY")
     _refresh_run_ui()
-
 func _buy_tonic() -> void:
     if not _is_merchant_room():
         _show_notice("NO MERCHANT IN THIS ROOM")
@@ -596,6 +641,34 @@ func _buy_tonic() -> void:
         _show_notice("NOT ENOUGH RUN CURRENCY")
     _refresh_run_ui()
 
+func _upgrade_current_firearm() -> void:
+    if not _is_merchant_room() or not fire_unlocked:
+        _show_notice("FIND A FIREARM AND MERCHANT")
+        return
+    var level := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
+    var cost := 12 + level * 8
+    if run_model.call("purchase_weapon_upgrade", current_firearm_id, cost):
+        var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
+        var new_capacity := int(weapon.get("magazine", 8)) + (level + 1) * 2
+        magazine_ammo[current_firearm_id] = mini(new_capacity, int(magazine_ammo.get(current_firearm_id, 0)) + 2)
+        _show_notice("%s UPGRADED · RANK %d" % [current_weapon.to_upper(), level + 1])
+    else:
+        _show_notice("UPGRADE COST %d · MAX RANK 3" % cost)
+    _refresh_run_ui()
+
+func _buy_ammo_bundle() -> void:
+    if not _is_merchant_room() or not fire_unlocked:
+        _show_notice("FIND A FIREARM AND MERCHANT")
+        return
+    if not run_model.call("spend_run_currency", 8):
+        _show_notice("NOT ENOUGH RUN CURRENCY")
+        return
+    var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
+    var ammo_type := str(weapon.get("ammo_type", "pistol"))
+    var amount := int(weapon.get("pickup_ammo", 12)) * 2
+    ammo_reserves[ammo_type] = mini(int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", amount)) * 6, int(ammo_reserves.get(ammo_type, 0)) + amount)
+    _show_notice("AMMO SUPPLY · %s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
+    _refresh_run_ui()
 func _is_merchant_room() -> bool:
     return bool(run_model.call("get_room", active_room_id).get("has_merchant", false))
 
@@ -660,12 +733,53 @@ func _upgrade_ward() -> void:
         _show_notice("CHECKPOINT REQUIRED · 12 BANKED")
 
 func _upgrade_voltage() -> void:
-    if run_model.call("purchase_special_upgrade", "voltage", 15):
+    if run_model.call("purchase_special_upgrade", "voltage", 1):
         _save_profile()
-        _show_notice("VOLTAGE MASTERY INCREASED")
+        _show_notice("VOLTAGE MASTERY RANK %d" % int(run_model.get("permanent_upgrades").get("voltage")))
     else:
-        _show_notice("RIFT SANCTUM REQUIRED · 15 BANKED")
+        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
 
+func _upgrade_rift_mastery() -> void:
+    if run_model.call("purchase_special_upgrade", "rift_mastery", 1):
+        _save_profile()
+        _show_notice("RIFT MASTERY RANK %d" % int(run_model.get("permanent_upgrades").get("rift_mastery")))
+    else:
+        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+
+func _upgrade_reapers_due() -> void:
+    _purchase_mastery("reapers_due", "REAPER'S DUE")
+
+func _upgrade_ammo_scavenger() -> void:
+    _purchase_mastery("ammo_scavenger", "AMMO SCAVENGER")
+
+func _upgrade_salt_harvest() -> void:
+    _purchase_mastery("salt_harvest", "SALT HARVEST")
+
+func _upgrade_vigor_efficiency() -> void:
+    _purchase_mastery("vigor_efficiency", "VIGOR EFFICIENCY")
+
+func _purchase_mastery(skill_id: String, display_name: String) -> void:
+    if run_model.call("purchase_special_upgrade", skill_id, 1):
+        _save_profile()
+        _show_notice("%s · RANK %d" % [display_name, int(run_model.get("permanent_upgrades").get(skill_id))])
+    else:
+        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+
+func _apply_on_kill_masteries(was_miniboss: bool) -> void:
+    var upgrades: Dictionary = run_model.get("permanent_upgrades")
+    var reaper_rank := int(upgrades.get("reapers_due", 0))
+    if reaper_rank > 0:
+        var healing := (3 + (reaper_rank - 1) * 2) * (2 if was_miniboss else 1)
+        var max_hp := 100 + int(upgrades.get("vitality", 0)) * 10
+        player_health = mini(max_hp, player_health + healing)
+    var ammo_rank := int(upgrades.get("ammo_scavenger", 0))
+    if ammo_rank > 0 and fire_unlocked and stage_rng.randf() < 0.15 * float(ammo_rank):
+        var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
+        var ammo_type := str(weapon.get("ammo_type", "pistol"))
+        ammo_reserves[ammo_type] = mini(int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", 12)) * 6, int(ammo_reserves.get(ammo_type, 0)) + 1)
+    var salt_rank := int(upgrades.get("salt_harvest", 0))
+    if salt_rank > 0:
+        salts = mini(Arsenal.MAX_SALTS, salts + salt_rank * (2 if not was_miniboss else 4))
 func _upgrade_rift_mastery() -> void:
     if run_model.call("purchase_special_upgrade", "rift_mastery", 20):
         _save_profile()
@@ -677,7 +791,13 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s   HP %d   SALTS %d/%d   RUN %d   BANK %d   %s · %s" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, salts, Arsenal.MAX_SALTS, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), current_weapon.to_upper(), Arsenal.vigor_name(current_vigor_id).to_upper() if volt_unlocked else "NO VIGOR"]
+    run_hud.text = "%s  HP %d  SALTS %d/%d  RUN %d  BANK %d  SIGILS %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, salts, Arsenal.MAX_SALTS, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), int(run_model.get("boss_skill_points"))]
+    if fire_unlocked:
+        var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
+        var ammo_type := str(firearm.get("ammo_type", "pistol"))
+        ammo_hud.text = "%s  %d/%d  RESERVE %d" % [current_weapon.to_upper(), int(magazine_ammo.get(current_firearm_id, int(firearm.get("magazine", 8)))), int(firearm.get("magazine", 8)) + int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)) * 2, int(ammo_reserves.get(ammo_type, 0))]
+    else:
+        ammo_hud.text = "SKY-HOOK  ·  MELEE ONLY"
     var merchant_menu := interaction_open and interaction_target == "merchant"
     var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
     var sanctum_menu := interaction_open and interaction_target == "sanctum"
@@ -686,25 +806,31 @@ func _refresh_run_ui() -> void:
         if merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
-            interaction_title.text = "RIFT SANCTUM"
+            interaction_title.text = "RIFT SANCTUM · %d SIGILS" % int(run_model.get("boss_skill_points"))
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
         firearm_cycle_button.visible = fire_unlocked and unlocked_firearms.size() > 1 and not interaction_open
         vigor_cycle_button.visible = volt_unlocked and unlocked_vigors.size() > 1 and not interaction_open
+        reload_button.visible = fire_unlocked and not interaction_open
         firearm_cycle_button.text = "GUN: " + current_weapon.to_upper().substr(0, 7)
         vigor_cycle_button.text = "VIGOR: " + Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 6)
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
+        shop_weapon_upgrade_button.visible = merchant_menu
+        shop_ammo_button.visible = merchant_menu
         checkpoint_button.visible = checkpoint_menu
         vitality_button.visible = checkpoint_menu
         edge_button.visible = checkpoint_menu
         ward_button.visible = checkpoint_menu
         voltage_button.visible = sanctum_menu
         mastery_button.visible = sanctum_menu
+        reapers_due_button.visible = sanctum_menu
+        ammo_scavenger_button.visible = sanctum_menu
+        salt_harvest_button.visible = sanctum_menu
+        vigor_efficiency_button.visible = sanctum_menu
         close_interaction_button.visible = interaction_open
-
 func _update_interaction_target() -> void:
     var next_target := ""
     if in_archive_zone:
@@ -774,13 +900,16 @@ func _close_interaction() -> void:
     _refresh_run_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
-        if interaction_open:
-            _close_interaction()
-        else:
-            _interact()
-        get_viewport().set_input_as_handled()
-
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_E:
+            if interaction_open:
+                _close_interaction()
+            else:
+                _interact()
+            get_viewport().set_input_as_handled()
+        elif event.keycode == KEY_R:
+            reload_firearm()
+            get_viewport().set_input_as_handled()
 func _show_notice(message: String) -> void:
     if is_instance_valid(room_notice):
         room_notice.text = message
@@ -815,6 +944,8 @@ func _physics_process(delta: float) -> void:
         unlocked_firearms.clear()
         unlocked_vigors.clear()
         salts = Arsenal.STARTING_SALTS
+        ammo_reserves.clear()
+        magazine_ammo.clear()
         _set_action_unlocked("fire", false)
         _set_action_unlocked("volt", false)
         player_health = 100
@@ -870,19 +1001,60 @@ func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked:
         return
     var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
+    var base_magazine := int(firearm.get("magazine", 8))
+    var upgrade_level := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
+    var magazine_size := base_magazine + upgrade_level * 2
+    var current_magazine := int(magazine_ammo.get(current_firearm_id, magazine_size))
+    if current_magazine <= 0:
+        if reload_firearm():
+            _show_notice("RELOADED")
+        else:
+            _show_notice("EMPTY — FIND %s" % Arsenal.ammo_name(str(firearm.get("ammo_type", "pistol"))).to_upper())
+        return
+    magazine_ammo[current_firearm_id] = current_magazine - 1
     fire_cooldown = float(firearm.get("cooldown", 0.4))
     var pellet_count := int(firearm.get("pellets", 1))
     var spread := float(firearm.get("spread", 0.0))
+    var damage := int(round(float(firearm.get("damage", 20)) * (1.0 + 0.12 * float(upgrade_level)))) + run_damage_bonus
     for pellet in range(pellet_count):
         var projectile: Node3D = Node3D.new()
         projectile.set_script(load("res://scripts/projectile_3d.gd"))
         projectile.game = self
         projectile.direction = player_facing.rotated(Vector3.UP, randf_range(-spread, spread))
-        projectile.damage = int(firearm.get("damage", 20)) + run_damage_bonus
+        projectile.damage = damage
         projectile.speed = float(firearm.get("speed", 24.0))
         add_child(projectile)
         projectile.global_position = player.global_position + Vector3(0, 1, 0) + projectile.direction * 0.7
+    _refresh_run_ui()
 
+func reload_firearm() -> bool:
+    if not fire_unlocked:
+        return false
+    var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
+    var ammo_type := str(firearm.get("ammo_type", "pistol"))
+    var upgrade_level := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
+    var magazine_size := int(firearm.get("magazine", 8)) + upgrade_level * 2
+    var current_magazine := int(magazine_ammo.get(current_firearm_id, magazine_size))
+    var needed := maxi(0, magazine_size - current_magazine)
+    var available := int(ammo_reserves.get(ammo_type, 0))
+    var loaded := mini(needed, available)
+    if loaded <= 0:
+        _refresh_run_ui()
+        return false
+    magazine_ammo[current_firearm_id] = current_magazine + loaded
+    ammo_reserves[ammo_type] = available - loaded
+    _refresh_run_ui()
+    return true
+
+func _ensure_ammo_for_unlocked_weapons(fill_magazine: bool = true) -> void:
+    for firearm_id in unlocked_firearms:
+        var firearm: Dictionary = Arsenal.firearm(firearm_id)
+        var ammo_type := str(firearm.get("ammo_type", "pistol"))
+        var magazine_size := int(firearm.get("magazine", 8)) + int(run_model.get("weapon_upgrades").get(firearm_id, 0)) * 2
+        if not magazine_ammo.has(firearm_id):
+            magazine_ammo[firearm_id] = magazine_size if fill_magazine else 0
+        if not ammo_reserves.has(ammo_type):
+            ammo_reserves[ammo_type] = int(firearm.get("starting_reserve", 0))
 func select_firearm(firearm_id: String) -> bool:
     if not unlocked_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
         return false
@@ -914,15 +1086,18 @@ func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
     var vigor: Dictionary = Arsenal.vigor(current_vigor_id)
-    var cost := int(vigor.get("cost", 22))
+    var upgrades: Dictionary = run_model.get("permanent_upgrades")
+    var efficiency_rank := int(upgrades.get("vigor_efficiency", 0))
+    var base_cost := int(vigor.get("cost", 22))
+    var cost := maxi(1, int(ceil(float(base_cost) * (1.0 - 0.05 * float(efficiency_rank)))))
     if salts < cost:
         _show_notice("NOT ENOUGH SALTS")
         return
     salts -= cost
-    var mastery := int(run_model.get("permanent_upgrades").get("rift_mastery", 0))
+    var mastery := int(upgrades.get("rift_mastery", 0))
     volt_cooldown = maxf(1.0, float(vigor.get("cooldown", 3.0)) - float(mastery) * 0.15)
     var radius := float(vigor.get("radius", 4.0))
-    var damage := int(vigor.get("damage", 20)) + int(run_model.get("permanent_upgrades").get("voltage")) * 4 + mastery * 6
+    var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage")) * 4 + mastery * 6
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
@@ -941,7 +1116,6 @@ func cast_volt() -> void:
                 enemy.take_damage(damage)
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
-
 func _build_merchant_stall(center: Vector3) -> void:
     var stall := Node3D.new()
     stall.name = "TRAVELLING_MERCHANT_STALL"
@@ -982,15 +1156,16 @@ func _spawn_breakable_prop(at: Vector3, is_crate: bool, drop_kind: String) -> vo
     world_root.add_child(prop)
     breakable_props.append(prop)
 
-func _spawn_ground_pickup(at: Vector3, kind: String) -> void:
+func _spawn_ground_pickup(at: Vector3, kind: String, item_id: String = "", amount: int = 0) -> void:
     var pickup := Area3D.new()
     pickup.set_script(load("res://scripts/roguelite_item_pickup_3d.gd"))
     pickup.game = self
     pickup.item_kind = kind
+    pickup.item_id = item_id
+    pickup.amount = amount
     pickup.position = at + Vector3(0, 0.55, 0)
     world_root.add_child(pickup)
     run_drops.append(pickup)
-
 func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
@@ -999,7 +1174,7 @@ func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
             breakable_props.erase(prop)
     _spawn_ground_pickup(at, drop_kind)
 
-func collect_item_pickup(kind: String) -> void:
+func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) -> void:
     match kind:
         "health":
             player_health = mini(100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10, player_health + 28)
@@ -1012,12 +1187,18 @@ func collect_item_pickup(kind: String) -> void:
             if not unlocked_firearms.has(firearm_id):
                 unlocked_firearms.append(firearm_id)
                 run_model.call("add_run_item", firearm_id)
+                _ensure_ammo_for_unlocked_weapons()
+            else:
+                var duplicate_weapon: Dictionary = Arsenal.firearm(firearm_id)
+                var duplicate_ammo := str(duplicate_weapon.get("ammo_type", "pistol"))
+                ammo_reserves[duplicate_ammo] = int(ammo_reserves.get(duplicate_ammo, 0)) + int(duplicate_weapon.get("pickup_ammo", 12))
             fire_unlocked = true
             current_firearm_id = firearm_id
             current_weapon = Arsenal.firearm_name(firearm_id)
             _set_action_unlocked("fire", true)
-            _show_notice("%s FOUND" % current_weapon.to_upper())
+            _show_notice("%s FOUND · MAGAZINE %d" % [current_weapon.to_upper(), int(Arsenal.firearm(firearm_id).get("magazine", 8))])
         "volt":
+            # Legacy pickup compatibility only; no world loot table grants Vigors this way.
             if not unlocked_vigors.has("shock_jockey"):
                 unlocked_vigors.append("shock_jockey")
                 run_model.call("add_run_item", "shock_jockey")
@@ -1026,22 +1207,28 @@ func collect_item_pickup(kind: String) -> void:
             _set_action_unlocked("volt", true)
             _show_notice("SHOCK JOCKEY VIGOR FOUND")
         "vigor":
-            var vigor_ids: Array[String] = []
-            for vigor_id in Arsenal.VIGORS.keys():
-                vigor_ids.append(str(vigor_id))
-            var vigor_id: String = vigor_ids[stage_rng.randi_range(0, vigor_ids.size() - 1)]
-            if not unlocked_vigors.has(vigor_id):
-                unlocked_vigors.append(vigor_id)
-                run_model.call("add_run_item", vigor_id)
+            if item_id.is_empty():
+                return
+            if not unlocked_vigors.has(item_id):
+                unlocked_vigors.append(item_id)
+                run_model.call("add_run_item", item_id)
+                current_vigor_id = item_id
+                _show_notice("%s VIGOR ACQUIRED" % Arsenal.vigor_name(item_id).to_upper())
+            else:
+                salts = mini(Arsenal.MAX_SALTS, salts + 25)
+                _show_notice("DUPLICATE VIGOR — +25 SALTS")
             volt_unlocked = true
-            current_vigor_id = vigor_id
             _set_action_unlocked("volt", true)
-            _show_notice("%s VIGOR FOUND" % Arsenal.vigor_name(vigor_id).to_upper())
         "salts":
             salts = mini(Arsenal.MAX_SALTS, salts + 35)
             _show_notice("SALTS REFILLED")
+        "ammo":
+            if not Arsenal.AMMO_TYPES.has(item_id):
+                return
+            var ammo_cap := int(Arsenal.AMMO_TYPES[item_id].get("pickup", 12)) * 6
+            ammo_reserves[item_id] = mini(ammo_cap, int(ammo_reserves.get(item_id, 0)) + amount)
+            _show_notice("%s +%d" % [Arsenal.ammo_name(item_id).to_upper(), amount])
     _refresh_run_ui()
-
 func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     if not is_instance_valid(combat_touch_layer):
         return
@@ -1077,6 +1264,8 @@ func _save_profile() -> void:
     save_data["salts"] = salts
     save_data["equipped_firearm"] = current_firearm_id
     save_data["equipped_vigor"] = current_vigor_id
+    save_data["ammo_reserves"] = ammo_reserves.duplicate(true)
+    save_data["magazine_ammo"] = magazine_ammo.duplicate(true)
     var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
     if file == null:
         push_error("Unable to write roguelite checkpoint profile.")
