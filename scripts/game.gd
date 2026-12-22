@@ -19,6 +19,7 @@ var banked_essence := 0
 var wood := 0
 var camp_level := 1
 var weapon_level := 1
+var potions := 0
 var notice := "Explore the wild. Return to camp with resources."
 var notice_time := 5.0
 
@@ -28,6 +29,8 @@ var notice_label: Label
 var main_button: Button
 var upgrade_button: Button
 var craft_button: Button
+var craft_potion_button: Button
+var potion_button: Button
 var attack_button: Button
 var music_button: Button
 var sfx_button: Button
@@ -48,6 +51,7 @@ func _load_progress() -> void:
     wood = int(data.get("wood", 0))
     camp_level = maxi(1, int(data.get("camp_level", 1)))
     weapon_level = maxi(1, int(data.get("weapon_level", 1)))
+    potions = maxi(0, int(data.get("potions", 0)))
 
 func _save_progress() -> void:
     var data := {
@@ -55,6 +59,7 @@ func _save_progress() -> void:
         "wood": wood,
         "camp_level": camp_level,
         "weapon_level": weapon_level,
+        "potions": potions,
         "max_health": player.max_health if is_instance_valid(player) else 60
     }
     if not SaveSystem.save_game(data):
@@ -102,6 +107,9 @@ func _build_ui() -> void:
     craft_button = _button(layer, "CRAFT BLADE", Vector2(332, 66), Vector2(138, 24))
     craft_button.pressed.connect(craft_blade)
 
+    craft_potion_button = _button(layer, "CRAFT POTION", Vector2(332, 94), Vector2(138, 22))
+    craft_potion_button.pressed.connect(craft_potion)
+
     attack_button = _button(layer, "ATTACK", Vector2(386, 207), Vector2(82, 48))
     attack_button.pressed.connect(_attack_pressed)
 
@@ -122,10 +130,14 @@ func _build_ui() -> void:
     return_button.pressed.connect(return_to_camp)
     return_button.visible = false
 
-    music_button = _button(layer, "MUSIC: ON", Vector2(332, 94), Vector2(138, 22))
+    potion_button = _button(layer, "USE POTION", Vector2(300, 178), Vector2(76, 24))
+    potion_button.pressed.connect(use_potion)
+    potion_button.visible = false
+
+    music_button = _button(layer, "MUSIC: ON", Vector2(332, 120), Vector2(138, 22))
     music_button.pressed.connect(_toggle_music)
 
-    sfx_button = _button(layer, "SFX: ON", Vector2(332, 120), Vector2(138, 22))
+    sfx_button = _button(layer, "SFX: ON", Vector2(332, 146), Vector2(138, 22))
     sfx_button.pressed.connect(_toggle_sfx)
 
 func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
@@ -208,6 +220,9 @@ func start_expedition() -> void:
     notice_time = 4.0
     main_button.visible = false
     upgrade_button.visible = false
+    craft_button.visible = false
+    craft_potion_button.visible = false
+    potion_button.visible = true
     return_button.visible = true
     audio_manager.set_music_mode("expedition")
     audio_manager.play_sfx("camp")
@@ -235,6 +250,9 @@ func _end_expedition(survived: bool) -> void:
     notice_time = 5.0
     main_button.visible = true
     upgrade_button.visible = true
+    craft_button.visible = true
+    craft_potion_button.visible = true
+    potion_button.visible = false
     return_button.visible = false
     audio_manager.play_sfx("death" if not survived else "camp")
     audio_manager.set_music_mode("camp")
@@ -269,6 +287,35 @@ func craft_blade() -> void:
         notice = "Blade needs %d essence + %d wood." % [essence_cost, wood_cost]
     notice_time = 3.0
 
+func craft_potion() -> void:
+    if phase != Phase.CAMP:
+        return
+    if banked_essence >= 3 and wood >= 2:
+        banked_essence -= 3
+        wood -= 2
+        potions += 1
+        notice = "Crafted a healing potion. Carry it into your next expedition."
+        audio_manager.play_sfx("craft")
+        _save_progress()
+    else:
+        notice = "Potion recipe needs 3 essence + 2 wood."
+    notice_time = 3.0
+
+func use_potion() -> void:
+    if phase != Phase.EXPEDITION:
+        return
+    if potions <= 0:
+        notice = "No healing potions. Craft one at camp."
+    elif player.health >= player.max_health:
+        notice = "Health is already full."
+    else:
+        potions -= 1
+        player.health = mini(player.max_health, player.health + 30)
+        notice = "Potion used. Restored 30 HP."
+        audio_manager.play_sfx("heal")
+        _save_progress()
+    notice_time = 2.0
+
 func _attack_pressed() -> void:
     if is_instance_valid(player):
         player.do_attack()
@@ -300,7 +347,7 @@ func _refresh_ui() -> void:
         return
     var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
     hud.text = "EMBERWILD | %s  HP %d/%d" % [phase_name, player.health, player.max_health]
-    inventory_label.text = "Essence %d (+%d)  Wood %d  Camp Lv.%d  Blade Lv.%d" % [banked_essence, run_essence, wood, camp_level, weapon_level]
+    inventory_label.text = "Essence %d (+%d)  Wood %d  Potions %d  Camp %d  Blade %d" % [banked_essence, run_essence, wood, potions, camp_level, weapon_level]
     notice_label.text = notice if notice_time > 0.0 else "Move: WASD / touch pad   Attack: Space / button"
     
 func _draw() -> void:
