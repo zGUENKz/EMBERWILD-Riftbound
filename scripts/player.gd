@@ -27,7 +27,7 @@ func _physics_process(delta: float) -> void:
         game.return_to_camp()
 
 func do_attack() -> void:
-    if attack_cooldown > 0.0 or game.phase != game.Phase.EXPEDITION:
+    if attack_cooldown > 0.0 or game.phase != 1:
         return
     attack_cooldown = 0.42
     for enemy in game.enemies.duplicate():
