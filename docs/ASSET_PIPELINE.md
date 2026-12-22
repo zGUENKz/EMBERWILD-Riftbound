@@ -65,3 +65,34 @@ The title menu now exposes **ADD-ON LAB**, which opens `scenes/addon_lab.tscn` w
 ### Save-data policy before v1.0
 
 Pre-1.0 builds are development builds. Save schema and progression may be reset or changed without migration guarantees. This test baseline advances the save schema to version 2, so existing version-1 pre-1.0 saves are rejected and a fresh profile starts on next launch. Uninstalling the app also clears its local app data. Do not spend time maintaining backward compatibility between pre-1.0 builds. After v1.0, preserve saves by default and introduce explicit migrations only when a necessary gameplay/system change requires them.
+
+
+## Halls of Torment reference (Godot production, gameplay and performance)
+
+**Halls of Torment** by Chasing Carrots is now an explicit production reference for EMBERWILD: Riftbound. It is a proven commercial Godot project, but its architecture and presentation must be studied selectively rather than copied wholesale.
+
+| Halls of Torment lesson | Application to EMBERWILD |
+|---|---|
+| Strong, readable combat against dense enemy groups | Improve enemy silhouettes, attack telegraphs, hit feedback, damage readability and crowd spacing while preserving deliberate action combat (not converting the game into an auto-attacking survivor-like). |
+| Run-based build variety through traits, abilities and item synergies | Deepen the existing mutation choices, weapon elements, relics and run-specific synergies. Keep the Camp, Guardian, extraction and permanent progression loop unique to EMBERWILD. |
+| Distinctive visual identity built around a consistent art target | Use its visual cohesion as a quality benchmark, not its 1990s pre-rendered Diablo look. EMBERWILD keeps its original BioShock-inspired Art Deco / floating-city / submerged-industrial world and real 3D orthographic spaces. |
+| Blender-authored 3D assets rendered to 2D sprites | Study the asset-authoring and render-to-sprite pipeline as an optional route for selected 2D characters, props or effects. Do not replace the current real-3D district geometry with a 2D-only world. |
+| Profiling-driven optimization for large numbers of entities | Establish repeatable stress scenes and profile before optimizing. Prioritize object pooling for transient projectiles/effects/drops, reduce per-frame allocations, cache expensive transforms/lookups, and time-slice non-critical status calculations when measurements justify it. |
+| Heavy work moved to C++ and/or worker threads after profiling | Keep gameplay iteration in GDScript initially. Move only proven hot paths to C++/GDExtension or worker threads if profiling on the target Android device shows a real bottleneck; protect scene-tree access and deterministic gameplay state. |
+
+### Implementation and validation gates
+
+1. Add a horde/combat stress-test scene with configurable enemy, projectile, pickup and VFX counts. Record frame-time percentiles, memory and worst-case frame spikes on desktop and Android.
+2. Audit spawning and despawning. Introduce reusable pools for short-lived projectiles, hit effects, damage numbers and drops where profiling shows allocation churn.
+3. Keep combat simulation separate from presentation: enemy state/attacks, hit resolution, drops and mutation effects should communicate through explicit signals/events or typed interfaces rather than fragile scene-path coupling.
+4. Expand mutation design around meaningful trade-offs and synergies; every choice must be readable on a small phone screen and tested against melee/fire/volt builds.
+5. Treat Halls of Torment's pre-rendered 2D presentation as a separate art technique. Our main world remains 3D with an orthographic camera; selectively rendered sprite assets are allowed only where they improve visual quality, animation cost or mobile performance.
+6. Never assume the optimization techniques are automatically needed. Profile first, implement the smallest measured improvement, then compare before/after on the Redmi-class Android target.
+
+### Reference sources
+
+- Chasing Carrots / W4 Games developer interview (Godot adoption, design intent and art direction): https://www.w4games.com/blog/w4-games-news-2/interview-with-chasing-carrots-developer-of-halls-of-torment-47
+- Godot Engine showcase (official feature and progression overview): https://godotengine.org/showcase/halls-of-torment/
+- Chasing Carrots developer explanation of the 100% 2D runtime presentation and Blender render-to-sprite workflow: https://steamcommunity.com/app/2218750/discussions/0/3803901984159893279/
+- GodotFest 2025 technical talk on project structure, inter-object communication, profiling and performance: https://media.ccc.de/v/godotfest2025-a-peek-under-the-hood-technical-learnings-from-halls-of-torment
+- Developer performance case study (profiling, object pooling, threaded spawning, time-sliced status effects): https://www.fabiomangiameli.com/all-projects
