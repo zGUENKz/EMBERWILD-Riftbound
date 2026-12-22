@@ -4,6 +4,7 @@ extends CharacterBody3D
 var game: Variant
 var target: CharacterBody3D
 var health := 48
+var is_boss := false
 var move_speed := 2.25
 var attack_cooldown := 0.0
 var flash_time := 0.0
@@ -27,6 +28,8 @@ func _ready() -> void:
     body_mesh.height = 1.35
     body.mesh = body_mesh
     body.material_override = body_material
+    if is_boss:
+        body_material.albedo_color = Color("#513e69")
     body.position.y = 0.82
     add_child(body)
 
