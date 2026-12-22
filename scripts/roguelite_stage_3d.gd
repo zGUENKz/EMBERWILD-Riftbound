@@ -263,9 +263,9 @@ func _build_archive_portal() -> void:
     for part_name in ["Archive portal left pier", "Archive portal right pier", "Archive portal crown", "Archive portal aperture"]:
         var portal_part := world_root.get_node_or_null(NodePath(part_name))
         if portal_part != null:
-            var portal_mesh := portal_part.get_node_or_null("MeshInstance3D") as MeshInstance3D
-            if portal_mesh != null:
-                portal_mesh.visible = true
+            for portal_child in portal_part.get_children():
+                if portal_child is MeshInstance3D:
+                    portal_child.visible = true
 
 func _enter_archive_zone() -> void:
     if in_archive_zone or not bool(run_model.get("boss_defeated")):
