@@ -177,7 +177,7 @@ func _run() -> void:
         roguelite.call("_interact")
         await process_frame
         _expect(bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") is Node3D, "Portal loads a separate interior scene without replacing the campaign scene")
-        _expect(not roguelite.get_node_or_null("CloudreachStageWorld").visible, "Entering the archive unloads the overworld presentation")
+        _expect(roguelite.get("world_root").get_parent() == null, "Entering the archive unloads the overworld scene and its physics")
         _expect(roguelite.get("archive_zone").get_node_or_null("ArchiveKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Archive scene contains its own environment and NPC")
         _expect(stage_player.get_parent() == roguelite, "Player and camera persist across dedicated zone transitions")
         stage_player.global_position = Vector3(0, 0.1, 8.0)
@@ -186,7 +186,7 @@ func _run() -> void:
         roguelite.call("_interact")
         await process_frame
         _expect(not bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") == null, "Exit portal unloads the interior PackedScene")
-        _expect(roguelite.get_node_or_null("CloudreachStageWorld").visible, "Leaving the archive restores the overworld")
+        _expect(roguelite.get("world_root").get_parent() == roguelite, "Leaving the archive restores the overworld scene")
         _expect(stage_player.get_parent() == roguelite, "Player remains persistent after returning from the interior")
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
