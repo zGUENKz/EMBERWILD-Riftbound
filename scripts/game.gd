@@ -357,6 +357,7 @@ func _build_title_menu() -> void:
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_settings)
     settings_panel.visible = false
+    audio_manager.play_sfx("menu")
 
 func _open_3d_preview() -> void:
     get_tree().change_scene_to_file("res://scenes/visual_slice_3d.tscn")
