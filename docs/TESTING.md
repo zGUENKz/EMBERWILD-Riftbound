@@ -44,6 +44,8 @@ This checklist is for the first Godot editor and Android device pass. It is not 
 - [ ] Camp theme resumes after returning.
 - [ ] Attack, hit, enemy defeat, pickup, craft, and return effects play.
 - [ ] Music and SFX toggles work independently.
+- [ ] Music and SFX preferences remain selected after closing and reopening the game.
+- [ ] Rift Warden arrival cue plays when the boss spawns.
 
 ## Offline save
 - [ ] Collect resources and return to camp.
