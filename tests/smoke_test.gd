@@ -395,15 +395,29 @@ func _run() -> void:
                 matching_weapon_drop = true
         _expect(matching_weapon_drop, "Ranged enemy drops its own firearm when a weapon slot is available")
         roguelite.call("collect_item_pickup", "firearm", "china_broom_shotgun")
-        _expect(roguelite.get("unlocked_firearms").size() == 2, "Player can carry exactly two firearms")
-        roguelite.call("collect_item_pickup", "firearm", "rpg")
-        _expect(roguelite.get("unlocked_firearms").size() == 2 and not model.get("run_items").has("rpg"), "A third firearm pickup is rejected by the two-slot limit")
+        _expect(roguelite.get("unlocked_firearms").size() == 1, "First ranged firearm pickup fills the first weapon slot")
         roguelite.call("_spawn_stage_enemy", Vector3(3, 0.1, -96), false, false)
         await process_frame
         var second_ranged_enemy: Node3D = roguelite.get("enemies").back()
         second_ranged_enemy.set("is_ranged", true)
-        second_ranged_enemy.set("firearm_id", "china_broom_shotgun")
+        second_ranged_enemy.set("firearm_id", "machine_gun")
         second_ranged_enemy.take_damage(999)
+        await process_frame
+        var second_weapon_drop := false
+        for stage_drop in roguelite.get("run_drops"):
+            if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "firearm" and str(stage_drop.get("item_id")) == "machine_gun":
+                second_weapon_drop = true
+        _expect(second_weapon_drop, "A second ranged enemy can drop a different firearm for the second slot")
+        roguelite.call("collect_item_pickup", "firearm", "machine_gun")
+        _expect(roguelite.get("unlocked_firearms").size() == 2, "Player can carry exactly two firearms")
+        roguelite.call("collect_item_pickup", "firearm", "rpg")
+        _expect(roguelite.get("unlocked_firearms").size() == 2 and not model.get("run_items").has("rpg"), "A third firearm pickup is rejected by the two-slot limit")
+        roguelite.call("_spawn_stage_enemy", Vector3(4, 0.1, -96), false, false)
+        await process_frame
+        var third_ranged_enemy: Node3D = roguelite.get("enemies").back()
+        third_ranged_enemy.set("is_ranged", true)
+        third_ranged_enemy.set("firearm_id", "china_broom_shotgun")
+        third_ranged_enemy.take_damage(999)
         await process_frame
         var matching_shell_drop := false
         for stage_drop in roguelite.get("run_drops"):
