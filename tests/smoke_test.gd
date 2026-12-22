@@ -78,6 +78,19 @@ func _run() -> void:
     game.call("_set_touch_move", "up", false)
     _expect((player.get("touch_direction") as Vector2).is_equal_approx(Vector2.RIGHT), "Releasing one touch direction preserves the other")
     game.call("_set_touch_move", "right", false)
+
+    # A mutation should be granted after every four ordinary enemy defeats.
+    game.set("run_kills", 0)
+    for mutation_kill in range(4):
+        var mutation_enemy: Node2D = Node2D.new()
+        mutation_enemy.set_script(load("res://scripts/enemy.gd"))
+        mutation_enemy.is_boss = false
+        mutation_enemy.position = Vector2(30 + mutation_kill * 8, 30)
+        game.call("enemy_defeated", mutation_enemy)
+    var mutation_bonus_total: int = int(game.get("run_damage_bonus")) + int(game.get("run_fire_bonus")) + int(game.get("run_volt_bonus"))
+    _expect(mutation_bonus_total > 0, "Four ordinary enemy defeats grant a mutation bonus")
+    _expect(str(game.get("notice")).contains("GENE TONIC") or str(game.get("notice")).contains("QUICKENED REFLEX") or str(game.get("notice")).contains("CAPACITOR BLOOD"), "Mutation grant displays its notification")
+
     game.set("run_kills", 5)
     game.set("spawn_timer", 0.0)
     await process_frame
