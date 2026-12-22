@@ -30,6 +30,7 @@ var upgrade_button: Button
 var craft_button: Button
 var attack_button: Button
 var music_button: Button
+var sfx_button: Button
 var return_button: Button
 
 func _ready() -> void:
@@ -124,6 +125,9 @@ func _build_ui() -> void:
     music_button = _button(layer, "MUSIC: ON", Vector2(332, 94), Vector2(138, 22))
     music_button.pressed.connect(_toggle_music)
 
+    sfx_button = _button(layer, "SFX: ON", Vector2(332, 120), Vector2(138, 22))
+    sfx_button.pressed.connect(_toggle_sfx)
+
 func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
     var button := Button.new()
     button.text = caption
@@ -205,6 +209,7 @@ func start_expedition() -> void:
     main_button.visible = false
     upgrade_button.visible = false
     return_button.visible = true
+    audio_manager.set_music_mode("expedition")
     audio_manager.play_sfx("camp")
 
 func return_to_camp() -> void:
@@ -232,6 +237,7 @@ func _end_expedition(survived: bool) -> void:
     upgrade_button.visible = true
     return_button.visible = false
     audio_manager.play_sfx("death" if not survived else "camp")
+    audio_manager.set_music_mode("camp")
     _save_progress()
 
 func upgrade_camp() -> void:
@@ -279,6 +285,15 @@ func _toggle_music() -> void:
     var enabled: bool = not audio_manager.music_enabled
     audio_manager.set_music_enabled(enabled)
     music_button.text = "MUSIC: ON" if enabled else "MUSIC: OFF"
+
+func _toggle_sfx() -> void:
+    var enabled: bool = not audio_manager.sfx_enabled
+    audio_manager.set_sfx_enabled(enabled)
+    sfx_button.text = "SFX: ON" if enabled else "SFX: OFF"
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+        _save_progress()
 
 func _refresh_ui() -> void:
     if not is_instance_valid(hud):
