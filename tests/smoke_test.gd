@@ -131,6 +131,8 @@ func _run() -> void:
     _expect(player != null, "Player is created on startup")
     _expect(game.get("audio_manager") != null, "Audio manager is created on startup")
     var title_button: Button = game.get("menu_start_button")
+    var preview_button: Button = game.get("preview_button")
+    _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
     _expect(title_button != null and (title_button.text == "BEGIN JOURNEY" or title_button.text == "CONTINUE"), "Title menu presents a valid new-journey or continue action")
     var menu_root: Control = game.get("menu_root")
     _expect(menu_root != null and menu_root.get_child_count() > 0, "Title menu builds its illustrated backdrop")
