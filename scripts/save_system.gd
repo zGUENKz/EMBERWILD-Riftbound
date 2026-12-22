@@ -3,7 +3,7 @@ class_name EmberSaveSystem
 
 const SAVE_PATH := "user://emberwild_save.json"
 const TEMP_PATH := "user://emberwild_save.tmp"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 static func save_game(data: Dictionary) -> bool:
     var payload := data.duplicate(true)
