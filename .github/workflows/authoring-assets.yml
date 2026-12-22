@@ -50,22 +50,28 @@ jobs:
       - name: Encode imported OGG runtime audio
         run: |
           mkdir -p assets/audio/runtime
-          ffmpeg -hide_banner -loglevel error -y -i assets/audio/cloudreach_ambience_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/cloudreach_ambience.ogg
-          ffmpeg -hide_banner -loglevel error -y -i assets/audio/menu_bell_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/menu_bell.ogg
-          ffmpeg -hide_banner -loglevel error -y -i assets/audio/melee_impact_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/melee_impact.ogg
-          ffmpeg -hide_banner -loglevel error -y -i assets/audio/rift_activation_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/rift_activation.ogg
-          ffmpeg -hide_banner -loglevel error -y -i assets/audio/fire_shot_source.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 4 assets/audio/runtime/fire_shot.ogg
+          for source in assets/audio/*_source.wav; do
+            name=$(basename "$source" _source.wav)
+            ffmpeg -hide_banner -loglevel error -y -i "$source" -ac 1 -ar 44100 -c:a libvorbis -q:a 5 "assets/audio/runtime/$name.ogg"
+          done
           test -s assets/audio/runtime/cloudreach_ambience.ogg
           test -s assets/audio/runtime/menu_bell.ogg
           test -s assets/audio/runtime/melee_impact.ogg
           test -s assets/audio/runtime/rift_activation.ogg
           test -s assets/audio/runtime/fire_shot.ogg
+          test -s assets/audio/runtime/player_hit.ogg
+          test -s assets/audio/runtime/enemy_down.ogg
+          test -s assets/audio/runtime/volt_discharge.ogg
+          test -s assets/audio/runtime/pickup.ogg
+          test -s assets/audio/runtime/craft.ogg
+          test -s assets/audio/runtime/camp_transition.ogg
+          test -s assets/audio/runtime/death.ogg
 
       - name: Commit runtime OGG assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/audio/runtime/*.ogg assets/environment/cloudreach_artdeco_kit.glb
+          git add assets/audio/runtime/*.ogg assets/audio/*_source.wav assets/audio/emberwild_cloudreach_theme.mid assets/environment/cloudreach_artdeco_kit.glb
           if ! git diff --cached --quiet; then
             git commit -m "chore(assets): add generated Cloudreach GLB and OGG runtime audio"
             git fetch origin main
