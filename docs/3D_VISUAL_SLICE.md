@@ -7,6 +7,9 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Godot 4.8 native 3D scene with an orthographic elevated 3/4 camera.
 - World-space static architecture: marble promenade, large building masses, stepped brass cornices, Art Deco pilasters, stained glass, monumental arch, elevated transit bridge, street lamps, pressure pipe and a Rift seam.
 - Player uses CharacterBody3D with a capsule collider and camera-relative movement.
+- Three 3D hostile combatants use CharacterBody3D chase behavior, attack cooldowns, damage flash and health.
+- The slice has directional melee, a moving firearm projectile and an area Volt burst, plus a player health/hostile-count HUD.
+- Mobile controls include a continuous-drag analog joystick and three large action buttons; desktop bindings use WASD, Space, F and Q.
 - Mobile analog joystick tracks a held finger and continuously updates direction while dragging; releasing resets the stick.
 - Lighting uses a directional sun with shadows and warm local street lamps.
 - The architecture is attached to a world root, not drawn relative to the player or camera.
@@ -15,10 +18,10 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Geometry is a greybox/procedural proof, not final Blender-authored production art.
 - Character and environment materials are blockout materials. Blender models, UVs, textures, detailed trims, rigging and animations are still required.
 - No audio is claimed in this slice. The existing Android AudioTrack crash means imported, licensed OGG assets must be added and tested on-device before sound can be re-enabled.
-- Existing 2D combat/save/roguelite systems are not yet integrated into this 3D scene.
+- The slice's melee/fire/Volt loop is a new 3D prototype implementation; the legacy campaign's mutations, pickups, guardian routes, camp upgrades and save system are not yet integrated.
 - This scene is not the app's main scene and is not an APK release. It must pass CI and Redmi Android 16 testing before integration.
 
-## Blender asset pipeline\n\nA reproducible Blender 4.x generator is now included at `tools/blender/build_cloudreach.py`. Run it with `blender --background --python tools/blender/build_cloudreach.py` to generate `assets/environment/cloudreach_artdeco_kit.glb`. The script is committed, but the GLB is not claimed as generated until Blender has actually run it.
+## Blender asset pipeline\n\nA reproducible Blender 4.x generator is now included at `tools/blender/build_cloudreach.py`. Run it with `blender --background --python tools/blender/build_cloudreach.py` to generate `assets/environment/cloudreach_artdeco_kit.glb`. The script is committed and has successfully generated a GLB in the GitHub Actions `emberwild-authoring-assets` artifact. The generated binary is currently an artifact, not a committed runtime asset.
 1. Model modular architecture in Blender at metre scale: wall modules, arch kits, columns, cornices, windows, railings, lamps and pressure-pipe fittings.
 2. Apply transforms, use low/medium-poly meshes, create UVs and pack texture atlases.
 3. Export glTF 2.0 (.glb) with materials and animation.
@@ -31,6 +34,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Buildings remain stationary in world space while the player moves and camera follows.
 - Player collides with building footprints.
 - Joystick supports continuous drag direction changes without lifting the finger.
+- Melee, firearm projectile, Volt burst, enemy chase/attack and player damage pass automated smoke checks.
 - Android rendering remains stable with shadows and lighting enabled.
 - Audio is only marked complete after OGG playback is verified on physical hardware.
 - Combat, enemy navigation, pickups, mutation rewards, route progression and save/load are integrated and regression-tested before replacing the production scene.
