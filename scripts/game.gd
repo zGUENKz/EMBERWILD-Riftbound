@@ -86,7 +86,7 @@ func _build_ui() -> void:
     layer.add_child(inventory_label)
 
     notice_label = Label.new()
-    notice_label.position = Vector2(10, 30)
+    notice_label.position = Vector2(10, 42)
     notice_label.size = Vector2(300, 30)
     notice_label.add_theme_font_size_override("font_size", 9)
     notice_label.add_theme_color_override("font_color", Color("#e4c77e"))
