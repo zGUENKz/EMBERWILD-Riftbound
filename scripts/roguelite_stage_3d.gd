@@ -67,8 +67,8 @@ func _build_world() -> void:
     for room_id in ROOM_CENTERS:
         var center: Vector3 = ROOM_CENTERS[room_id]
         var tint: Color = ROOM_TINTS[room_id]
-        _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(19, 0.72, 19), tint, true)
-        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(19.3, 0.07, 19.3), Color("#a7804a"), false)
+        _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(23.5, 0.72, 23.5), tint, true)
+        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
         for x in [-8.0, 8.0]:
             for z in [-8.0, 8.0]:
                 _box("Art Deco corner pier", center + Vector3(x, 1.65, z), Vector3(0.72, 3.3, 0.72), Color("#796e5d"), true)
@@ -94,7 +94,7 @@ func _build_world() -> void:
         world_root.add_child(corridor)
         var mesh_node := MeshInstance3D.new()
         var mesh := BoxMesh.new()
-        mesh.size = Vector3(5.5, 0.72, length + 1.0)
+        mesh.size = Vector3(14.0, 0.72, length + 3.0)
         mesh_node.mesh = mesh
         mesh_node.material_override = _material(Color("#a99e89"), 0.72)
         corridor.add_child(mesh_node)
@@ -175,16 +175,7 @@ func _on_gate_body_entered(body: Node3D, from_id: String, to_id: String) -> void
         return
     if active_room_id != from_id:
         return
-    if not bool(room_cleared.get(from_id, true)):
-        _show_notice("CLEAR THE ROOM BEFORE ADVANCING")
-        return
-    if not run_model.call("travel_to", to_id):
-        return
-    var direction: Vector3 = (ROOM_CENTERS[to_id] - ROOM_CENTERS[from_id]).normalized()
-    player.global_position = ROOM_CENTERS[to_id] - direction * 5.0 + Vector3(0, 0.1, 0)
-    player.velocity = Vector3.ZERO
-    gate_lock = 1.0
-    _enter_room(to_id)
+    _on_region_body_entered(body, to_id)
 
 func _enter_room(room_id: String, initial: bool = false) -> void:
     active_room_id = room_id
@@ -233,7 +224,7 @@ func _spawn_stage_enemy(at: Vector3, boss: bool) -> void:
     enemy.target = player
     enemy.position = at
     enemy.is_boss = boss
-    enemy.health = 190 if boss else 48
+    enemy.health = 125 if boss else 30
     enemy.move_speed = 1.55 if boss else 2.25
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else Vector3.ONE
     add_child(enemy)
@@ -258,7 +249,7 @@ func enemy_defeated(enemy: Node3D) -> void:
     _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
     if not _has_live_enemies():
         room_cleared[active_room_id] = true
-        _show_notice("ROOM CLEARED — GATE UNLOCKED")
+        _show_notice("PATROL DEFEATED — KEEP EXPLORING")
 
 func _spawn_currency(at: Vector3, amount: int) -> void:
     var pickup := Area3D.new()
