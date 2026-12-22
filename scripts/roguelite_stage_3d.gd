@@ -313,8 +313,8 @@ func enemy_defeated(enemy: Node3D) -> void:
     if was_boss:
         run_model.call("secure_boss_rewards")
         room_cleared["guardian"] = true
-        _save_profile()
-        _show_notice("RIFT WARDEN DEFEATED — THE SANCTUM IS OPEN")
+        # Boss defeat banks rewards in memory; the Sanctum is the actual save point.
+        _show_notice("RIFT WARDEN DEFEATED — ENTER THE SANCTUM TO SAVE")
         return
     var reward := 4 if active_room_id == "elite" else 3
     _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
@@ -577,7 +577,8 @@ func _interact() -> void:
     elif interaction_target == "merchant":
         _show_notice("THE WAYFARER — SELECT YOUR SUPPLIES")
     elif interaction_target == "sanctum":
-        _show_notice("RIFT SANCTUM — SPECIAL SKILLS ONLY")
+        _save_profile()
+        _show_notice("RIFT SANCTUM — SAFE POINT SECURED")
     interaction_open = true
     _refresh_run_ui()
 
@@ -612,24 +613,30 @@ func _physics_process(delta: float) -> void:
     if player_health <= 0 and not death_handled:
         death_handled = true
         run_model.call("die_and_reset_run")
-        _save_profile()
-        active_room_id = str(run_model.get("current_room_id"))
+        # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
+        if FileAccess.file_exists(PROFILE_PATH):
+            DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
+        active_room_id = "entrance"
+        stage_rng.seed = int(run_model.get("seed_value"))
         for old_enemy in enemies.duplicate():
             if is_instance_valid(old_enemy):
                 old_enemy.queue_free()
         enemies.clear()
-        _rest_at_checkpoint()
+        room_cleared.clear()
+        run_damage_bonus = 0
         fire_unlocked = false
         volt_unlocked = false
         current_weapon = "Bare Hands"
         _set_action_unlocked("fire", false)
         _set_action_unlocked("volt", false)
-        run_damage_bonus = int(run_model.get("permanent_upgrades").get("edge")) * 5
-        player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
-        player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
+        player_health = 100
+        _populate_stage_loot()
+        player.global_position = ROOM_CENTERS["entrance"] + Vector3(0, 0.1, 3)
         player.velocity = Vector3.ZERO
-        _enter_room(active_room_id, true)
-        _show_notice("YOU FELL — RETURNED TO THE LAST CHECKPOINT")
+        interaction_open = false
+        interaction_target = ""
+        _enter_room("entrance", true)
+        _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
     elif player_health > 0:
         death_handled = false
     if is_instance_valid(combat_hud):
@@ -789,16 +796,23 @@ func _read_profile() -> Dictionary:
     file.close()
     # v0.7.x profile data predates explicit checkpoint activation and the
     # separate skill sanctum. Reset once during pre-1.0 development.
-    if not parsed is Dictionary or int(parsed.get("profile_version", 0)) != 2:
+    if not parsed is Dictionary or int(parsed.get("profile_version", 0)) != RunModel.SAVE_VERSION:
         return {}
     return parsed
 
 func _save_profile() -> void:
+    if not run_model.call("can_save_here"):
+        push_warning("Save rejected: current zone is not an approved safe point.")
+        return
+    var save_data: Dictionary = run_model.call("checkpoint_save_data")
+    if save_data.is_empty():
+        push_warning("Save rejected: no valid safe-point snapshot.")
+        return
     var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
     if file == null:
         push_error("Unable to write roguelite checkpoint profile.")
         return
-    file.store_string(JSON.stringify(run_model.call("checkpoint_save_data"), "\t"))
+    file.store_string(JSON.stringify(save_data, "\t"))
     file.flush()
     file.close()
     profile_saved = true
