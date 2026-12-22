@@ -18,13 +18,13 @@ The primary campaign is a sequence of authored districts with a semi-open overwo
 
 - Each stage is handcrafted from modular open districts and traversal links; landmarks, side paths, encounter composition, destructible placement, rewards, events and merchant location vary between runs. Combat regions are soft zones, not locked arenas.
 - A checkpoint follows the bonfire/rest logic of Souls-like games: the player must explicitly interact to rest. Resting banks run currency, saves the checkpoint, restores HP, respawns all ordinary enemies, rerolls destructible positions/types/drop assignments, relocates the travelling merchant to another valid socket, and clears temporary ground drops. The new world seed is saved so quitting and continuing preserves that rerolled layout. Revisiting a region after resting repopulates its ordinary encounter.
-- Resting does **not** respawn a defeated stage boss. Boss defeat is a world-state flag preserved through SAFE rests and Continue snapshots, but it is erased by death. The post-boss Sanctum also rests the world before saving.
+- Resting does **not** respawn a defeated stage boss. Boss defeat is a world-state flag preserved through SAFE rests and Continue snapshots, but it is erased by death. The post-boss Sanctum Hub also rests the world before saving.
 - **Death is a full campaign reset.** It deletes the continue snapshot and wipes the current run, run currency, banked currency, all permanent upgrades, boss flags, special mastery and stage progress. Death always restarts at Cloudreach / Stage 1 entrance—even if the player had rested at a checkpoint, defeated a boss, saved in the Sanctum or reached a later district.
 - **Quitting is not death.** Continue resumes from the most recent deliberate save point with the saved stage, zone, stats, upgrades, banked currency and world seed/randomization. If no valid save point has been reached, Continue starts a fresh campaign.
 - The only save points are (1) an explicitly activated in-stage SAFE checkpoint and (2) the dedicated post-boss Rift Sanctum after entering/interacting with it. Killing a boss alone does not save; the player must reach the Sanctum. Ordinary rooms, shops, doors and stage transitions never autosave.
 - In-stage checkpoints offer baseline character stats only: Vitality (maximum HP), Edge (melee/weapon damage) and Ward (incoming damage reduction). They do not offer active-skill mastery.
-- After defeating the stage boss, a connected **Rift Sanctum** opens beyond the boss arena. This is a separate post-boss safe room for permanent special-ability upgrades (Voltage and Rift Mastery). It is not available during ordinary exploration and cannot be used to bypass the boss.
-- Save schema is v3. Only SAFE and post-boss Sanctum snapshots are valid Continue points. Older pre-1.0 development saves are intentionally reset.
+- After defeating the first stage boss, a visible Portal awakens in the boss arena and leads to **Rift Sanctum**, which is also the game's one central Hub. Do not create a second Hub scene or a walkable Sanctum room in the overworld. The Hub is unavailable at campaign start and cannot be used to bypass the boss. It provides the post-boss safe point, rest, save/continue, banked-currency services and special-ability mastery (Voltage and Rift Mastery).
+- Save schema is v5. Only SAFE and post-boss Sanctum snapshots are valid Continue points. Older pre-1.0 development saves are intentionally reset.
 - Do not autosave every room. Save only after explicit SAFE activation or explicit entry/interaction in the post-boss Sanctum. Preserve the saved world seed so a Continue restores the same shop and loot arrangement.
 
 ### Economy and merchants
@@ -87,7 +87,7 @@ All music and SFX playback is disabled for now. Do not add, regenerate, remix, n
 ## Portal and scene architecture
 
 - Each district overworld is its own Godot scene. It contains a semi-open route, environmental storytelling, destructibles, roaming enemies and visible portal doors.
-- Each interior/encounter room is a separate PackedScene loaded through a portal transition. Give each zone its own environment art, spawn/return markers, NPC slots, encounter profile, merchant/checkpoint services and exit portal.
+- Each interior/encounter room is a separate PackedScene loaded through a portal transition. Rift Sanctum is the sole central Hub and is not duplicated as a separate hub scene. Give each zone its own environment art, spawn/return markers, NPC slots, encounter profile, merchant/checkpoint services and exit portal.
 - Use a reusable portal definition/resource with destination scene, destination spawn marker and transition metadata. Loading a portal must unload the previous zone rather than merely moving the player to a distant coordinate.
 - District exit portals load the next stage scene. The player loops through districts and their dedicated sub-zones; death resets the whole campaign to Stage 1.
 - Only SAFE and post-boss Sanctum are saveable scenes. A Continue restores the exact saved zone and spawn marker.
