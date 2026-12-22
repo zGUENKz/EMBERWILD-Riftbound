@@ -50,6 +50,15 @@ func _run() -> void:
     game.call("upgrade_camp")
     _expect(int(player.get("max_health")) == initial_health + 10, "Camp upgrade increases maximum health")
 
+    game.set("camp_level", 3)
+    game.call("_update_biome")
+    _expect(str(game.get("biome_name")) == "Ashen Fen", "Camp level 3 unlocks Ashen Fen")
+    game.set("camp_level", 5)
+    game.call("_update_biome")
+    _expect(str(game.get("biome_name")) == "Frost Hollow", "Camp level 5 unlocks Frost Hollow")
+    game.set("camp_level", 2)
+    game.call("_update_biome")
+
     var initial_weapon_level: int = int(game.get("weapon_level"))
     game.call("craft_blade")
     _expect(int(game.get("weapon_level")) == initial_weapon_level + 1, "Blade crafting advances weapon level")
@@ -60,6 +69,10 @@ func _run() -> void:
 
     game.call("start_expedition")
     _expect(int(game.get("phase")) == 1, "Expedition can be started")
+    game.set("run_kills", 5)
+    game.set("spawn_timer", 0.0)
+    await process_frame
+    _expect(bool(game.get("boss_spawned")), "Rift Warden spawns after five kills")
     player.set("health", 10)
     game.call("use_potion")
     _expect(int(player.get("health")) == 40, "Potion restores 30 health")
@@ -69,6 +82,15 @@ func _run() -> void:
     _expect(int(game.get("phase")) == 0, "Expedition can return to camp")
     await process_frame
     _expect(FileAccess.file_exists("user://emberwild_save.json"), "Returning to camp writes a local save")
+    var save_file: FileAccess = FileAccess.open("user://emberwild_save.json", FileAccess.READ)
+    if save_file != null:
+        var saved_data: Variant = JSON.parse_string(save_file.get_as_text())
+        save_file.close()
+        _expect(saved_data is Dictionary, "Save file contains valid JSON data")
+        if saved_data is Dictionary:
+            _expect(int(saved_data.get("camp_level", 0)) == 2, "Save persists camp level")
+            _expect(int(saved_data.get("weapon_level", 0)) == initial_weapon_level + 1, "Save persists weapon level")
+            _expect(int(saved_data.get("potions", -1)) == initial_potions, "Save persists potion count")
 
     game.queue_free()
     await process_frame
