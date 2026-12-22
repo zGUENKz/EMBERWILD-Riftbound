@@ -155,10 +155,9 @@ func checkpoint_save_data() -> Dictionary:
 
 func load_checkpoint_data(data: Dictionary) -> void:
     stage_index = clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
-    checkpoint_room_id = str(data.get("checkpoint_room_id", "entrance"))
-    if checkpoint_room_id not in ["entrance", "checkpoint"]:
-        checkpoint_room_id = "entrance"
-    current_room_id = checkpoint_room_id
+    var restored_checkpoint := str(data.get("checkpoint_room_id", "entrance"))
+    if restored_checkpoint not in ["entrance", "checkpoint"]:
+        restored_checkpoint = "entrance"
     banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999)
     var upgrades: Variant = data.get("permanent_upgrades", {})
     if upgrades is Dictionary:
@@ -168,6 +167,7 @@ func load_checkpoint_data(data: Dictionary) -> void:
     run_items.clear()
     run_active = false
     begin_run(seed_value, stage_index)
-    current_room_id = checkpoint_room_id
+    checkpoint_room_id = restored_checkpoint
+    current_room_id = restored_checkpoint
     for index in range(rooms.size()):
         rooms[index]["visited"] = str(rooms[index].get("id", "")) == checkpoint_room_id
