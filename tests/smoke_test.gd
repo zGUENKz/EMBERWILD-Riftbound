@@ -12,7 +12,8 @@ func _run() -> void:
         "res://scripts/enemy.gd",
         "res://scripts/pickup.gd",
         "res://scripts/audio_manager.gd",
-        "res://scripts/save_system.gd"
+        "res://scripts/save_system.gd",
+        "res://scripts/projectile.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -52,10 +53,10 @@ func _run() -> void:
 
     game.set("camp_level", 3)
     game.call("_update_biome")
-    _expect(str(game.get("biome_name")) == "Ashen Fen", "Camp level 3 unlocks Ashen Fen")
+    _expect(str(game.get("biome_name")) == "Gilded Ward", "Camp level 3 unlocks Gilded Ward")
     game.set("camp_level", 5)
     game.call("_update_biome")
-    _expect(str(game.get("biome_name")) == "Frost Hollow", "Camp level 5 unlocks Frost Hollow")
+    _expect(str(game.get("biome_name")) == "The Undertow", "Camp level 5 unlocks The Undertow")
     game.set("camp_level", 2)
     game.call("_update_biome")
 
@@ -67,6 +68,7 @@ func _run() -> void:
     game.call("craft_potion")
     _expect(int(game.get("potions")) == initial_potions + 1, "Potion crafting creates one potion")
 
+    game.call("_enter_game")
     game.call("start_expedition")
     _expect(int(game.get("phase")) == 1, "Expedition can be started")
     game.set("run_kills", 5)
