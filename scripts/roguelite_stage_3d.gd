@@ -59,6 +59,8 @@ var edge_button: Button
 var ward_button: Button
 var voltage_button: Button
 var mastery_button: Button
+var firearm_cycle_button: Button
+var vigor_cycle_button: Button
 var room_notice: Label
 var interact_button: Button
 var close_interaction_button: Button
@@ -213,8 +215,8 @@ func _populate_stage_loot() -> void:
                 break
         if spaced:
             positions.append(candidate)
-    var drop_kinds: Array[String] = ["firearm", "volt", "salts", "salts"]
-    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health", "health", "currency", "health", "currency", "health"]
+    var drop_kinds: Array[String] = ["firearm", "volt", "vigor", "salts"]
+    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health", "health", "currency", "health"]
     for kind in common_kinds:
         drop_kinds.append(kind)
     _seeded_shuffle(drop_kinds)
@@ -532,6 +534,8 @@ func _build_roguelite_ui() -> void:
     voltage_button = _stage_button(layer, "VOLTAGE MASTERY · 15", Vector2(300, 61), Vector2(164, 23), _upgrade_voltage)
     mastery_button = _stage_button(layer, "RIFT MASTERY · 20", Vector2(300, 87), Vector2(164, 23), _upgrade_rift_mastery)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 176), Vector2(164, 23), _close_interaction)
+    firearm_cycle_button = _stage_button(layer, "SWAP GUN", Vector2(342, 207), Vector2(62, 18), _cycle_firearm)
+    vigor_cycle_button = _stage_button(layer, "SWAP VIGOR", Vector2(408, 207), Vector2(66, 18), _cycle_vigor)
     interact_button = _stage_button(layer, "INTERACT", Vector2(208, 184), Vector2(94, 30), _interact)
     interact_button.visible = false
     var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
@@ -678,6 +682,11 @@ func _refresh_run_ui() -> void:
             interaction_title.text = "RIFT SANCTUM"
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
+    if is_instance_valid(firearm_cycle_button):
+        firearm_cycle_button.visible = fire_unlocked and unlocked_firearms.size() > 1 and not interaction_open
+        vigor_cycle_button.visible = volt_unlocked and unlocked_vigors.size() > 1 and not interaction_open
+        firearm_cycle_button.text = "GUN: " + current_weapon.to_upper().substr(0, 7)
+        vigor_cycle_button.text = "VIGOR: " + Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 6)
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
@@ -882,6 +891,18 @@ func select_vigor(vigor_id: String) -> bool:
     _refresh_run_ui()
     return true
 
+func _cycle_firearm() -> void:
+    if unlocked_firearms.size() < 2:
+        return
+    var index := unlocked_firearms.find(current_firearm_id)
+    select_firearm(unlocked_firearms[(index + 1) % unlocked_firearms.size()])
+
+func _cycle_vigor() -> void:
+    if unlocked_vigors.size() < 2:
+        return
+    var index := unlocked_vigors.find(current_vigor_id)
+    select_vigor(unlocked_vigors[(index + 1) % unlocked_vigors.size()])
+
 func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
@@ -997,6 +1018,18 @@ func collect_item_pickup(kind: String) -> void:
             current_vigor_id = "shock_jockey"
             _set_action_unlocked("volt", true)
             _show_notice("SHOCK JOCKEY VIGOR FOUND")
+        "vigor":
+            var vigor_ids: Array[String] = []
+            for vigor_id in Arsenal.VIGORS.keys():
+                vigor_ids.append(str(vigor_id))
+            var vigor_id: String = vigor_ids[stage_rng.randi_range(0, vigor_ids.size() - 1)]
+            if not unlocked_vigors.has(vigor_id):
+                unlocked_vigors.append(vigor_id)
+                run_model.call("add_run_item", vigor_id)
+            volt_unlocked = true
+            current_vigor_id = vigor_id
+            _set_action_unlocked("volt", true)
+            _show_notice("%s VIGOR FOUND" % Arsenal.vigor_name(vigor_id).to_upper())
         "salts":
             salts = mini(Arsenal.MAX_SALTS, salts + 35)
             _show_notice("SALTS REFILLED")
