@@ -12,7 +12,8 @@ const ROOM_CENTERS := {
     "east_foundry": Vector3(24, 0, -72),
     "elite": Vector3(0, 0, -96),
     "checkpoint": Vector3(0, 0, -120),
-    "guardian": Vector3(0, 0, -144)
+    "guardian": Vector3(0, 0, -144),
+    "rift_sanctum": Vector3(0, 0, -168)
 }
 const ROOM_TINTS := {
     "entrance": Color("#c9bda5"),
@@ -22,7 +23,8 @@ const ROOM_TINTS := {
     "east_foundry": Color("#647c7a"),
     "elite": Color("#8d8171"),
     "checkpoint": Color("#d0bd92"),
-    "guardian": Color("#76618e")
+    "guardian": Color("#76618e"),
+    "rift_sanctum": Color("#b9a2d5")
 }
 
 var run_model: RefCounted
@@ -32,6 +34,7 @@ var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
 var breakable_props: Array[Node3D] = []
 var run_drops: Array[Node3D] = []
+var stage_container_records: Array[Dictionary] = []
 var stage_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
@@ -43,6 +46,9 @@ var shop_tonic_button: Button
 var checkpoint_button: Button
 var vitality_button: Button
 var edge_button: Button
+var ward_button: Button
+var voltage_button: Button
+var mastery_button: Button
 var room_notice: Label
 var interact_button: Button
 var close_interaction_button: Button
@@ -90,7 +96,8 @@ func _build_world() -> void:
         ["entrance", "combat_01"], ["combat_01", "junction"],
         ["junction", "west_gallery"], ["junction", "east_foundry"],
         ["west_gallery", "elite"], ["east_foundry", "elite"],
-        ["elite", "checkpoint"], ["checkpoint", "guardian"]
+        ["elite", "checkpoint"], ["checkpoint", "guardian"],
+        ["guardian", "rift_sanctum"]
     ]
     for link in links:
         var from_center: Vector3 = ROOM_CENTERS[link[0]]
@@ -132,21 +139,47 @@ func _build_world() -> void:
 
 func _populate_stage_loot() -> void:
     # Destructibles are reset on death; weapon/power caches shift each seeded run.
-    var prop_positions: Array[Vector3] = [
-        Vector3(4,0,-8), Vector3(-5,0,-17), Vector3(6,0,-31),
-        Vector3(-5,0,-43), Vector3(8,0,-54), Vector3(-29,0,-69),
-        Vector3(-18,0,-78), Vector3(28,0,-66), Vector3(19,0,-78),
-        Vector3(-6,0,-94), Vector3(7,0,-101), Vector3(-5,0,-116),
-        Vector3(5,0,-124), Vector3(-4,0,-132)
-    ]
-    for i in range(prop_positions.size()):
-        _spawn_breakable_prop(prop_positions[i], i % 3 == 0)
-    var firearm_cache := Vector3(stage_rng.randf_range(-8.0, -3.0), 0.0, stage_rng.randf_range(-39.0, -31.0))
-    var volt_cache := Vector3(stage_rng.randf_range(3.0, 10.0), 0.0, stage_rng.randf_range(-88.0, -80.0))
-    _spawn_ground_pickup(firearm_cache, "firearm")
-    _spawn_ground_pickup(volt_cache, "volt")
+func _populate_stage_loot() -> void:
+    stage_container_records.clear()
+    var candidate_regions := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite"]
+    var positions: Array[Vector3] = []
+    var attempts := 0
+    while positions.size() < 14 and attempts < 500:
+        attempts += 1
+        var region_id: String = candidate_regions[stage_rng.randi_range(0, candidate_regions.size() - 1)]
+        var center: Vector3 = ROOM_CENTERS[region_id]
+        var candidate := center + Vector3(stage_rng.randf_range(-8.0, 8.0), 0.0, stage_rng.randf_range(-8.0, 8.0))
+        if region_id == str(run_model.get("merchant_room_id")) and candidate.distance_to(center + Vector3(0, 0, -5.8)) < 5.0:
+            continue
+        var spaced := true
+        for existing in positions:
+            if candidate.distance_to(existing) < 3.2:
+                spaced = false
+                break
+        if spaced:
+            positions.append(candidate)
+    var drop_kinds: Array[String] = ["firearm", "volt"]
+    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health", "health", "currency", "health", "currency", "health"]
+    for kind in common_kinds:
+        drop_kinds.append(kind)
+    _seeded_shuffle(drop_kinds)
+    _seeded_shuffle(positions)
+    for index in range(mini(positions.size(), drop_kinds.size())):
+        stage_container_records.append({
+            "position": positions[index],
+            "is_crate": stage_rng.randf() < 0.42,
+            "drop_kind": drop_kinds[index]
+        })
+    _restore_stage_loot()
 
-func _reset_stage_loot() -> void:
+func _seeded_shuffle(values: Array) -> void:
+    for index in range(values.size() - 1, 0, -1):
+        var swap_index := stage_rng.randi_range(0, index)
+        var temporary: Variant = values[index]
+        values[index] = values[swap_index]
+        values[swap_index] = temporary
+
+func _restore_stage_loot() -> void:
     for drop in run_drops.duplicate():
         if is_instance_valid(drop):
             drop.queue_free()
@@ -155,7 +188,8 @@ func _reset_stage_loot() -> void:
         if is_instance_valid(prop):
             prop.queue_free()
     breakable_props.clear()
-    _populate_stage_loot()
+    for record in stage_container_records:
+        _spawn_breakable_prop(record["position"], bool(record["is_crate"]), str(record["drop_kind"]))
 
 func _room_landmark(room_id: String, center: Vector3) -> void:
     var tint: Color = ROOM_TINTS[room_id]
@@ -173,6 +207,10 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
     elif room_id == "guardian":
         _box("Guardian altar", center + Vector3(0, 0.55, -5.5), Vector3(6.0, 1.1, 3.2), Color("#57435f"), true)
         _box("Rift crystal", center + Vector3(0, 2.0, -6.0), Vector3(1.4, 3.0, 1.4), Color("#9567c8"), false)
+    elif room_id == "rift_sanctum":
+        _box("Sanctum dais", center + Vector3(0, 0.45, -2.0), Vector3(7.0, 0.9, 6.0), Color("#51415f"), true)
+        _box("Skill altar", center + Vector3(0, 1.8, -5.0), Vector3(1.0, 3.6, 1.0), Color("#c5a3e8"), false)
+        _box("Skill altar core", center + Vector3(0, 2.0, -5.65), Vector3(0.42, 0.42, 0.42), Color("#d9a8ff"), false)
     elif room_id == "elite":
         _box("Elite arena dais", center + Vector3(0, 0.4, 0), Vector3(5.0, 0.8, 5.0), Color("#88745e"), true)
     else:
@@ -222,17 +260,21 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     elif room_id == "junction":
         count = 1
     if room_id == "checkpoint":
-        _show_notice("SANCTUARY — PRESS INTERACT TO BANK & UPGRADE")
+        _show_notice("SANCTUARY — REST, BANK & CHARACTER STATS")
     elif room_id == "guardian":
         _show_notice("RIFT WARDEN — DEFEAT THE GUARDIAN")
+    elif room_id == "rift_sanctum":
+        _show_notice("RIFT SANCTUM — SPECIAL SKILL MASTERY")
     elif bool(run_model.call("get_room", room_id).get("has_merchant", false)):
         _show_notice("THE WAYFARER — SUPPLIES & UPGRADES")
     elif not initial:
         _show_notice(str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper() + " / " + room_id.replace("_", " ").to_upper())
     if not room_cleared.has(room_id):
-        if room_id == "guardian":
+        if room_id == "guardian" and not bool(run_model.get("boss_defeated")):
             room_cleared[room_id] = false
             _spawn_stage_enemy(ROOM_CENTERS[room_id] + Vector3(0, 0, -2.0), true)
+        elif room_id == "guardian" or room_id == "rift_sanctum":
+            room_cleared[room_id] = true
         elif count > 0:
             room_cleared[room_id] = false
             for index in range(count):
@@ -269,10 +311,10 @@ func enemy_defeated(enemy: Node3D) -> void:
     var was_boss: bool = bool(enemy.get("is_boss"))
     super.enemy_defeated(enemy)
     if was_boss:
-        victory = true
         run_model.call("secure_boss_rewards")
+        room_cleared["guardian"] = true
         _save_profile()
-        _show_notice("CLOUDREACH CLEARED — THE RIFT IS STABILIZED")
+        _show_notice("RIFT WARDEN DEFEATED — THE SANCTUM IS OPEN")
         return
     var reward := 4 if active_room_id == "elite" else 3
     _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
@@ -621,11 +663,12 @@ func _merchant_box(parent: Node3D, node_name: String, at: Vector3, dimensions: V
     mesh_node.position = at
     parent.add_child(mesh_node)
 
-func _spawn_breakable_prop(at: Vector3, is_crate: bool) -> void:
+func _spawn_breakable_prop(at: Vector3, is_crate: bool, drop_kind: String) -> void:
     var prop := StaticBody3D.new()
     prop.set_script(load("res://scripts/breakable_prop_3d.gd"))
     prop.game = self
     prop.prop_kind = "crate" if is_crate else "urn"
+    prop.drop_kind = drop_kind
     prop.position = at
     world_root.add_child(prop)
     breakable_props.append(prop)
@@ -639,21 +682,13 @@ func _spawn_ground_pickup(at: Vector3, kind: String) -> void:
     world_root.add_child(pickup)
     run_drops.append(pickup)
 
-func _on_breakable_destroyed(at: Vector3) -> void:
+func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)
         elif prop.global_position.distance_to(at) < 0.05:
             breakable_props.erase(prop)
-    var roll := stage_rng.randf()
-    if roll < 0.32:
-        _spawn_ground_pickup(at, "health")
-    elif roll < 0.78:
-        _spawn_ground_pickup(at, "currency")
-    elif roll < 0.91:
-        _spawn_ground_pickup(at, "firearm")
-    else:
-        _spawn_ground_pickup(at, "volt")
+    _spawn_ground_pickup(at, drop_kind)
 
 func collect_item_pickup(kind: String) -> void:
     match kind:
@@ -693,7 +728,11 @@ func _read_profile() -> Dictionary:
         return {}
     var parsed: Variant = JSON.parse_string(file.get_as_text())
     file.close()
-    return parsed if parsed is Dictionary else {}
+    # v0.7.x profile data predates explicit checkpoint activation and the
+    # separate skill sanctum. Reset once during pre-1.0 development.
+    if not parsed is Dictionary or int(parsed.get("profile_version", 0)) != 2:
+        return {}
+    return parsed
 
 func _save_profile() -> void:
     var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
