@@ -1,0 +1,60 @@
+extends Area3D
+## Small local pickup for healing, run currency, weapons and powers.
+
+var game: Node
+var item_kind := "currency"
+var bob_time := 0.0
+
+func _ready() -> void:
+    collision_layer = 0
+    collision_mask = 1
+    var visual := MeshInstance3D.new()
+    if item_kind == "currency":
+        var orb := SphereMesh.new()
+        orb.radius = 0.24
+        orb.height = 0.48
+        visual.mesh = orb
+        visual.material_override = _mat(Color("#e7bd70"), Color("#c98b3d"))
+    elif item_kind == "health":
+        var crystal := BoxMesh.new()
+        crystal.size = Vector3(0.32, 0.58, 0.32)
+        visual.mesh = crystal
+        visual.material_override = _mat(Color("#e86f75"), Color("#c83c58"))
+    elif item_kind == "firearm":
+        var weapon := BoxMesh.new()
+        weapon.size = Vector3(0.75, 0.18, 0.24)
+        visual.mesh = weapon
+        visual.material_override = _mat(Color("#d0a45f"), Color("#e7bd70"))
+    else:
+        var power := SphereMesh.new()
+        power.radius = 0.29
+        power.height = 0.58
+        visual.mesh = power
+        visual.material_override = _mat(Color("#9b70d0"), Color("#9465c4"))
+    add_child(visual)
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = 0.72
+    collision.shape = shape
+    add_child(collision)
+    body_entered.connect(_on_body_entered)
+
+func _process(delta: float) -> void:
+    bob_time += delta
+    position.y += sin(bob_time * 2.8) * 0.0018
+    rotation.y += delta * 1.25
+
+func _on_body_entered(body: Node3D) -> void:
+    if body.name != "Pathfinder" or not is_instance_valid(game):
+        return
+    game.call("collect_item_pickup", item_kind)
+    queue_free()
+
+func _mat(color: Color, glow: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.emission_enabled = true
+    material.emission = glow
+    material.emission_energy_multiplier = 1.2
+    material.roughness = 0.35
+    return material
