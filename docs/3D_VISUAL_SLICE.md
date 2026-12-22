@@ -21,7 +21,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - The slice's melee/fire/Volt loop is a new 3D prototype implementation; the legacy campaign's mutations, pickups, guardian routes, camp upgrades and save system are not yet integrated.
 - This scene is not the app's main scene and is not an APK release. It must pass CI and Redmi Android 16 testing before integration.
 
-## Blender asset pipeline\n\nA reproducible Blender 4.x generator is now included at `tools/blender/build_cloudreach.py`. Run it with `blender --background --python tools/blender/build_cloudreach.py` to generate `assets/environment/cloudreach_artdeco_kit.glb`. The script is committed and has successfully generated a GLB in the GitHub Actions `emberwild-authoring-assets` artifact. The generated binary is currently an artifact, not a committed runtime asset.
+## Blender asset pipeline\n\nA reproducible Blender 4.x generator is now included at `tools/blender/build_cloudreach.py`. Run it with `blender --background --python tools/blender/build_cloudreach.py` to generate `assets/environment/cloudreach_artdeco_kit.glb`. The Blender generator has produced and committed `assets/environment/cloudreach_artdeco_kit.glb`. The 3D slice instantiates this authored GLB and retains procedural collision proxies so mobile navigation stays predictable.
 1. Model modular architecture in Blender at metre scale: wall modules, arch kits, columns, cornices, windows, railings, lamps and pressure-pipe fittings.
 2. Apply transforms, use low/medium-poly meshes, create UVs and pack texture atlases.
 3. Export glTF 2.0 (.glb) with materials and animation.
@@ -34,7 +34,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Buildings remain stationary in world space while the player moves and camera follows.
 - Player collides with building footprints.
 - Joystick supports continuous drag direction changes without lifting the finger.
-- Melee, firearm projectile, Volt burst, enemy chase/attack and player damage pass automated smoke checks.
+- Melee, firearm projectile, Volt burst, enemy chase/attack, player damage and Blender GLB import pass automated smoke checks.
 - Android rendering remains stable with shadows and lighting enabled.
 - Audio is only marked complete after OGG playback is verified on physical hardware.
 - Combat, enemy navigation, pickups, mutation rewards, route progression and save/load are integrated and regression-tested before replacing the production scene.
