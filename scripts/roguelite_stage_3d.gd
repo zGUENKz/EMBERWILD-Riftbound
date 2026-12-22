@@ -261,7 +261,7 @@ func _build_archive_portal() -> void:
     # Portal geometry is runtime-generated, so keep its meshes visible even
     # when the imported Blender district kit replaces procedural blockout art.
     for part_name in ["Archive portal left pier", "Archive portal right pier", "Archive portal crown", "Archive portal aperture"]:
-        var portal_part := world_root.get_node_or_null(NodePath(part_name))
+        var portal_part := world_root.find_child(part_name, true, false)
         if portal_part != null:
             for portal_child in portal_part.get_children():
                 if portal_child is MeshInstance3D:
