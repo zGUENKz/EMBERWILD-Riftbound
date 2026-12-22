@@ -117,10 +117,10 @@ func _spawn_player() -> void:
 
 func _build_ui() -> void:
     button_style = StyleBoxFlat.new()
-    button_style.bg_color = Color("#173b43")
-    button_style.border_color = Color("#c99b55")
-    button_style.set_border_width_all(1)
-    button_style.set_corner_radius_all(4)
+    button_style.bg_color = Color("#142c36")
+    button_style.border_color = Color("#d2aa69")
+    button_style.set_border_width_all(2)
+    button_style.set_corner_radius_all(0)
 
     gameplay_layer = CanvasLayer.new()
     add_child(gameplay_layer)
@@ -206,8 +206,8 @@ func _build_ui() -> void:
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#172722")
     panel_style.border_color = Color("#c6a66a")
-    panel_style.set_border_width_all(2)
-    panel_style.set_corner_radius_all(5)
+    panel_style.set_border_width_all(3)
+    panel_style.set_corner_radius_all(0)
     inventory_panel.add_theme_stylebox_override("panel", panel_style)
     layer.add_child(inventory_panel)
 
@@ -243,7 +243,7 @@ func _build_title_menu() -> void:
     panel_style.bg_color = Color("#102d3a")
     panel_style.border_color = Color("#d2a45e")
     panel_style.set_border_width_all(2)
-    panel_style.set_corner_radius_all(7)
+    panel_style.set_corner_radius_all(0)
     panel.add_theme_stylebox_override("panel", panel_style)
     menu_root.add_child(panel)
     var title := Label.new()
