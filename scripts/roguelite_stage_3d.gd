@@ -1215,7 +1215,7 @@ func _ensure_ammo_for_unlocked_weapons(fill_magazine: bool = true) -> void:
         if not ammo_reserves.has(ammo_type):
             ammo_reserves[ammo_type] = int(firearm.get("starting_reserve", 0))
 func select_firearm(firearm_id: String) -> bool:
-    if reload_in_progress or not unlocked_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
+    if reload_in_progress or not equipped_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
         return false
     current_firearm_id = firearm_id
     current_weapon = Arsenal.firearm_name(firearm_id)
@@ -1223,23 +1223,23 @@ func select_firearm(firearm_id: String) -> bool:
     return true
 
 func select_vigor(vigor_id: String) -> bool:
-    if not unlocked_vigors.has(vigor_id) or not Arsenal.VIGORS.has(vigor_id):
+    if not equipped_vigors.has(vigor_id) or not Arsenal.VIGORS.has(vigor_id):
         return false
     current_vigor_id = vigor_id
     _refresh_run_ui()
     return true
 
 func _cycle_firearm() -> void:
-    if unlocked_firearms.size() < 2:
+    if equipped_firearms.size() < 2:
         return
-    var index := unlocked_firearms.find(current_firearm_id)
-    select_firearm(unlocked_firearms[(index + 1) % unlocked_firearms.size()])
+    var index := equipped_firearms.find(current_firearm_id)
+    select_firearm(equipped_firearms[(index + 1) % equipped_firearms.size()])
 
 func _cycle_vigor() -> void:
-    if unlocked_vigors.size() < 2:
+    if equipped_vigors.size() < 2:
         return
-    var index := unlocked_vigors.find(current_vigor_id)
-    select_vigor(unlocked_vigors[(index + 1) % unlocked_vigors.size()])
+    var index := equipped_vigors.find(current_vigor_id)
+    select_vigor(equipped_vigors[(index + 1) % equipped_vigors.size()])
 
 func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
@@ -1377,39 +1377,44 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 var duplicate_ammo := str(duplicate_weapon.get("ammo_type", "pistol"))
                 ammo_reserves[duplicate_ammo] = mini(_ammo_reserve_cap(duplicate_ammo), int(ammo_reserves.get(duplicate_ammo, 0)) + int(duplicate_weapon.get("pickup_ammo", 12)))
                 _show_notice("DUPLICATE WEAPON — AMMO RECOVERED")
-            elif unlocked_firearms.size() >= 2:
-                _show_notice("TWO WEAPON SLOTS FULL")
-                return
             elif run_model.call("add_run_item", item_id):
                 unlocked_firearms.append(item_id)
+                var replace_slot := equipped_firearms.find(current_firearm_id) if equipped_firearms.size() >= 2 else -1
+                run_model.call("equip_firearm", item_id, replace_slot)
+                equipped_firearms = run_model.get("equipped_firearms").duplicate()
                 _ensure_ammo_for_unlocked_weapons()
-                fire_unlocked = true
-                current_firearm_id = item_id
-                current_weapon = Arsenal.firearm_name(item_id)
-                _set_action_unlocked("fire", true)
-                _show_notice("%s FOUND · SLOT %d/2" % [current_weapon.to_upper(), unlocked_firearms.size()])
+                fire_unlocked = not equipped_firearms.is_empty()
+                if fire_unlocked:
+                    current_firearm_id = item_id
+                    current_weapon = Arsenal.firearm_name(item_id)
+                _set_action_unlocked("fire", fire_unlocked)
+                _show_notice("%s COLLECTED · LOADOUT UPDATED" % Arsenal.firearm_name(item_id).to_upper())
         "volt":
-            # Legacy pickup compatibility only; no world loot table grants Vigors this way.
-            if not unlocked_vigors.has("shock_jockey"):
+            # Legacy compatibility pickup: this is not part of the world loot table.
+            if not unlocked_vigors.has("shock_jockey") and run_model.call("add_run_item", "shock_jockey"):
                 unlocked_vigors.append("shock_jockey")
-                run_model.call("add_run_item", "shock_jockey")
-            volt_unlocked = true
-            current_vigor_id = "shock_jockey"
-            _set_action_unlocked("volt", true)
-            _show_notice("SHOCK JOCKEY VIGOR FOUND")
+                if equipped_vigors.size() < 2:
+                    run_model.call("equip_vigor", "shock_jockey")
+                    equipped_vigors = run_model.get("equipped_vigors").duplicate()
+            volt_unlocked = not equipped_vigors.is_empty()
+            _set_action_unlocked("volt", volt_unlocked)
         "vigor":
-            if item_id.is_empty():
+            if item_id.is_empty() or not Arsenal.VIGORS.has(item_id):
                 return
-            if not unlocked_vigors.has(item_id):
+            if not unlocked_vigors.has(item_id) and run_model.call("add_run_item", item_id):
                 unlocked_vigors.append(item_id)
-                run_model.call("add_run_item", item_id)
-                current_vigor_id = item_id
-                _show_notice("%s VIGOR ACQUIRED" % Arsenal.vigor_name(item_id).to_upper())
+                # Newly collected Vigors join the collection; equip only at SAFE/Hub.
+                if equipped_vigors.size() < 2:
+                    run_model.call("equip_vigor", item_id)
+                    equipped_vigors = run_model.get("equipped_vigors").duplicate()
+                    if equipped_vigors.size() == 1:
+                        current_vigor_id = item_id
+                volt_unlocked = not equipped_vigors.is_empty()
+                _show_notice("%s VIGOR COLLECTED" % Arsenal.vigor_name(item_id).to_upper())
             else:
                 salts = mini(_max_salts(), salts + 25)
                 _show_notice("DUPLICATE VIGOR — +25 SALTS")
-            volt_unlocked = true
-            _set_action_unlocked("volt", true)
+            _set_action_unlocked("volt", volt_unlocked)
         "salts":
             salts = mini(_max_salts(), salts + 35)
             _show_notice("SALTS REFILLED")
@@ -1427,6 +1432,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
             ammo_reserves[item_id] = mini(ammo_cap, int(ammo_reserves.get(item_id, 0)) + amount)
             _show_notice("%s +%d" % [Arsenal.ammo_name(item_id).to_upper(), amount])
     _refresh_run_ui()
+
 func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     if not is_instance_valid(combat_touch_layer):
         return
