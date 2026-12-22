@@ -319,6 +319,7 @@ func _run() -> void:
         _expect(arsenal_script.FIREARMS.size() >= 10 and arsenal_script.VIGORS.size() == 6, "Arsenal catalog includes ten firearms and six Vigors")
         _expect(str(arsenal_script.MELEE["sky_hook"]["name"]) == "Sky-Hook", "Sky-Hook is the starting melee identity")
         _expect(int(arsenal_script.VIGORS["shock_jockey"]["cost"]) > 0, "Vigors define a Salts cost")
+        _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
         roguelite.free()
         await process_frame
 
