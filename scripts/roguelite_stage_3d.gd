@@ -63,7 +63,8 @@ func _ready() -> void:
     else:
         run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
-    # Use the run seed for every stage-side random decision, including loot placement.
+    # A loaded checkpoint starts a fresh temporary run; its seed drives every
+    # stage-side random decision, including merchant stock and ground loot.
     stage_rng.seed = int(run_model.get("seed_value"))
     super._ready()
     _build_room_gates()
