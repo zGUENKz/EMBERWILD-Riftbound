@@ -28,6 +28,7 @@ func _physics_process(delta: float) -> void:
         facing = direction.normalized()
     velocity = direction * move_speed
     move_and_slide()
+    queue_redraw()
     if Input.is_action_just_pressed("attack"):
         do_attack()
     if Input.is_action_just_pressed("interact"):
@@ -38,7 +39,7 @@ func do_attack() -> void:
         return
     attack_cooldown = 0.42
     game.audio_manager.play_sfx("attack")
-    for enemy in game.enemies.duplicate():
+    for enemy: Node2D in game.enemies.duplicate():
         if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) < 40.0:
             enemy.take_damage(22 + (game.weapon_level - 1) * 7)
 
