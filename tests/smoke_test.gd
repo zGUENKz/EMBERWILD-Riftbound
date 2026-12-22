@@ -150,6 +150,11 @@ func _run() -> void:
         var second_seeded_cache: Vector3 = (roguelite.get("run_drops")[0] as Node3D).position
         _expect(first_seeded_cache.is_equal_approx(second_seeded_cache), "Identical run seeds reproduce ground weapon and power cache placement")
         _expect(roguelite.get("breakable_props").size() == 14 and roguelite.get("run_drops").size() == 2, "Stage loot reset restores destructibles and guaranteed pickups")
+        var collected_cache: Node3D = roguelite.get("run_drops")[0]
+        roguelite.call("_on_run_drop_collected", collected_cache)
+        _expect(roguelite.get("run_drops").size() == 1, "Collected pickups are removed from the active drop registry")
+        roguelite.call("_reset_stage_loot")
+        _expect(roguelite.get("run_drops").size() == 2, "Stage reset recreates the two tracked ground caches")
         var boss_test: CharacterBody3D = CharacterBody3D.new()
         boss_test.set_script(load("res://scripts/enemy_3d.gd"))
         boss_test.is_boss = true
