@@ -27,7 +27,9 @@ func _draw() -> void:
     for x in range(sx, int(center.x + 360.0) + tile, tile):
         for y in range(sy, int(center.y + 260.0) + tile, tile):
             var p := Vector2(x, y)
-            var tint := ((x / tile + y / tile) % 4 == 0)
+            var tile_x := floori(float(x) / float(tile))
+            var tile_y := floori(float(y) / float(tile))
+            var tint := posmod(tile_x + tile_y, 4) == 0
             var fill := Color("#b6ad98") if tint else IVORY
             if undercity:
                 fill = Color("#263d43") if tint else TEAL
