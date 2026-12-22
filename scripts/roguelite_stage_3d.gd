@@ -516,7 +516,7 @@ func enemy_defeated(enemy: Node3D) -> void:
             _spawn_ground_pickup(death_position, "firearm", enemy_firearm)
             _show_notice("RANGED HOSTILE DOWN — %s DROPPED" % Arsenal.firearm_name(enemy_firearm).to_upper())
         else:
-            var ammo_amount := int(Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12))
+            var ammo_amount := int(enemy_weapon.get("pickup_ammo", Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12)))
             _spawn_ground_pickup(death_position, "ammo", ammo_type, ammo_amount)
             _show_notice("RANGED HOSTILE DOWN — %s RECOVERED" % Arsenal.ammo_name(ammo_type).to_upper())
         if not _has_live_enemies():
