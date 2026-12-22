@@ -11,8 +11,8 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - The main menu's **CLOUDREACH RUN** launches the new 3D Cloudreach roguelite vertical slice. The legacy camp/extraction campaign remains available as a fallback while the new campaign replaces it.
-- Cloudreach's current prototype has eight traversal/encounter regions plus a post-boss Rift Sanctum. Each new run and each SAFE rest randomizes destructible positions/types/drops and moves the travelling merchant to another valid socket. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
-- The current layout is still an early prototype. The approved next architecture is a semi-open district scene with visible portal doors that load dedicated interior/encounter scenes, then a district-exit portal that loads the next stage.
+- Cloudreach's current prototype has seven overworld traversal/encounter regions. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops and moves the travelling merchant to another valid socket. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
+- The current layout is still an early prototype. The first post-boss Portal now opens the central Rift Sanctum Hub; it is not a walkable overworld room. The Hub is unavailable until the first boss is defeated and is the post-boss save point.
 - Automated Godot 4.8 validation covers the stage graph, economy, explicit save-point validation, full-campaign death reset, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
 - Offline-first: no accounts, backend, analytics, ads, paid APIs or runtime internet requirement.
@@ -24,7 +24,7 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 **Cloudreach Run**
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
-- Interact: contextual SHOP / SAFE / SKILLS / ENTER ARCHIVE / EXIT ARCHIVE button / E (merchant, checkpoint, post-boss sanctum and the Cloudreach Archive portal).
+- Interact: contextual SHOP / SAFE / SKILLS / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss sanctum and the post-boss Rift Sanctum portal).
 - Firearm: unlocked by finding a Rift Pistol pickup; FIRE / F.
 - Special ability: unlocked by finding a Volt pickup; VOLT / Q. Permanent ability mastery is only available in the Rift Sanctum after the stage boss.
 
