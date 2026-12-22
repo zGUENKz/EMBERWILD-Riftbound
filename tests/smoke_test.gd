@@ -9,6 +9,8 @@ func _run() -> void:
     var script_paths: Array[String] = [
         "res://scripts/game.gd",
         "res://scripts/roguelite_run.gd",
+        "res://scripts/roguelite_stage_3d.gd",
+        "res://scripts/roguelite_pickup_3d.gd",
         "res://scripts/player.gd",
         "res://scripts/enemy.gd",
         "res://scripts/pickup.gd",
@@ -111,6 +113,29 @@ func _run() -> void:
             push_error(failure)
         quit(1)
         return
+
+    var roguelite_scene: PackedScene = load("res://scenes/roguelite_stage_3d.tscn")
+    _expect(roguelite_scene != null, "Cloudreach roguelite stage scene loads")
+    if roguelite_scene != null:
+        var roguelite: Node3D = roguelite_scene.instantiate()
+        root.add_child(roguelite)
+        await process_frame
+        await process_frame
+        _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
+        _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
+        _expect(roguelite.get("room_gate_areas").size() >= 8, "Cloudreach builds physical room-transition gates")
+        _expect(roguelite.get_node_or_null("CloudreachStageWorld") is Node3D, "Cloudreach builds a stationary 3D stage world")
+        _expect(roguelite.get("active_room_id") == "entrance", "New run starts in the safe entrance room")
+        _expect(roguelite.get("run_hud") is Label, "Roguelite HUD displays stage and two-currency state")
+        _expect(roguelite.get("shop_brass_button") is Button, "Roguelite shop controls are available for merchant rooms")
+        _expect(roguelite.get("audio_manager").get("sfx_players").is_empty(), "Playable roguelite stage keeps all audio playback disabled")
+        var stage_player: CharacterBody3D = roguelite.get("player")
+        roguelite.call("_on_gate_body_entered", stage_player, "entrance", "combat_01")
+        await process_frame
+        _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
+        _expect(roguelite.get("enemies").size() == 3, "First combat room spawns a three-enemy encounter")
+        roguelite.free()
+        await process_frame
 
     var visual_slice_scene: PackedScene = load("res://scenes/visual_slice_3d.tscn")
     _expect(visual_slice_scene != null, "3D visual slice scene can be loaded")
