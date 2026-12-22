@@ -16,7 +16,8 @@ func _run() -> void:
         "res://scripts/projectile.gd",
         "res://scripts/visual_world.gd",
         "res://scripts/visual_slice_3d.gd",
-        "res://scripts/analog_joystick.gd"
+        "res://scripts/analog_joystick.gd",
+        "res://scripts/ldtk_layout_loader.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -25,6 +26,19 @@ func _run() -> void:
             continue
         var parse_result: Error = script_resource.reload()
         _expect(parse_result == OK, "Script parses: " + script_path)
+
+    var layout_loader_script: GDScript = load("res://scripts/ldtk_layout_loader.gd")
+    if layout_loader_script != null:
+        var layout_loader: Node3D = Node3D.new()
+        layout_loader.set_script(layout_loader_script)
+        root.add_child(layout_loader)
+        var layout_loaded: bool = layout_loader.call("load_layout", "res://tests/fixtures/cloudreach_layout.json")
+        _expect(layout_loaded, "LDtk layout manifest loads in Godot")
+        _expect(layout_loader.get_child_count() == 2, "LDtk importer creates layer roots")
+        _expect(layout_loader.get("entity_markers").size() == 1, "LDtk importer preserves named gameplay markers")
+        layout_loader.free()
+        await process_frame
+
     if not failures.is_empty():
         for failure: String in failures:
             push_error(failure)
