@@ -24,7 +24,18 @@ func _ready() -> void:
         crystal.size = Vector3(0.32, 0.58, 0.32)
         visual.mesh = crystal
         visual.material_override = _mat(Color("#e86f75"), Color("#c83c58"))
-    elif item_kind == "ammo":\n        var ammo_mesh := BoxMesh.new()\n        ammo_mesh.size = Vector3(0.42, 0.28, 0.28)\n        visual.mesh = ammo_mesh\n        visual.material_override = _mat(Color("#d5b45f"), Color("#b58b35"))\n    elif item_kind == "salts":\n        var salts_mesh := SphereMesh.new()\n        salts_mesh.radius = 0.27\n        salts_mesh.height = 0.54\n        visual.mesh = salts_mesh\n        visual.material_override = _mat(Color("#77b9c7"), Color("#4c9ab3"))\n    elif item_kind == "firearm":
+    elif item_kind == "ammo":
+        var ammo_mesh := BoxMesh.new()
+        ammo_mesh.size = Vector3(0.42, 0.28, 0.28)
+        visual.mesh = ammo_mesh
+        visual.material_override = _mat(Color("#d5b45f"), Color("#b58b35"))
+    elif item_kind == "salts":
+        var salts_mesh := SphereMesh.new()
+        salts_mesh.radius = 0.27
+        salts_mesh.height = 0.54
+        visual.mesh = salts_mesh
+        visual.material_override = _mat(Color("#77b9c7"), Color("#4c9ab3"))
+    elif item_kind == "firearm":
         var weapon := BoxMesh.new()
         weapon.size = Vector3(0.75, 0.18, 0.24)
         visual.mesh = weapon
