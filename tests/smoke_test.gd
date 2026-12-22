@@ -13,7 +13,8 @@ func _run() -> void:
         "res://scripts/pickup.gd",
         "res://scripts/audio_manager.gd",
         "res://scripts/save_system.gd",
-        "res://scripts/projectile.gd"
+        "res://scripts/projectile.gd",
+        "res://scripts/visual_world.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -43,6 +44,12 @@ func _run() -> void:
     _expect(player != null, "Player is created on startup")
     _expect(game.get("audio_manager") != null, "Audio manager is created on startup")
     _expect(int(game.get("phase")) == 0, "Game starts in camp phase")
+    var camera: Camera2D = player.get_node("Camera2D")
+    _expect(is_equal_approx(camera.rotation, deg_to_rad(45.0)), "Camera uses elevated 45-degree isometric presentation")
+    _expect(camera.zoom.is_equal_approx(Vector2(1.0, 0.72)), "Camera compresses vertical plane for 2.5D depth")
+    var visual_world: Node = game.get("visual_world")
+    _expect(is_instance_valid(visual_world), "District-aware 2.5D environment renderer is created")
+    _expect(visual_world.get_script() == load("res://scripts/visual_world.gd"), "2.5D environment renderer script is attached")
 
     game.set("banked_essence", 100)
     game.set("wood", 100)
