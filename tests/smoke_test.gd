@@ -71,6 +71,13 @@ func _run() -> void:
     game.call("_enter_game")
     game.call("start_expedition")
     _expect(int(game.get("phase")) == 1, "Expedition can be started")
+    game.call("_set_touch_move", "up", true)
+    game.call("_set_touch_move", "right", true)
+    var diagonal: Vector2 = player.get("touch_direction")
+    _expect(diagonal.x > 0.6 and diagonal.y < -0.6, "Two simultaneous touch directions produce diagonal movement")
+    game.call("_set_touch_move", "up", false)
+    _expect((player.get("touch_direction") as Vector2).is_equal_approx(Vector2.RIGHT), "Releasing one touch direction preserves the other")
+    game.call("_set_touch_move", "right", false)
     game.set("run_kills", 5)
     game.set("spawn_timer", 0.0)
     await process_frame
