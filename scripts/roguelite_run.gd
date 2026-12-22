@@ -158,6 +158,12 @@ func complete_stage() -> bool:
     _build_stage_graph()
     return true
 
+func secure_boss_rewards() -> void:
+    banked_currency = mini(999999, banked_currency + run_currency)
+    run_currency = 0
+    run_items.clear()
+    run_active = false
+
 func die_and_reset_run() -> void:
     run_currency = 0
     run_items.clear()
