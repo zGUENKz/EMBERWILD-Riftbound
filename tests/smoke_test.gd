@@ -18,7 +18,9 @@ func _run() -> void:
         "res://scripts/visual_slice_3d.gd",
         "res://scripts/analog_joystick.gd",
         "res://scripts/ldtk_layout_loader.gd",
-        "res://scripts/title_backdrop.gd"
+        "res://scripts/title_backdrop.gd",
+        "res://scripts/enemy_3d.gd",
+        "res://scripts/projectile_3d.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
