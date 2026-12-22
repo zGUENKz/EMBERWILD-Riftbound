@@ -8,6 +8,7 @@ const BRASS := Color("#ad854c")
 const GLASS := Color("#4d9b9b")
 const TEAL := Color("#142d36")
 const RIFT := Color("#9465c4")
+const BLENDER_KIT_PATH := "res://assets/environment/cloudreach_artdeco_kit.glb"
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -74,7 +75,6 @@ func _build_world() -> void:
     world_root = Node3D.new()
     world_root.name = "CloudreachArtDecoDistrict"
     add_child(world_root)
-    const BLENDER_KIT_PATH := "res://assets/environment/cloudreach_artdeco_kit.glb"
     if ResourceLoader.exists(BLENDER_KIT_PATH):
         var blender_scene: PackedScene = load(BLENDER_KIT_PATH)
         if blender_scene != null:
