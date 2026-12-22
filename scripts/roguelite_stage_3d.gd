@@ -476,7 +476,17 @@ func _rest_at_checkpoint() -> void:
     room_cleared.clear()
     if bool(run_model.get("boss_defeated")):
         room_cleared["guardian"] = true
-    _restore_stage_loot()
+    if active_room_id == "checkpoint":
+        run_model.call("reroll_stage_content")
+        stage_rng.seed = int(run_model.get("seed_value"))
+        var old_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
+        if old_stall != null:
+            old_stall.queue_free()
+        var new_merchant_id := str(run_model.get("merchant_room_id"))
+        _build_merchant_stall(ROOM_CENTERS[new_merchant_id])
+        _populate_stage_loot()
+    else:
+        _restore_stage_loot()
     player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
     player.velocity = Vector3.ZERO
     interaction_open = false
