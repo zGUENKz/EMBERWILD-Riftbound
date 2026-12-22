@@ -5,8 +5,8 @@ Run: python3 tools/audio/build_authoring_audio.py
 - Import assets/audio/emberwild_cloudreach_theme.mid into LMMS, assign instruments,
   arrange/extend, then export a 48 kHz WAV master.
 - Open generated WAV cues in Audacity for trimming, EQ, dynamics and OGG export.
-Generated WAVs are authoring sources only; game playback remains disabled until
-OGG import and physical Android AudioTrack verification are complete.
+Generated WAVs are authoring sources. CI converts the original cues to imported OGG
+runtime assets; physical Android AudioTrack verification remains mandatory.
 """
 from pathlib import Path
 import math
@@ -93,6 +93,31 @@ def write_wav(name, seconds, synth):
             chunk.extend(struct.pack("<h", int(sample * 32767)))
         wav.writeframes(chunk)
 
+
+def build_music():
+    chords = [
+        [73.42, 110.00, 146.83, 174.61, 220.00],
+        [58.27, 87.31, 116.54, 146.83, 174.61],
+        [87.31, 130.81, 174.61, 220.00, 261.63],
+        [65.41, 98.00, 130.81, 164.81, 196.00],
+    ]
+    bells = [(0.75, 440.00), (2.65, 523.25), (4.75, 392.00), (6.65, 493.88)]
+    def ambience(t, duration):
+        chord = chords[min(3, int(t / 2.0))]
+        fade = min(1.0, t / 0.45, (duration - t) / 0.45)
+        pad = 0.0
+        for index, frequency in enumerate(chord):
+            pad += math.sin(2 * math.pi * frequency * t + index * 0.17) * (0.045 if index < 2 else 0.026)
+            pad += math.sin(2 * math.pi * frequency * 1.003 * t) * 0.009
+        bell_layer = 0.0
+        for start, frequency in bells:
+            local = t - start
+            if 0.0 <= local < 1.25:
+                bell_layer += math.exp(-3.4 * local) * math.sin(2 * math.pi * frequency * local) * 0.11
+        slow_pulse = 0.78 + 0.22 * math.sin(2 * math.pi * 0.25 * t)
+        return fade * slow_pulse * (pad + bell_layer) * 0.62
+    write_wav("cloudreach_ambience_source.wav", 8.0, ambience)
+
 def build_sfx():
     rng = random.Random(4182)
     noise = [rng.uniform(-1, 1) for _ in range(44100)]
@@ -115,5 +140,6 @@ def build_sfx():
 
 OUT.mkdir(parents=True, exist_ok=True)
 build_midi()
+build_music()
 build_sfx()
-print("Generated original MIDI theme and three WAV authoring cues in", OUT)
+print("Generated original MIDI theme, ambient music and three WAV cues in", OUT)
