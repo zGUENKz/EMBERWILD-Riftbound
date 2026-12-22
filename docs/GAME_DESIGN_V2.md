@@ -100,3 +100,15 @@ All music and SFX playback is disabled for now. Do not add, regenerate, remix, n
 - No automatic survivor-like combat.
 - No audio playback until user approval.
 - No shipping copied assets or proprietary content from BioShock, Dead Cells, Hades or other games.
+
+
+## BioShock Infinite Arsenal & Vigors (gameplay-first)
+
+The combat identity uses BioShock Infinite's named arsenal as the direct reference. Weapon models, character models, and detailed animations remain deferred for a later art review.
+
+- Starting melee weapon: **Sky-Hook**.
+- Firearms catalog: **Broadsider Pistol, Machine Gun, China Broom Shotgun, Huntsman Carbine, Hand Cannon, Repeater, Volley Gun, The Heater, Bird's Eye Sniper Rifle, RPG**. Each has separate damage, cadence, projectile speed, pellet count, and spread data.
+- Vigors catalog: **Possession, Devil's Kiss, Murder of Crows, Bucking Bronco, Shock Jockey, Undertow**.
+- Vigor casting consumes **Salts**, the BioShock Infinite resource equivalent to a mana pool. Prototype baseline: 100 Salts maximum, with 35-Salts pickups.
+- Firearm pickups select a weapon from the arsenal. Shock Jockey is the first fully implemented Vigor pickup; the remaining Vigors are catalogued for staged implementation and balancing.
+- Audio remains disabled pending user review. Weapon/Vigor models and detailed animations are intentionally not locked yet.
