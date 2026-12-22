@@ -262,7 +262,7 @@ func _run() -> void:
         var seen_drops: Array[String] = []
         for record in container_records:
             seen_drops.append(str(record.get("drop_kind")))
-        _expect(seen_drops.has("firearm") and seen_drops.has("salts") and seen_drops.any(func(kind: String) -> bool: return kind.begins_with("ammo_")) and not seen_drops.has("vigor") and not seen_drops.has("volt"), "Firearms, typed ammo and Salts are assigned to randomized containers while Vigors are excluded")
+        _expect(not seen_drops.has("firearm") and seen_drops.has("salts") and seen_drops.any(func(kind: String) -> bool: return kind.begins_with("ammo_")) and not seen_drops.has("vigor") and not seen_drops.has("volt"), "Containers drop typed ammo, Salts and supplies but never firearms or Vigors")
         var first_record: Dictionary = container_records[0]
         loot_rng.seed = loot_seed
         roguelite.call("_populate_stage_loot")
@@ -331,7 +331,7 @@ func _run() -> void:
         _expect(int(model.get("seed_value")) != previous_stage_seed, "SAFE rest creates a new deterministic loot seed")
         var rerolled_container_position: Vector3 = roguelite.get("stage_container_records")[0].get("position")
         _expect(not rerolled_container_position.is_equal_approx(previous_container_position), "SAFE rest rerolls destructible positions and assigned drops")
-        _expect(roguelite.get("vitality_button").visible and roguelite.get("edge_button").visible and roguelite.get("ward_button").visible, "Safe-zone menu exposes baseline character stats only")
+        _expect(roguelite.get("vitality_button").visible and roguelite.get("salt_capacity_button").visible and roguelite.get("shield_button").visible, "SAFEZONE exposes only HP, Salt capacity and Shield upgrades")
         _expect(not roguelite.get("voltage_button").visible and not roguelite.get("mastery_button").visible, "Special skill upgrades are hidden at an in-stage checkpoint")
         _expect(roguelite.get("enemies").is_empty(), "Resting at a checkpoint resets all ordinary enemies")
         _expect(roguelite.get("breakable_props").size() == 14, "Resting at a checkpoint restores every destroyed urn and crate")
@@ -355,7 +355,7 @@ func _run() -> void:
         _expect(int(model.get("boss_skill_points")) == 0, "Sanctum does not silently award an uncollected physical Sigil")
         roguelite.call("collect_item_pickup", "boss_sigil")
         _expect(int(model.get("boss_skill_points")) == 1, "Collecting the boss Sigil in the Hub grants one mastery point")
-        _expect(not roguelite.get("vitality_button").visible and not roguelite.get("ward_button").visible, "Post-boss sanctum hides baseline stat upgrades")
+        _expect(not roguelite.get("vitality_button").visible and not roguelite.get("salt_capacity_button").visible and not roguelite.get("shield_button").visible, "Post-boss sanctum hides baseline stat upgrades")
         var test_pickup_script: GDScript = load("res://scripts/roguelite_item_pickup_3d.gd")
         _expect(test_pickup_script != null, "Ground weapon and power pickup script parses")
         var saved_active_room := str(roguelite.get("active_room_id"))
@@ -385,7 +385,26 @@ func _run() -> void:
         for stage_drop in roguelite.get("run_drops"):
             if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "ammo" and str(stage_drop.get("item_id")) == "shells":
                 matching_shell_drop = true
-        _expect(matching_shell_drop, "Ranged enemy drops ammunition matching its equipped shotgun")
+        var matching_weapon_drop := false
+        for stage_drop in roguelite.get("run_drops"):
+            if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "firearm" and str(stage_drop.get("item_id")) == "china_broom_shotgun":
+                matching_weapon_drop = true
+        _expect(matching_weapon_drop, "Ranged enemy drops its own firearm when a weapon slot is available")
+        roguelite.call("collect_item_pickup", "firearm", "china_broom_shotgun")
+        _expect(roguelite.get("unlocked_firearms").size() == 2, "Player can carry exactly two firearms")
+        _expect(not model.call("add_run_item", "rpg"), "A third firearm cannot enter the run inventory")
+        roguelite.call("_spawn_stage_enemy", Vector3(3, 0.1, -96), false, false)
+        await process_frame
+        var second_ranged_enemy: Node3D = roguelite.get("enemies").back()
+        second_ranged_enemy.set("is_ranged", true)
+        second_ranged_enemy.set("firearm_id", "china_broom_shotgun")
+        second_ranged_enemy.take_damage(999)
+        await process_frame
+        var matching_shell_drop := false
+        for stage_drop in roguelite.get("run_drops"):
+            if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "ammo" and str(stage_drop.get("item_id")) == "shells":
+                matching_shell_drop = true
+        _expect(matching_shell_drop, "Ranged enemy drops ammunition matching its equipped shotgun when both weapon slots are full")
         var vigor_target: CharacterBody3D = CharacterBody3D.new()
         vigor_target.set_script(load("res://scripts/enemy_3d.gd"))
         vigor_target.game = roguelite
@@ -416,7 +435,9 @@ func _run() -> void:
         _expect(int(roguelite.get("magazine_ammo").get("broadsider_pistol")) == 0, "Magazine becomes empty after its final round")
         roguelite.set("fire_cooldown", 0.0)
         roguelite.call("fire_weapon")
-        _expect(int(roguelite.get("magazine_ammo").get("broadsider_pistol")) == 3 and int(roguelite.get("ammo_reserves").get("pistol")) == 0, "Empty trigger reloads only the available reserve ammunition")
+        _expect(int(roguelite.get("magazine_ammo").get("broadsider_pistol")) == 0 and bool(roguelite.get("reload_in_progress")), "Empty trigger starts a timed reload instead of instantly refilling")
+        roguelite.call("_finish_reload")
+        _expect(int(roguelite.get("magazine_ammo").get("broadsider_pistol")) == 3 and int(roguelite.get("ammo_reserves").get("pistol")) == 0, "Timed reload transfers only the available reserve ammunition")
         roguelite.set("magazine_ammo", {"broadsider_pistol": 0})
         roguelite.set("fire_cooldown", 0.0)
         roguelite.call("fire_weapon")
@@ -424,6 +445,12 @@ func _run() -> void:
         var arsenal_script: GDScript = load("res://scripts/infinite_arsenal.gd")
         _expect(arsenal_script != null, "BioShock Infinite-inspired arsenal catalog parses")
         _expect(arsenal_script.FIREARMS.size() >= 10 and arsenal_script.VIGORS.size() == 6, "Arsenal catalog includes ten firearms and six Vigors")
+        var machine_base: Dictionary = arsenal_script.firearm("machine_gun")
+        var machine_rank_one: Dictionary = arsenal_script.firearm_upgraded("machine_gun", 1)
+        _expect(int(machine_rank_one.get("magazine")) > int(machine_base.get("magazine")) and int(machine_rank_one.get("damage")) > int(machine_base.get("damage")) and float(machine_rank_one.get("cooldown")) < float(machine_base.get("cooldown")) and float(machine_rank_one.get("reload_time")) < float(machine_base.get("reload_time")), "Machine Gun upgrade improves magazine, damage, fire rate and reload speed")
+        var pistol_base: Dictionary = arsenal_script.firearm("broadsider_pistol")
+        var pistol_rank_one: Dictionary = arsenal_script.firearm_upgraded("broadsider_pistol", 1)
+        _expect(int(pistol_rank_one.get("magazine")) == int(pistol_base.get("magazine")) + 1, "Broadsider balanced upgrade adds one round to its magazine")
         _expect(str(arsenal_script.MELEE["sky_hook"]["name"]) == "Sky-Hook", "Sky-Hook is the starting melee identity")
         _expect(int(arsenal_script.VIGORS["shock_jockey"]["cost"]) > 0, "Vigors define a Salts cost")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
