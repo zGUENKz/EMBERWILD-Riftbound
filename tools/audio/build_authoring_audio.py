@@ -100,7 +100,7 @@ def build_music():
     chimes = [(1.5, 440.0), (5.4, 523.25), (9.3, 392.0),
               (13.5, 493.88), (17.4, 440.0), (21.2, 587.33)]
     rng = random.Random(9137)
-    noise = [rng.uniform(-1.0, 1.0) for _ in range(RATE)]
+    noise = [rng.uniform(-1.0, 1.0) for _ in range(RATE * 2)]
     def ambience(t, duration):
         bar = int(t / 6.0) % 4
         local = t % 6.0
