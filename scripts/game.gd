@@ -394,15 +394,17 @@ func enemy_defeated(enemy: Variant) -> void:
         _grant_mutation()
     audio_manager.play_sfx("enemy_down")
     if enemy.is_boss:
-        spawn_pickup(enemy.position, "essence", 8 + camp_level * 2)
-        spawn_pickup(enemy.position + Vector2(12, 0), "wood", 5)
         if route_stage >= 3:
+            run_essence += 8 + camp_level * 2
+            wood += 5
             expedition_completed = true
             enemies.erase(enemy)
             notice = "THE RIFT IS STABILIZED — expedition complete!"
             notice_time = 6.0
             _end_expedition(true)
             return
+        spawn_pickup(enemy.position, "essence", 8 + camp_level * 2)
+        spawn_pickup(enemy.position + Vector2(12, 0), "wood", 5)
         route_stage += 1
         biome_name = _route_biome_name(route_stage)
         run_kills = 0
@@ -465,6 +467,10 @@ func _end_expedition(survived: bool) -> void:
     if phase != Phase.EXPEDITION:
         return
     phase = Phase.CAMP
+    for key: String in touch_move_state.keys():
+        touch_move_state[key] = false
+    if is_instance_valid(player):
+        player.touch_direction = Vector2.ZERO
     if survived:
         banked_essence += run_essence
     else:
