@@ -3,6 +3,7 @@ extends StaticBody3D
 
 var game: Node
 var prop_kind := "urn"
+var drop_kind := "currency"
 var health := 1
 var hit_flash := 0.0
 var body_mesh: MeshInstance3D
@@ -67,7 +68,7 @@ func take_hit(amount: int) -> void:
     health -= amount
     if health <= 0:
         if is_instance_valid(game):
-            game.call("_on_breakable_destroyed", global_position)
+            game.call("_on_breakable_destroyed", global_position, drop_kind)
         queue_free()
 
 func _mat(color: Color) -> StandardMaterial3D:
