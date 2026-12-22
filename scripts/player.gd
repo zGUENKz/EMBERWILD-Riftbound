@@ -37,6 +37,7 @@ func do_attack() -> void:
     if attack_cooldown > 0.0 or game.phase != 1:
         return
     attack_cooldown = 0.42
+    game.audio_manager.play_sfx("attack")
     for enemy in game.enemies.duplicate():
         if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) < 40.0:
             enemy.take_damage(22 + (game.weapon_level - 1) * 7)
@@ -46,6 +47,7 @@ func take_damage(amount: int) -> void:
         return
     health -= amount
     invulnerability = 0.7
+    game.audio_manager.play_sfx("hit")
     game.notice = "You took %d damage." % amount
     game.notice_time = 1.0
 
