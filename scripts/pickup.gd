@@ -6,6 +6,8 @@ var amount := 1
 var bob := 0.0
 
 func _process(delta: float) -> void:
+    if is_instance_valid(game) and (not game.game_started or game.game_paused):
+        return
     bob += delta
     if is_instance_valid(game.player) and global_position.distance_to(game.player.global_position) < 15.0:
         game.collect_resource(kind, amount)
