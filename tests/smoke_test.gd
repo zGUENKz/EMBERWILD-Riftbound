@@ -20,7 +20,8 @@ func _run() -> void:
         "res://scripts/ldtk_layout_loader.gd",
         "res://scripts/title_backdrop.gd",
         "res://scripts/enemy_3d.gd",
-        "res://scripts/projectile_3d.gd"
+        "res://scripts/projectile_3d.gd",
+        "res://scripts/addon_lab.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -42,6 +43,21 @@ func _run() -> void:
         var collision_layer: Node3D = layout_loader.get_node_or_null("Collision")
         _expect(collision_layer != null and collision_layer.get_child_count() == 1 and collision_layer.get_child(0) is StaticBody3D, "LDtk Collision tiles become physical 3D blockers")
         layout_loader.free()
+        await process_frame
+
+
+    var addon_lab_scene: PackedScene = load("res://scenes/addon_lab.tscn")
+    _expect(addon_lab_scene != null, "Add-on Lab scene can be loaded")
+    if addon_lab_scene != null:
+        var lab: Node3D = addon_lab_scene.instantiate()
+        root.add_child(lab)
+        await process_frame
+        _expect(lab.get_node_or_null("LabCamera") is Camera3D, "Add-on Lab has an orthographic 3D camera")
+        _expect(lab.get_node_or_null("DaiconActorCompatibilityProxy") is CharacterBody3D, "Daicon compatibility bay has a real 3D physics actor")
+        _expect(lab.get_node_or_null("Node25D_Concept/BillboardActorSprite") is Sprite3D, "Official 2.5D concept bay creates a billboard Sprite3D actor")
+        _expect(lab.get_node_or_null("CanvasLayer/AddonStatus") is Label, "Add-on Lab reports optional plugin detection")
+        _expect(lab.get_child_count() > 10, "TileMapLayer3D baked-tile proxy creates physical tile test geometry")
+        lab.free()
         await process_frame
 
     if not failures.is_empty():
