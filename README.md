@@ -28,6 +28,9 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 - Potion: POTION button.
 - Extract: RETURN button.
 
+## Authoring tools
+The production pipeline includes Pixelorama (pixel-art sprites and animation), LDtk (district topology and encounter sockets), Blender (3D modular environment), LMMS (original music) and Audacity (SFX editing and mastering). Reproducible starter generators and the LDtk-to-Godot layout bridge live under `tools/`; the authoring-assets workflow builds test outputs as a CI artifact.
+
 ## Audio
 Audio playback remains temporarily disabled on Android after a native AudioTrack callback crash. Music and sound effects remain required. The next audio pass will use imported OGG assets and device testing before playback is re-enabled.
 
