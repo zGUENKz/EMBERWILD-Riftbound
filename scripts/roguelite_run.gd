@@ -22,6 +22,7 @@ var banked_currency: int = 0
 var run_items: Array[String] = []
 var permanent_upgrades: Dictionary = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
 var boss_skill_points: int = 0
+var boss_skill_point_awarded: bool = false
 var weapon_upgrades: Dictionary = {}
 var checkpoint_room_id: String = "entrance"
 var checkpoint_activations: int = 0
@@ -38,12 +39,14 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     run_currency = 0
     run_items.clear()
     boss_skill_points = 0
+    boss_skill_point_awarded = false
     weapon_upgrades.clear()
     current_room_id = "entrance"
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
     checkpoint_activated = false
     boss_defeated = false
+    boss_skill_point_awarded = false
     save_point_id = ""
     run_active = true
     _build_stage_graph()
@@ -191,17 +194,23 @@ func complete_stage() -> bool:
     return true
 
 func secure_boss_rewards() -> void:
-    if not boss_defeated:
-        boss_skill_points = mini(99, boss_skill_points + 1)
     boss_defeated = true
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     # Keep the acquired weapon and power loadout through the boss reward.
     # The Sanctum is the next explicit save point.
     run_active = true
+func collect_boss_skill_point() -> bool:
+    if not boss_defeated or boss_skill_point_awarded:
+        return false
+    boss_skill_point_awarded = true
+    boss_skill_points = mini(99, boss_skill_points + 1)
+    return true
+
 func _reset_campaign_progress() -> void:
     banked_currency = 0
     boss_skill_points = 0
+    boss_skill_point_awarded = false
     weapon_upgrades.clear()
     permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
     stage_index = 0
@@ -229,6 +238,7 @@ func checkpoint_save_data() -> Dictionary:
         "boss_defeated": boss_defeated,
         "banked_currency": banked_currency,
         "boss_skill_points": boss_skill_points,
+        "boss_skill_point_awarded": boss_skill_point_awarded,
         "weapon_upgrades": weapon_upgrades.duplicate(true),
         "permanent_upgrades": permanent_upgrades.duplicate(true),
         "run_items": run_items.duplicate()
@@ -256,6 +266,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var restored_seed := int(data.get("seed_value", -1))
     begin_run(restored_seed, restored_stage)
     boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
+    boss_skill_point_awarded = bool(data.get("boss_skill_point_awarded", false))
     var saved_weapon_upgrades: Variant = data.get("weapon_upgrades", {})
     if saved_weapon_upgrades is Dictionary:
         for weapon_id in saved_weapon_upgrades.keys():
