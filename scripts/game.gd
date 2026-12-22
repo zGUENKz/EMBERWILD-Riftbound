@@ -1,0 +1,219 @@
+extends Node2D
+
+const PlayerScript = preload("res://scripts/player.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
+const PickupScript = preload("res://scripts/pickup.gd")
+
+enum Phase { CAMP, EXPEDITION }
+var phase: Phase = Phase.CAMP
+var player: CharacterBody2D
+var enemies: Array[Node2D] = []
+var pickups: Array[Node2D] = []
+var spawn_timer := 0.0
+var run_kills := 0
+var run_essence := 0
+var banked_essence := 0
+var wood := 0
+var camp_level := 1
+var weapon_level := 1
+var notice := "Explore the wild. Return to camp with resources."
+var notice_time := 5.0
+
+var hud: Label
+var notice_label: Label
+var main_button: Button
+var upgrade_button: Button
+var attack_button: Button
+var return_button: Button
+
+func _ready() -> void:
+    _spawn_player()
+    _build_ui()
+    _refresh_ui()
+
+func _spawn_player() -> void:
+    player = CharacterBody2D.new()
+    player.set_script(PlayerScript)
+    player.game = self
+    add_child(player)
+
+func _build_ui() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+
+    hud = Label.new()
+    hud.position = Vector2(10, 8)
+    hud.add_theme_font_size_override("font_size", 11)
+    hud.add_theme_color_override("font_color", Color("#f5e9c9"))
+    layer.add_child(hud)
+
+    notice_label = Label.new()
+    notice_label.position = Vector2(10, 30)
+    notice_label.size = Vector2(300, 30)
+    notice_label.add_theme_font_size_override("font_size", 9)
+    notice_label.add_theme_color_override("font_color", Color("#e4c77e"))
+    layer.add_child(notice_label)
+
+    main_button = _button(layer, "START EXPEDITION", Vector2(332, 10), Vector2(138, 28))
+    main_button.pressed.connect(start_expedition)
+
+    upgrade_button = _button(layer, "UPGRADE CAMP", Vector2(332, 42), Vector2(138, 25))
+    upgrade_button.pressed.connect(upgrade_camp)
+
+    attack_button = _button(layer, "ATTACK", Vector2(386, 207), Vector2(82, 48))
+    attack_button.pressed.connect(_attack_pressed)
+
+    return_button = _button(layer, "RETURN", Vector2(300, 220), Vector2(76, 30))
+    return_button.pressed.connect(return_to_camp)
+    return_button.visible = false
+
+func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = size
+    button.add_theme_font_size_override("font_size", 9)
+    button.add_theme_color_override("font_color", Color("#fff0ce"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#3b5145")
+    normal.border_color = Color("#b99b65")
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(4)
+    button.add_theme_stylebox_override("normal", normal)
+    parent.add_child(button)
+    return button
+
+func _process(delta: float) -> void:
+    notice_time = maxf(0.0, notice_time - delta)
+    if phase == Phase.EXPEDITION:
+        spawn_timer -= delta
+        if spawn_timer <= 0.0 and enemies.size() < 7:
+            _spawn_enemy()
+            spawn_timer = maxf(1.25, 3.5 - float(camp_level) * 0.15)
+        if player.health <= 0:
+            _end_expedition(false)
+    _refresh_ui()
+    queue_redraw()
+
+func _spawn_enemy() -> void:
+    var enemy := Node2D.new()
+    enemy.set_script(EnemyScript)
+    enemy.target = player
+    enemy.game = self
+    var angle := randf() * TAU
+    enemy.position = player.position + Vector2.RIGHT.rotated(angle) * randf_range(145.0, 210.0)
+    add_child(enemy)
+    enemies.append(enemy)
+
+func spawn_pickup(at: Vector2, kind: String, amount: int) -> void:
+    var pickup := Node2D.new()
+    pickup.set_script(PickupScript)
+    pickup.game = self
+    pickup.kind = kind
+    pickup.amount = amount
+    pickup.position = at
+    add_child(pickup)
+    pickups.append(pickup)
+
+func enemy_defeated(enemy: Node2D) -> void:
+    run_kills += 1
+    if randf() < 0.9:
+        spawn_pickup(enemy.position, "essence", randi_range(1, 2))
+    if randf() < 0.5:
+        spawn_pickup(enemy.position + Vector2(10, 0), "wood", 1)
+    enemies.erase(enemy)
+
+func collect_resource(kind: String, amount: int) -> void:
+    if kind == "essence":
+        run_essence += amount
+    elif kind == "wood":
+        wood += amount
+    notice = "+%d %s" % [amount, kind]
+    notice_time = 1.5
+
+func start_expedition() -> void:
+    if phase != Phase.CAMP:
+        return
+    phase = Phase.EXPEDITION
+    run_kills = 0
+    run_essence = 0
+    player.health = player.max_health
+    player.position = Vector2.ZERO
+    notice = "The rift is active. Gather resources and survive."
+    notice_time = 4.0
+    main_button.visible = false
+    upgrade_button.visible = false
+    return_button.visible = true
+
+func return_to_camp() -> void:
+    if phase == Phase.EXPEDITION:
+        _end_expedition(true)
+
+func _end_expedition(survived: bool) -> void:
+    if phase != Phase.EXPEDITION:
+        return
+    phase = Phase.CAMP
+    banked_essence += run_essence
+    player.position = Vector2.ZERO
+    player.health = player.max_health
+    for enemy in enemies.duplicate():
+        if is_instance_valid(enemy):
+            enemy.queue_free()
+    enemies.clear()
+    for pickup in pickups.duplicate():
+        if is_instance_valid(pickup):
+            pickup.queue_free()
+    pickups.clear()
+    notice = "%s — %d kills, %d essence banked." % ["Returned safely" if survived else "Rescued from the wild", run_kills, run_essence]
+    notice_time = 5.0
+    main_button.visible = true
+    upgrade_button.visible = true
+    return_button.visible = false
+
+func upgrade_camp() -> void:
+    var cost := 5 + camp_level * 4
+    if banked_essence >= cost and wood >= 3:
+        banked_essence -= cost
+        wood -= 3
+        camp_level += 1
+        player.max_health += 10
+        player.health = player.max_health
+        notice = "Camp upgraded! Maximum HP increased by 10."
+    else:
+        notice = "Upgrade needs %d essence and 3 wood." % cost
+    notice_time = 3.0
+
+func _attack_pressed() -> void:
+    if is_instance_valid(player):
+        player.do_attack()
+
+func _refresh_ui() -> void:
+    if not is_instance_valid(hud):
+        return
+    var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
+    hud.text = "EMBERWILD  |  %s   HP %d/%d" % [phase_name, player.health, player.max_health]
+    notice_label.text = notice if notice_time > 0.0 else "Move: WASD / arrows / left side touch. Attack: Space / button."
+    
+func _draw() -> void:
+    var center := player.position if is_instance_valid(player) else Vector2.ZERO
+    var area := Rect2(center - Vector2(260, 160), Vector2(520, 320))
+    draw_rect(area, Color("#182b27"))
+    var tile_size := 24
+    var start_x := int(floor(area.position.x / tile_size)) * tile_size
+    var start_y := int(floor(area.position.y / tile_size)) * tile_size
+    for x in range(start_x, int(area.end.x) + tile_size, tile_size):
+        for y in range(start_y, int(area.end.y) + tile_size, tile_size):
+            var variation := abs((x * 13 + y * 7) % 5)
+            var ground := Color("#203832") if variation < 3 else Color("#263d35")
+            draw_rect(Rect2(Vector2(x, y), Vector2(23, 23)), ground)
+            if variation == 0:
+                draw_rect(Rect2(Vector2(x + 7, y + 8), Vector2(2, 2)), Color("#49634b"))
+    for i in range(8):
+        var point := Vector2.RIGHT.rotated(float(i) * TAU / 8.0) * 180 + Vector2(25, 18)
+        draw_rect(Rect2(point, Vector2(12, 12)), Color("#39443c"))
+        draw_rect(Rect2(point + Vector2(3, 3), Vector2(6, 6)), Color("#65705b"))
+    if phase == Phase.CAMP:
+        draw_rect(Rect2(Vector2(-42, -30), Vector2(84, 60)), Color("#34483b"))
+        draw_rect(Rect2(Vector2(-27, -16), Vector2(54, 32)), Color("#5c5039"))
+        draw_rect(Rect2(Vector2(-12, -8), Vector2(24, 16)), Color("#e2a64c"))
+        draw_rect(Rect2(Vector2(-7, -5), Vector2(14, 10)), Color("#ffdc83"))
