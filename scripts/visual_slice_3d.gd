@@ -23,6 +23,7 @@ var fire_cooldown := 0.0
 var volt_cooldown := 0.0
 var defeated_count := 0
 var combat_hud: Label
+var blender_model_loaded := false
 
 func _ready() -> void:
     _build_world()
@@ -73,6 +74,14 @@ func _build_world() -> void:
     world_root = Node3D.new()
     world_root.name = "CloudreachArtDecoDistrict"
     add_child(world_root)
+    const BLENDER_KIT_PATH := "res://assets/environment/cloudreach_artdeco_kit.glb"
+    if ResourceLoader.exists(BLENDER_KIT_PATH):
+        var blender_scene: PackedScene = load(BLENDER_KIT_PATH)
+        if blender_scene != null:
+            var blender_model := blender_scene.instantiate()
+            blender_model.name = "BlenderCloudreachArtDecoKit"
+            world_root.add_child(blender_model)
+            blender_model_loaded = true
     _box("Marble promenade", Vector3(0, -0.35, 0), Vector3(28, 0.7, 28), STONE, true)
     # Large raised plinths, visible side faces and brass cornices anchor buildings to world space.
     _building(Vector3(-7.0, 0.0, -7.0), Vector3(7.0, 5.2, 7.0), STONE_DARK)
@@ -315,6 +324,7 @@ func _box(label: String, at: Vector3, dimensions: Vector3, tint: Color, solid: b
     mesh.size = dimensions
     mesh_node.mesh = mesh
     mesh_node.material_override = _material(tint, 0.68)
+    mesh_node.visible = not blender_model_loaded
     holder.add_child(mesh_node)
     if solid:
         var collision := CollisionShape3D.new()
