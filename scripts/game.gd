@@ -208,6 +208,7 @@ func _spawn_enemy() -> void:
     enemy.target = player
     enemy.game = self
     enemy.health = 36 + (camp_level - 1) * 12
+    enemy.max_health = enemy.health
     enemy.move_speed = 29.0 + float(camp_level - 1) * 1.2
     var angle := randf() * TAU
     enemy.position = player.position + Vector2.RIGHT.rotated(angle) * randf_range(145.0, 210.0)
@@ -221,6 +222,7 @@ func _spawn_boss() -> void:
     boss.game = self
     boss.is_boss = true
     boss.health = 190 + camp_level * 35
+    boss.max_health = boss.health
     boss.move_speed = 20.0 + float(camp_level) * 0.8
     boss.position = player.position + Vector2(0, -190)
     add_child(boss)
