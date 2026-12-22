@@ -3,6 +3,7 @@ extends "res://scripts/visual_slice_3d.gd"
 ## foundation, but replaces the open field with connected rooms and a run loop.
 
 const RunModel = preload("res://scripts/roguelite_run.gd")
+const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
 const ROOM_CENTERS := {
@@ -42,7 +43,12 @@ var stage_container_records: Array[Dictionary] = []
 var stage_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
-var current_weapon := "Bare Hands"
+var current_weapon := "Sky-Hook"
+var current_firearm_id := "broadsider_pistol"
+var current_vigor_id := "shock_jockey"
+var unlocked_firearms: Array[String] = []
+var unlocked_vigors: Array[String] = []
+var salts := Arsenal.STARTING_SALTS
 var gate_lock := 0.0
 var run_hud: Label
 var shop_brass_button: Button
@@ -639,7 +645,7 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s   HP %d   RUN %d   BANK %d   %s" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), current_weapon.to_upper()]
+    run_hud.text = "%s   HP %d   SALTS %d/%d   RUN %d   BANK %d   %s · %s" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, salts, Arsenal.MAX_SALTS, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), current_weapon.to_upper(), Arsenal.vigor_name(current_vigor_id).to_upper() if volt_unlocked else "NO VIGOR"]
     var merchant_menu := interaction_open and interaction_target == "merchant"
     var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
     var sanctum_menu := interaction_open and interaction_target == "sanctum"
@@ -766,7 +772,12 @@ func _physics_process(delta: float) -> void:
         run_damage_bonus = 0
         fire_unlocked = false
         volt_unlocked = false
-        current_weapon = "Bare Hands"
+        current_weapon = "Sky-Hook"
+        current_firearm_id = "broadsider_pistol"
+        current_vigor_id = "shock_jockey"
+        unlocked_firearms.clear()
+        unlocked_vigors.clear()
+        salts = Arsenal.STARTING_SALTS
         _set_action_unlocked("fire", false)
         _set_action_unlocked("volt", false)
         player_health = 100
@@ -801,14 +812,14 @@ func take_player_damage(amount: int) -> void:
 func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
-    melee_cooldown = 0.46
+    melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
         var offset: Vector3 = enemy.global_position - player.global_position
         offset.y = 0.0
-        if offset.length() <= 2.15 and player_facing.dot(offset.normalized()) > -0.12:
-            enemy.take_damage(26 + run_damage_bonus + int(run_model.get("permanent_upgrades").get("edge")) * 5)
+        if offset.length() <= float(Arsenal.MELEE["sky_hook"]["range"]) and player_facing.dot(offset.normalized()) > -0.12:
+            enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus + int(run_model.get("permanent_upgrades").get("edge")) * 5)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)
@@ -821,27 +832,66 @@ func perform_melee() -> void:
 func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked:
         return
-    fire_cooldown = 0.34
-    var projectile: Node3D = Node3D.new()
-    projectile.set_script(load("res://scripts/projectile_3d.gd"))
-    projectile.game = self
-    projectile.direction = player_facing
-    projectile.damage = 22 + run_damage_bonus
-    add_child(projectile)
-    projectile.global_position = player.global_position + Vector3(0, 1, 0) + player_facing * 0.7
+    var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
+    fire_cooldown = float(firearm.get("cooldown", 0.4))
+    var pellet_count := int(firearm.get("pellets", 1))
+    var spread := float(firearm.get("spread", 0.0))
+    for pellet in range(pellet_count):
+        var projectile: Node3D = Node3D.new()
+        projectile.set_script(load("res://scripts/projectile_3d.gd"))
+        projectile.game = self
+        projectile.direction = player_facing.rotated(Vector3.UP, randf_range(-spread, spread))
+        projectile.damage = int(firearm.get("damage", 20)) + run_damage_bonus
+        projectile.speed = float(firearm.get("speed", 24.0))
+        add_child(projectile)
+        projectile.global_position = player.global_position + Vector3(0, 1, 0) + projectile.direction * 0.7
+
+func select_firearm(firearm_id: String) -> bool:
+    if not unlocked_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
+        return false
+    current_firearm_id = firearm_id
+    current_weapon = Arsenal.firearm_name(firearm_id)
+    _refresh_run_ui()
+    return true
+
+func select_vigor(vigor_id: String) -> bool:
+    if not unlocked_vigors.has(vigor_id) or not Arsenal.VIGORS.has(vigor_id):
+        return false
+    current_vigor_id = vigor_id
+    _refresh_run_ui()
+    return true
 
 func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
+    var vigor: Dictionary = Arsenal.vigor(current_vigor_id)
+    var cost := int(vigor.get("cost", 22))
+    if salts < cost:
+        _show_notice("NOT ENOUGH SALTS")
+        return
+    salts -= cost
     var mastery := int(run_model.get("permanent_upgrades").get("rift_mastery", 0))
-    volt_cooldown = maxf(1.0, 2.8 - float(mastery) * 0.15)
+    volt_cooldown = maxf(1.0, float(vigor.get("cooldown", 3.0)) - float(mastery) * 0.15)
+    var radius := float(vigor.get("radius", 4.0))
+    var damage := int(vigor.get("damage", 20)) + int(run_model.get("permanent_upgrades").get("voltage")) * 4 + mastery * 6
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
         var offset: Vector3 = enemy.global_position - player.global_position
         offset.y = 0.0
-        if offset.length() <= 3.25:
-            enemy.take_damage(18 + int(run_model.get("permanent_upgrades").get("voltage")) * 4 + int(run_model.get("permanent_upgrades").get("rift_mastery")) * 6)
+        if offset.length() <= radius:
+            if current_vigor_id == "undertow":
+                enemy.take_damage(damage)
+                enemy.global_position = player.global_position + offset.normalized() * 1.2
+            elif current_vigor_id == "bucking_bronco":
+                enemy.take_damage(damage)
+                enemy.global_position.y += 1.8
+            elif current_vigor_id == "possession":
+                enemy.take_damage(maxi(1, damage / 2))
+            else:
+                enemy.take_damage(damage)
+    _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
+    _refresh_run_ui()
 
 func _build_merchant_stall(center: Vector3) -> void:
     var stall := Node3D.new()
@@ -908,16 +958,27 @@ func collect_item_pickup(kind: String) -> void:
         "currency":
             collect_run_currency(5)
         "firearm":
+            var firearm_ids: Array[String] = Arsenal.firearm_ids()
+            var firearm_id: String = firearm_ids[stage_rng.randi_range(0, firearm_ids.size() - 1)]
+            if not unlocked_firearms.has(firearm_id):
+                unlocked_firearms.append(firearm_id)
+                run_model.call("add_run_item", firearm_id)
             fire_unlocked = true
-            current_weapon = "RIFT PISTOL"
+            current_firearm_id = firearm_id
+            current_weapon = Arsenal.firearm_name(firearm_id)
             _set_action_unlocked("fire", true)
-            run_model.call("add_run_item", "rift_pistol")
-            _show_notice("RIFT PISTOL FOUND — FIRE UNLOCKED")
+            _show_notice("%s FOUND" % current_weapon.to_upper())
         "volt":
+            if not unlocked_vigors.has("shock_jockey"):
+                unlocked_vigors.append("shock_jockey")
+                run_model.call("add_run_item", "shock_jockey")
             volt_unlocked = true
+            current_vigor_id = "shock_jockey"
             _set_action_unlocked("volt", true)
-            run_model.call("add_run_item", "volt_surge")
-            _show_notice("VOLT SURGE FOUND — POWER UNLOCKED")
+            _show_notice("SHOCK JOCKEY VIGOR FOUND")
+        "salts":
+            salts = mini(Arsenal.MAX_SALTS, salts + 35)
+            _show_notice("SALTS REFILLED")
     _refresh_run_ui()
 
 func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
