@@ -24,7 +24,7 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 **Cloudreach Run**
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
-- Interact: contextual SHOP / SAFE / SKILLS button / E (merchant, checkpoint and post-boss sanctum).
+- Interact: contextual SHOP / SAFE / SKILLS / ENTER ARCHIVE / EXIT ARCHIVE button / E (merchant, checkpoint, post-boss sanctum and the Cloudreach Archive portal).
 - Firearm: unlocked by finding a Rift Pistol pickup; FIRE / F.
 - Special ability: unlocked by finding a Volt pickup; VOLT / Q. Permanent ability mastery is only available in the Rift Sanctum after the stage boss.
 
