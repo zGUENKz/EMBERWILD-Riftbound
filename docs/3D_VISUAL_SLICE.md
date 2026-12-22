@@ -10,7 +10,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Three 3D hostile combatants use CharacterBody3D chase behavior, attack cooldowns, damage flash and health.
 - The slice has directional melee, a moving firearm projectile and an area Volt burst, plus a player health/hostile-count HUD.
 - Original OGG ambience and menu/impact/fire/Rift cues are loaded through the shared AudioManager.
-- Mobile controls include a continuous-drag analog joystick and three large action buttons; desktop bindings use WASD, Space, F and Q.
+- Mobile controls use a continuous-drag analog joystick plus three native TouchScreenButtons. Godot tracks their touch IDs independently, allowing movement and combat on separate fingers; desktop bindings use WASD, Space, F and Q.
 - Mobile analog joystick tracks a held finger and continuously updates direction while dragging; releasing resets the stick.
 - Lighting uses a directional sun with shadows and warm local street lamps.
 - The architecture is attached to a world root, not drawn relative to the player or camera.
@@ -18,7 +18,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 ## Important limitations
 - Geometry is a greybox/procedural proof, not final Blender-authored production art.
 - Character and environment materials are blockout materials. Blender models, UVs, textures, detailed trims, rigging and animations are still required.
-- No audio is claimed in this slice. The existing Android AudioTrack crash means imported, licensed OGG assets must be added and tested on-device before sound can be re-enabled.
+- Audio now uses imported OGG assets through the shared AudioManager. The new mix includes a longer Cloudreach pressure-drone/strings/brass ambience and distinct melee, fire, hit, enemy defeat, pickup, Volt, Rift, craft, camp and death cues. The old procedural AudioStreamGenerator remains disabled because it caused an Android AudioTrack callback crash. The revised mix still needs physical-device listening QA.
 - The slice's melee/fire/Volt loop is a new 3D prototype implementation; the legacy campaign's mutations, pickups, guardian routes, camp upgrades and save system are not yet integrated.
 - This scene is not the app's main scene and is not an APK release. It must pass CI and Redmi Android 16 testing before integration.
 
@@ -37,5 +37,5 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Joystick supports continuous drag direction changes without lifting the finger.
 - Melee, firearm projectile, Volt burst, enemy chase/attack, player damage and Blender GLB import pass automated smoke checks.
 - Android rendering remains stable with shadows and lighting enabled.
-- Audio is only marked complete after OGG playback is verified on physical hardware.
+- Revised OGG cue balance and ambience quality are only marked complete after listening QA on the target Android hardware.
 - Combat, enemy navigation, pickups, mutation rewards, route progression and save/load are integrated and regression-tested before replacing the production scene.
