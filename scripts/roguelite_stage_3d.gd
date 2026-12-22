@@ -80,10 +80,12 @@ func _ready() -> void:
     run_damage_bonus = int(saved_upgrades.get("edge", 0)) * 5
     player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
-    _restore_run_loadout()
     _build_room_gates()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
+    # The UI builder hides locked actions by default; apply persisted unlocks
+    # only after those controls exist and their default visibility is set.
+    _restore_run_loadout()
     _refresh_run_ui()
 
 func _restore_run_loadout() -> void:
