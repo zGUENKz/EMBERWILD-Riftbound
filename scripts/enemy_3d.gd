@@ -116,7 +116,7 @@ func _add_cone(node_name: String, at: Vector3, radius: float, height: float, tin
     part.rotation.z = -0.18 if at.x < 0 else 0.18
     add_child(part)
 
-func _material(tint: Color, roughness: float) -> StandardMaterial3D:
+func _material(tint: Color, roughness: float = 0.8) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = tint
     material.roughness = roughness
