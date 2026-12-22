@@ -265,6 +265,7 @@ func _build_mobile_ui() -> void:
     _action_button(layer, "MELEE", Vector2(-245, -78), Callable(self, "perform_melee"))
     _action_button(layer, "FIRE", Vector2(-165, -78), Callable(self, "fire_weapon"))
     _action_button(layer, "VOLT", Vector2(-85, -78), Callable(self, "cast_volt"))
+    _action_button(layer, "TITLE", Vector2(-88, -14), Callable(self, "_return_to_title"))
 
 func _action_button(parent: Node, caption: String, offset: Vector2, action: Callable) -> void:
     var button := Button.new()
@@ -283,6 +284,9 @@ func _action_button(parent: Node, caption: String, offset: Vector2, action: Call
     button.add_theme_stylebox_override("pressed", style)
     button.pressed.connect(action)
     parent.add_child(button)
+
+func _return_to_title() -> void:
+    get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _on_joystick_changed(value: Vector2) -> void:
     move_vector = value
