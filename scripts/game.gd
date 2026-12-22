@@ -185,6 +185,7 @@ func _build_ui() -> void:
     movement_joystick.position = Vector2(18, -178)
     movement_joystick.move_changed.connect(_on_campaign_joystick_changed)
     layer.add_child(movement_joystick)
+    movement_joystick.visible = false
 
     combat_touch_layer = Node2D.new()
     combat_touch_layer.name = "MultiTouchCombatPad"
@@ -529,6 +530,7 @@ func start_expedition() -> void:
     notice = "The rift is active. Gather resources and survive."
     notice_time = 4.0
     main_button.visible = false
+    movement_joystick.visible = true
     combat_touch_layer.visible = true
     upgrade_button.visible = false
     craft_button.visible = false
@@ -570,6 +572,7 @@ func _end_expedition(survived: bool) -> void:
         notice = "Rescued from the wild — %d kills, unbanked essence lost." % run_kills
     notice_time = 5.0
     main_button.visible = true
+    movement_joystick.visible = false
     combat_touch_layer.visible = false
     upgrade_button.visible = true
     craft_button.visible = true
@@ -668,7 +671,7 @@ func fire_weapon() -> void:
     projectile.damage = 18 + weapon_level * 4 + run_damage_bonus
     projectile.position = player.position + player.facing * 12.0
     add_child(projectile)
-    audio_manager.play_sfx("attack")
+    audio_manager.play_sfx("fire")
 
 func cast_volt() -> void:
     if phase != Phase.EXPEDITION or not is_instance_valid(player) or volt_cooldown > 0.0:
@@ -681,7 +684,7 @@ func cast_volt() -> void:
             hits += 1
     notice = "VOLT BURST — %d target(s) shocked." % hits
     notice_time = 1.6
-    audio_manager.play_sfx("boss")
+    audio_manager.play_sfx("volt")
 
 func _grant_mutation() -> void:
     var mutation := randi_range(0, 2)
