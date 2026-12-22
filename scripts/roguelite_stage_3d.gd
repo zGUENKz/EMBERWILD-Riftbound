@@ -80,10 +80,21 @@ func _ready() -> void:
     run_damage_bonus = int(saved_upgrades.get("edge", 0)) * 5
     player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
+    _restore_run_loadout()
     _build_room_gates()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
     _refresh_run_ui()
+
+func _restore_run_loadout() -> void:
+    # Rebuild transient combat unlocks from the loadout persisted at the
+    # last deliberate save point. A death still clears run_items entirely.
+    var items: Array = run_model.get("run_items")
+    fire_unlocked = items.has("rift_pistol")
+    volt_unlocked = items.has("volt_surge") or items.has("volt_amplifier")
+    current_weapon = "RIFT PISTOL" if fire_unlocked else "Bare Hands"
+    _set_action_unlocked("fire", fire_unlocked)
+    _set_action_unlocked("volt", volt_unlocked)
 
 func _build_world() -> void:
     world_root = Node3D.new()
