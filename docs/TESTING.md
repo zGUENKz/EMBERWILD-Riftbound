@@ -17,11 +17,19 @@ This checklist is for the first Godot editor and Android device pass. It is not 
 - [ ] Start an expedition and confirm enemies spawn around the player.
 - [ ] Confirm enemies chase and damage the player.
 - [ ] Defeat enemies and collect essence / wood drops.
+- [ ] Defeat five enemies and confirm the Rift Warden boss appears.
+- [ ] Defeat the boss and confirm its bonus resource drops.
 - [ ] Return to camp and confirm expedition essence is banked.
 - [ ] Upgrade the camp and verify maximum HP increases.
 - [ ] Craft a blade and verify melee damage increases.
 - [ ] Craft a healing potion at camp and confirm its count persists after relaunch.
 - [ ] Use a potion during an expedition and verify it restores up to 30 HP.
+
+## Biomes and boss
+- [ ] Camp level 1-2 uses Mosswood visuals.
+- [ ] Camp level 3 unlocks Ashen Fen visuals.
+- [ ] Camp level 5 unlocks Frost Hollow visuals.
+- [ ] Enemy health and speed scale with camp level.
 
 ## Audio
 - [ ] Camp theme starts on launch.
