@@ -8,6 +8,7 @@ var is_boss := false
 var is_miniboss := false
 var is_ranged := false
 var firearm_id := "broadsider_pistol"
+var vigor_id := "shock_jockey"
 var ranged_attack_damage := 7
 var stun_time := 0.0
 var burn_time := 0.0
@@ -195,7 +196,25 @@ func _physics_process(delta: float) -> void:
     var offset := target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
-    if is_ranged and not is_boss and not is_miniboss:
+    if is_miniboss:
+        if distance > 7.5:
+            var miniboss_approach := offset.normalized()
+            velocity.x = miniboss_approach.x * move_speed
+            velocity.z = miniboss_approach.z * move_speed
+        elif distance < 3.8:
+            var miniboss_retreat := -offset.normalized()
+            velocity.x = miniboss_retreat.x * move_speed * 0.65
+            velocity.z = miniboss_retreat.z * move_speed * 0.65
+        else:
+            velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.0)
+            velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.0)
+            if attack_cooldown <= 0.0:
+                if game.has_method("miniboss_vigor_attack"):
+                    game.call("miniboss_vigor_attack", vigor_id, global_position)
+                attack_cooldown = 4.8
+        if distance > 0.1:
+            rotation.y = atan2(offset.x, offset.z)
+    elif is_ranged and not is_boss:
         if distance > 9.0:
             var approach := offset.normalized()
             velocity.x = approach.x * move_speed
