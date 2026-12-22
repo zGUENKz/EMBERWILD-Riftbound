@@ -37,6 +37,15 @@ func _run() -> void:
 
     var run_model_script: GDScript = load("res://scripts/roguelite_run.gd")
     if run_model_script != null:
+        var legacy_profile_model: RefCounted = run_model_script.new()
+        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 1, "stage_index": 2, "checkpoint_room_id": "checkpoint", "banked_currency": 900})
+        _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("stage_index")) == 0, "Legacy pre-v2 profile cannot send a fresh run to an unearned checkpoint")
+        _expect(int(legacy_profile_model.get("banked_currency")) == 0 and not bool(legacy_profile_model.get("checkpoint_activated")), "Legacy profile reset clears stale checkpoint and pre-1.0 progression")
+        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 2, "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
+        _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 50, "A checkpoint is ignored unless explicit SAFE activation was recorded")
+        legacy_profile_model.call("collect_run_currency", 7)
+        legacy_profile_model.call("die_and_reset_run")
+        _expect(str(legacy_profile_model.get("current_room_id")) == "entrance", "Death before first checkpoint restarts at the stage entrance")
         var run_model: RefCounted = run_model_script.new()
         run_model.call("begin_run", 424242, 0)
         _expect(run_model.get("rooms").size() == 9, "Roguelite stage graph creates eight traversal regions plus the post-boss sanctum")
