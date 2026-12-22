@@ -80,6 +80,38 @@ func _run() -> void:
             var end_position: Vector3 = visual_slice.get("player").global_position
             _expect(start_position.distance_to(end_position) > 0.1, "3D player responds to analog movement")
             _expect(world_root == null or world_root.position.is_zero_approx(), "Architecture remains fixed while the player moves")
+
+        var slice_enemies: Array = visual_slice.get("enemies")
+        _expect(slice_enemies.size() == 3, "3D slice spawns three hostile combatants")
+        if not slice_enemies.is_empty():
+            var combat_enemy: Variant = slice_enemies[0]
+            var combat_player: CharacterBody3D = visual_slice.get("player")
+            visual_slice.set("player_facing", Vector3(0.0, 0.0, -1.0))
+            combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -1.35)
+            combat_enemy.health = 100
+            visual_slice.set("melee_cooldown", 0.0)
+            visual_slice.call("perform_melee")
+            var after_melee: int = int(combat_enemy.health)
+            _expect(after_melee == 74, "3D melee attack damages a target in front of the player")
+
+            combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -2.4)
+            var bolt: Variant = Node3D.new()
+            bolt.set_script(load("res://scripts/projectile_3d.gd"))
+            bolt.game = visual_slice
+            bolt.direction = Vector3(0.0, 0.0, -1.0)
+            visual_slice.add_child(bolt)
+            bolt.global_position = combat_enemy.global_position + Vector3(0.0, 1.0, 1.0)
+            bolt.call("_physics_process", 0.1)
+            _expect(int(combat_enemy.health) == after_melee - 22, "3D firearm projectile damages and tracks enemies")
+
+            combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -2.0)
+            visual_slice.set("volt_cooldown", 0.0)
+            visual_slice.call("cast_volt")
+            _expect(int(combat_enemy.health) == after_melee - 40, "Volt burst damages nearby enemies")
+
+            var health_before_hit: int = int(visual_slice.get("player_health"))
+            visual_slice.call("take_player_damage", 8)
+            _expect(int(visual_slice.get("player_health")) == health_before_hit - 8, "3D enemy attack reduces player health")
         visual_slice.free()
         await process_frame
 
