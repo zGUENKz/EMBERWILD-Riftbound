@@ -43,8 +43,11 @@ func do_attack() -> void:
     attack_cooldown = 0.42
     game.audio_manager.play_sfx("attack")
     for enemy: Node2D in game.enemies.duplicate():
-        if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) < 40.0:
-            enemy.take_damage(22 + (game.weapon_level - 1) * 7)
+        if not is_instance_valid(enemy):
+            continue
+        var offset: Vector2 = enemy.global_position - global_position
+        if offset.length() <= 46.0 and facing.dot(offset.normalized()) > 0.05:
+            enemy.take_damage(26 + (game.weapon_level - 1) * 7 + game.run_damage_bonus)
 
 func take_damage(amount: int) -> void:
     if invulnerability > 0.0:
