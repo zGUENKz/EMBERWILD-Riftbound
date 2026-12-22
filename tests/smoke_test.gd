@@ -55,7 +55,7 @@ func _run() -> void:
         _expect(lab.get_node_or_null("LabCamera") is Camera3D, "Add-on Lab has an orthographic 3D camera")
         _expect(lab.get_node_or_null("DaiconActorCompatibilityProxy") is CharacterBody3D, "Daicon compatibility bay has a real 3D physics actor")
         _expect(lab.get_node_or_null("Node25D_Concept/BillboardActorSprite") is Sprite3D, "Official 2.5D concept bay creates a billboard Sprite3D actor")
-        _expect(lab.get_node_or_null("CanvasLayer/AddonStatus") is Label, "Add-on Lab reports optional plugin detection")
+        _expect(lab.get("addon_status") is Label, "Add-on Lab reports optional plugin detection")
         _expect(lab.get_child_count() > 10, "TileMapLayer3D baked-tile proxy creates physical tile test geometry")
         lab.free()
         await process_frame
