@@ -162,6 +162,7 @@ func _build_mobile_ui() -> void:
     joystick.position = Vector2(28, 300)
     joystick.size = Vector2(180, 180)
     joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    joystick.size = Vector2(180, 180)
     joystick.position = Vector2(28, -205)
     joystick.move_changed.connect(_on_joystick_changed)
     layer.add_child(joystick)
