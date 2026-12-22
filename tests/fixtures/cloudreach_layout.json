@@ -1,0 +1,28 @@
+{
+  "format": "emberwild.ldtk-layout.v1",
+  "identifier": "Cloudreach_Test",
+  "iid": "test-cloudreach",
+  "pixel_width": 256,
+  "pixel_height": 256,
+  "world_depth": 0,
+  "layers": [
+    {
+      "name": "Ground",
+      "type": "Tiles",
+      "grid_size": 16,
+      "tiles": [
+        {"x": 112, "y": 112, "source": [0, 0], "tile_id": 0, "flip": 0, "alpha": 1.0}
+      ],
+      "entities": []
+    },
+    {
+      "name": "Landmarks",
+      "type": "Entities",
+      "grid_size": 16,
+      "tiles": [],
+      "entities": [
+        {"id": "PlayerStart", "x": 120, "y": 120, "width": 16, "height": 16, "fields": {"district": "Cloudreach"}}
+      ]
+    }
+  ]
+}
