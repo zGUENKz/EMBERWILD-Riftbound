@@ -6,11 +6,12 @@ A world so beautiful that nobody wants to leave, and so deeply broken that it sh
 The visual north star deliberately combines broad atmospheric and architectural ideas associated with BioShock 1, BioShock 2 and BioShock Infinite: underwater Art Deco dystopia, monumental civic interiors, retro-futurist machinery, floating-city spectacle, period propaganda and unsettling beauty. All locations, characters, factions, props, logos and story content remain original to EMBERWILD; no game assets or recognizable protected designs are reproduced.
 
 ## Camera and dimensional language
-- **True elevated 2.5D / isometric-inspired 3/4 camera**, rotated 45 degrees with a compressed vertical field. The player sees both the ground plane and vertical faces of architecture.
-- Movement is screen-relative and translated into world space so touch controls remain intuitive under the rotated camera.
-- Architecture uses layered facades, visible side faces, cornices, arches, pilasters, windows, rails, pipes and cast-shadow silhouettes.
-- Characters and enemies use layered silhouettes, volume shading, ground shadows and directional equipment. The world must never regress to a flat overhead arena.
-- Pixel-art readability is preserved at the 480×270 internal viewport; lighting, particles and atmospheric effects are restrained for Android GL Compatibility.
+- **Target camera: real 3D orthographic 3/4 view**, elevated to show top surfaces, vertical facade depth and readable ground navigation. Do not fake depth with a rotated 2D canvas or flattened sprites.
+- Player movement is camera-relative on the X/Z ground plane; the camera follows smoothly while architecture remains fixed in world space.
+- Architecture uses authored 3D facades, visible side faces, cornices, arches, pilasters, windows, rails, pipes and cast-shadow silhouettes.
+- Characters and enemies use volumetric meshes/rigs, ground shadows and directional equipment. The world must never regress to a flat overhead arena or side-scroller.
+- Pixel-art readability informs silhouettes, textures, UI and VFX; it does not constrain the world to 2D. Lighting and particles remain tuned for Android GL Compatibility.
+- **Migration status:** the production main scene is still the proven legacy 2D gameplay scene. The new real-3D Cloudreach slice is isolated and must pass movement, collision, combat, progression, save and Redmi device QA before replacing it.
 
 ## Art direction
 - **Rapture influence:** aged brass, dark teal, pressure pipes, riveted metal, stained glass, submerged civic grandeur and decayed luxury.
