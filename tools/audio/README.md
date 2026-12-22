@@ -12,4 +12,4 @@ Import the MIDI into LMMS. Replace default instruments with free built-in or CC0
 Open the LMMS master and WAV cues in Audacity. Remove silence, high-pass rumble where appropriate, tame harsh transients, control peaks, and check mono phone-speaker translation. Export OGG Vorbis at a sensible quality setting for Godot. Preserve uncompressed masters and project files.
 
 ## Android safety gate
-The old procedural AudioStream playback caused a native Android AudioTrack callback crash. The runtime AudioManager therefore remains silent until imported assets are integrated with bounded AudioStreamPlayer polyphony and the resulting APK is tested on the Redmi Android 16 device. Do not treat the authoring WAVs or menu toggles as proof of in-game audio.
+The old procedural AudioStream playback caused a native Android AudioTrack callback crash. CI converts the original ambient music and three WAV cues into committed OGG runtime assets. Godot plays them through a bounded four-player AudioStreamPlayer pool. Physical Android playback still requires Redmi Android 16 verification. Do not treat the authoring WAVs or menu toggles as proof of in-game audio.
