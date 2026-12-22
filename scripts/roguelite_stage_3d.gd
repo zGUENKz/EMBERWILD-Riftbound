@@ -84,7 +84,6 @@ func _ready() -> void:
     player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
     _build_room_gates()
-    _build_archive_portal()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
     # The UI builder hides locked actions by default; apply persisted unlocks
@@ -248,7 +247,7 @@ func _build_archive_portal() -> void:
     # A real, deliberate doorway into a separately loaded PackedScene.
     var portal := Node3D.new()
     portal.name = "CloudreachArchivePortal"
-    portal.position = Vector3(0, 0, -8.0)
+    portal.position = ROOM_CENTERS["guardian"] + Vector3(0, 0, -8.0)
     world_root.add_child(portal)
     _box("Archive portal left pier", portal.position + Vector3(-1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
     _box("Archive portal right pier", portal.position + Vector3(1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
@@ -376,7 +375,8 @@ func enemy_defeated(enemy: Node3D) -> void:
         run_model.call("secure_boss_rewards")
         room_cleared["guardian"] = true
         # Boss defeat banks rewards in memory; the Sanctum is the actual save point.
-        _show_notice("RIFT WARDEN DEFEATED — ENTER THE SANCTUM TO SAVE")
+        _build_archive_portal()
+        _show_notice("RIFT WARDEN DEFEATED — THE SANCTUM PORTAL HAS AWAKENED")
         return
     var reward := 4 if active_room_id == "elite" else 3
     _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
@@ -616,8 +616,12 @@ func _update_interaction_target() -> void:
     if in_archive_zone:
         if player.global_position.distance_to(Vector3(0, 0.1, 8.0)) <= 4.2:
             next_target = "archive_exit"
-    elif player.global_position.distance_to(Vector3(0, 0.1, -8.0)) <= 4.2:
-        next_target = "archive_portal"
+        elif bool(run_model.get("boss_defeated")) and player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
+            next_target = "sanctum"
+    elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
+        var portal_position: Vector3 = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -8.0)
+        if player.global_position.distance_to(portal_position) <= 4.2:
+            next_target = "archive_portal"
     if next_target.is_empty() and not in_archive_zone and _is_merchant_room():
         var merchant_position: Vector3 = ROOM_CENTERS[active_room_id] + Vector3(0, 0, -5.8)
         if player.global_position.distance_to(merchant_position) <= 5.4:
@@ -641,9 +645,9 @@ func _update_interaction_target() -> void:
         elif interaction_target == "sanctum":
             interact_button.text = "SKILLS"
         elif interaction_target == "archive_portal":
-            interact_button.text = "ENTER ARCHIVE"
+            interact_button.text = "ENTER SANCTUM"
         elif interaction_target == "archive_exit":
-            interact_button.text = "EXIT ARCHIVE"
+            interact_button.text = "LEAVE SANCTUM"
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
