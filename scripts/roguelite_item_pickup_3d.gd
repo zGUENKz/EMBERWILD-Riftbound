@@ -3,6 +3,8 @@ extends Area3D
 
 var game: Node
 var item_kind := "currency"
+var item_id := ""
+var amount := 0
 var bob_time := 0.0
 var rest_height := 0.55
 
@@ -22,7 +24,7 @@ func _ready() -> void:
         crystal.size = Vector3(0.32, 0.58, 0.32)
         visual.mesh = crystal
         visual.material_override = _mat(Color("#e86f75"), Color("#c83c58"))
-    elif item_kind == "firearm":
+    elif item_kind == "ammo":\n        var ammo_mesh := BoxMesh.new()\n        ammo_mesh.size = Vector3(0.42, 0.28, 0.28)\n        visual.mesh = ammo_mesh\n        visual.material_override = _mat(Color("#d5b45f"), Color("#b58b35"))\n    elif item_kind == "salts":\n        var salts_mesh := SphereMesh.new()\n        salts_mesh.radius = 0.27\n        salts_mesh.height = 0.54\n        visual.mesh = salts_mesh\n        visual.material_override = _mat(Color("#77b9c7"), Color("#4c9ab3"))\n    elif item_kind == "firearm":
         var weapon := BoxMesh.new()
         weapon.size = Vector3(0.75, 0.18, 0.24)
         visual.mesh = weapon
@@ -49,7 +51,7 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
     if body.name != "Pathfinder" or not is_instance_valid(game):
         return
-    game.call("collect_item_pickup", item_kind)
+    game.call("collect_item_pickup", item_kind, item_id, amount)
     if game.has_method("_on_run_drop_collected"):
         game.call("_on_run_drop_collected", self)
     queue_free()
