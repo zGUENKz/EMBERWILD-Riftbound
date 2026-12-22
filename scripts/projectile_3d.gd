@@ -7,6 +7,7 @@ var speed := 14.0
 var damage := 22
 var lifetime := 1.5
 var hit_radius := 0.72
+var is_enemy_projectile := false
 
 func _ready() -> void:
     var bolt := MeshInstance3D.new()
@@ -31,6 +32,15 @@ func _physics_process(delta: float) -> void:
         queue_free()
         return
     global_position += direction.normalized() * speed * delta
+    if is_enemy_projectile:
+        var player: CharacterBody3D = game.get("player")
+        if is_instance_valid(player):
+            var player_offset := player.global_position - global_position
+            player_offset.y = 0.0
+            if player_offset.length() <= hit_radius + 0.25:
+                game.take_player_damage(damage)
+                queue_free()
+        return
     for enemy in game.enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
@@ -40,8 +50,6 @@ func _physics_process(delta: float) -> void:
             enemy.take_damage(damage)
             queue_free()
             return
-    # Projectiles also hit destructible urns and crates. Use the same planar
-    # swept-nearby check as enemy hits so fast bolts cannot pass between frames.
     for prop in game.breakable_props.duplicate():
         if not is_instance_valid(prop):
             game.breakable_props.erase(prop)
