@@ -74,10 +74,6 @@ func _build_world() -> void:
         var tint: Color = ROOM_TINTS[room_id]
         _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(23.5, 0.72, 23.5), tint, true)
         _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
-        for x in [-8.0, 8.0]:
-            for z in [-8.0, 8.0]:
-                _box("Art Deco corner pier", center + Vector3(x, 1.65, z), Vector3(0.72, 3.3, 0.72), Color("#796e5d"), true)
-                _box("Pier brass cap", center + Vector3(x, 3.36, z), Vector3(1.05, 0.18, 1.05), Color("#bd965c"), false)
         _room_landmark(room_id, center)
 
     var links := [
@@ -205,7 +201,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     elif room_id == "guardian":
         _show_notice("RIFT WARDEN — DEFEAT THE GUARDIAN")
     elif bool(run_model.call("get_room", room_id).get("has_merchant", false)):
-        _show_notice("A TRAVELLING MERCHANT HAS SET UP SHOP")
+        _show_notice("THE WAYFARER — SUPPLIES & UPGRADES")
     elif not initial:
         _show_notice(str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper() + " / " + room_id.replace("_", " ").to_upper())
     if not room_cleared.has(room_id):
@@ -232,7 +228,7 @@ func _spawn_stage_enemy(at: Vector3, boss: bool) -> void:
     enemy.target = player
     enemy.position = at
     enemy.is_boss = boss
-    enemy.health = 125 if boss else 30
+    enemy.health = 104 if boss else 24
     enemy.move_speed = 1.55 if boss else 2.25
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else Vector3.ONE
     add_child(enemy)
