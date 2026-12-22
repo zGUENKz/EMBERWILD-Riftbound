@@ -123,7 +123,16 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$APKSIGNER" verify --verbose "build/$APK_NAME"
 
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EMBERWILD-Riftbound-Android-v${{ steps.version.outputs.value }}
+          path: build/${{ env.APK_NAME }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish versioned APK to GitHub Release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.value }}
