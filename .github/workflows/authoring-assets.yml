@@ -46,6 +46,13 @@ jobs:
           test -s assets/audio/rift_activation_source.wav
           test -s assets/audio/fire_shot_source.wav
           test -s assets/audio/cloudreach_ambience_source.wav
+          test -s assets/audio/player_hit_source.wav
+          test -s assets/audio/enemy_down_source.wav
+          test -s assets/audio/volt_discharge_source.wav
+          test -s assets/audio/pickup_source.wav
+          test -s assets/audio/craft_source.wav
+          test -s assets/audio/camp_transition_source.wav
+          test -s assets/audio/death_source.wav
 
       - name: Encode imported OGG runtime audio
         run: |
