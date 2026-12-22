@@ -24,9 +24,15 @@ var fire_cooldown := 0.0
 var volt_cooldown := 0.0
 var defeated_count := 0
 var combat_hud: Label
+var audio_manager: Node
 var blender_model_loaded := false
 
 func _ready() -> void:
+    audio_manager = Node.new()
+    audio_manager.set_script(load("res://scripts/audio_manager.gd"))
+    audio_manager.name = "AudioManager"
+    add_child(audio_manager)
+    audio_manager.call("set_music_enabled", true)
     _build_world()
     _build_player()
     _build_enemies()
@@ -203,17 +209,20 @@ func _spawn_enemy(at: Vector3) -> void:
 func enemy_defeated(enemy: Node3D) -> void:
     enemies.erase(enemy)
     defeated_count += 1
+    audio_manager.call("play_sfx", "enemy_down")
 
 func take_player_damage(amount: int) -> void:
     if player_invulnerability > 0.0 or player_health <= 0:
         return
     player_health = maxi(0, player_health - amount)
+    audio_manager.call("play_sfx", "hit")
     player_invulnerability = 0.72
 
 func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = 0.46
+    audio_manager.call("play_sfx", "attack")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
@@ -226,6 +235,7 @@ func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0:
         return
     fire_cooldown = 0.34
+    audio_manager.call("play_sfx", "fire")
     var projectile: Variant = Node3D.new()
     projectile.set_script(load("res://scripts/projectile_3d.gd"))
     projectile.game = self
@@ -237,6 +247,7 @@ func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0:
         return
     volt_cooldown = 2.8
+    audio_manager.call("play_sfx", "boss")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
