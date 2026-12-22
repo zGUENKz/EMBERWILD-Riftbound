@@ -64,6 +64,7 @@ func _run() -> void:
         _expect(slice_joystick != null, "3D slice creates a mobile analog joystick")
         var world_root: Node3D = visual_slice.get_node_or_null("CloudreachArtDecoDistrict")
         _expect(world_root != null, "3D architecture is parented to a stationary world root")
+        _expect(bool(visual_slice.get("blender_model_loaded")), "3D slice imports the Blender-authored Cloudreach GLB")
         if world_root != null:
             _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
         if slice_joystick != null:
@@ -130,6 +131,11 @@ func _run() -> void:
     var player: Node = game.get("player")
     _expect(player != null, "Player is created on startup")
     _expect(game.get("audio_manager") != null, "Audio manager is created on startup")
+    var audio_manager: Node = game.get("audio_manager")
+    var music_player: AudioStreamPlayer = audio_manager.get("music_player")
+    _expect(music_player != null and music_player.stream is AudioStreamOggVorbis, "Imported Cloudreach OGG music loads into AudioStreamPlayer")
+    _expect(audio_manager.get("sfx_players").size() == 4, "SFX playback uses a bounded four-player pool")
+    _expect(audio_manager.get("sfx_streams").size() == 4, "Menu, pickup, impact and Rift OGG cues are loaded")
     var title_button: Button = game.get("menu_start_button")
     var preview_button: Button = game.get("preview_button")
     _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
