@@ -301,7 +301,7 @@ func _run() -> void:
         _expect(resumed_player != null and resumed_player.global_position.distance_to(Vector3(0, 0.1, -117)) < 0.2, "Continue places the player at the saved SAFE spawn point")
         _expect(bool(resumed_stage.get("fire_unlocked")) and bool(resumed_stage.get("volt_unlocked")), "Continue restores firearm and Volt power unlocks")
         _expect(str(resumed_stage.get("current_weapon")) == "RIFT PISTOL", "Continue restores the equipped firearm")
-        var resumed_touch: Control = resumed_stage.get("combat_touch_layer")
+        var resumed_touch: Node2D = resumed_stage.get("combat_touch_layer")
         _expect(resumed_touch.get_node("Touch_fire").visible and resumed_touch.get_node("Touch_volt").visible, "Continue restores mobile fire and power buttons")
         resumed_stage.free()
         await process_frame
