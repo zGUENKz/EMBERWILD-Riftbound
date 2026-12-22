@@ -129,6 +129,9 @@ def build_sfx():
         env = math.exp(-20 * t)
         return env * (0.48 * math.sin(2 * math.pi * (105 - 48*t) * t) +
                       0.12 * noise[min(int(t * 44100), 44099)])
+    def fire(t, d):
+        env = math.exp(-18.0 * t)
+        return env * (0.36 * math.sin(2 * math.pi * (240 - 90 * t) * t) + 0.18 * noise[min(int(t * 44100), 44099)])
     def rift(t, d):
         env = math.sin(math.pi * min(1.0, t / d)) ** 1.5
         sweep = 115 + 420 * t / d
@@ -137,6 +140,7 @@ def build_sfx():
     write_wav("menu_bell_source.wav", 0.9, bell)
     write_wav("melee_impact_source.wav", 0.32, impact)
     write_wav("rift_activation_source.wav", 1.8, rift)
+    write_wav("fire_shot_source.wav", 0.24, fire)
 
 OUT.mkdir(parents=True, exist_ok=True)
 build_midi()
