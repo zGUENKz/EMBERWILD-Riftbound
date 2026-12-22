@@ -584,6 +584,7 @@ func _interact() -> void:
     elif interaction_target == "merchant":
         _show_notice("THE WAYFARER — SELECT YOUR SUPPLIES")
     elif interaction_target == "sanctum":
+        _rest_at_checkpoint()
         _save_profile()
         _show_notice("RIFT SANCTUM — SAFE POINT SECURED")
     interaction_open = true
