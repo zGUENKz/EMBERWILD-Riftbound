@@ -1,4 +1,6 @@
 extends Node3D
+
+const TouchPad = preload("res://scripts/touch_action_pad.gd")
 ## First real 3D vertical slice: authored geometry, orthographic camera and mobile analog input.
 ## Kept separate from the legacy 2D scene until the slice passes device QA.
 
@@ -26,6 +28,7 @@ var defeated_count := 0
 var combat_hud: Label
 var audio_manager: Node
 var blender_model_loaded := false
+var combat_touch_layer: Node2D
 
 func _ready() -> void:
     audio_manager = Node.new()
@@ -282,9 +285,14 @@ func _build_mobile_ui() -> void:
     hint.add_theme_font_size_override("font_size", 10)
     layer.add_child(hint)
 
-    _action_button(layer, "MELEE", Vector2(-245, -78), Callable(self, "perform_melee"))
-    _action_button(layer, "FIRE", Vector2(-165, -78), Callable(self, "fire_weapon"))
-    _action_button(layer, "VOLT", Vector2(-85, -78), Callable(self, "cast_volt"))
+    # TouchScreenButton is essential here: unlike a normal Button it supports
+    # separate touch IDs, so steering never blocks an attack finger.
+    combat_touch_layer = Node2D.new()
+    combat_touch_layer.name = "MultiTouchCombatPad"
+    layer.add_child(combat_touch_layer)
+    TouchPad.add_button(combat_touch_layer, "attack", "MELEE", Vector2(304, 226), 27.0)
+    TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(374, 226), 27.0)
+    TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(444, 226), 27.0)
     var title_button := Button.new()
     title_button.text = "TITLE"
     title_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
