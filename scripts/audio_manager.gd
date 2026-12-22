@@ -65,6 +65,8 @@ func play_sfx(kind: String) -> void:
     var key := kind
     if kind == "boss":
         key = "volt"
+    elif kind == "heal":
+        key = "pickup"
     if not sfx_streams.has(key):
         return
     var stream: AudioStream = sfx_streams[key]
