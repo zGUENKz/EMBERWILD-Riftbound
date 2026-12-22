@@ -73,6 +73,7 @@ func _run() -> void:
         _expect(str(run_model.get("current_room_id")) == "checkpoint", "Death returns the player to the last activated checkpoint")
         run_model.call("load_checkpoint_data", checkpoint_data)
         _expect(int(run_model.get("banked_currency")) == 3 and int(run_model.get("permanent_upgrades").get("vitality")) == 1, "Checkpoint profile restores secured currency and permanent upgrades")
+        _expect(int(run_model.get("seed_value")) != 424242, "Checkpoint reload starts a fresh run seed instead of repeating old loot placement")
         run_model.call("travel_to", "elite")
         run_model.call("travel_to", "checkpoint")
         run_model.call("travel_to", "guardian")
