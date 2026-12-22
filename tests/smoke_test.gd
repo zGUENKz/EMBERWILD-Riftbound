@@ -11,6 +11,8 @@ func _run() -> void:
         "res://scripts/roguelite_run.gd",
         "res://scripts/infinite_arsenal.gd",
         "res://scripts/roguelite_item_pickup_3d.gd",
+        "res://scripts/infinite_arsenal.gd",
+        "res://scripts/roguelite_item_pickup_3d.gd",
         "res://scripts/roguelite_stage_3d.gd",
         "res://scripts/roguelite_pickup_3d.gd",
         "res://scripts/cloudreach_archive_zone.gd",
