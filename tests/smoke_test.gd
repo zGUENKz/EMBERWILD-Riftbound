@@ -314,6 +314,11 @@ func _run() -> void:
         _expect(not roguelite.get("vitality_button").visible and not roguelite.get("ward_button").visible, "Post-boss sanctum hides baseline stat upgrades")
         var test_pickup_script: GDScript = load("res://scripts/roguelite_item_pickup_3d.gd")
         _expect(test_pickup_script != null, "Ground weapon and power pickup script parses")
+        var arsenal_script: GDScript = load("res://scripts/infinite_arsenal.gd")
+        _expect(arsenal_script != null, "BioShock Infinite-inspired arsenal catalog parses")
+        _expect(arsenal_script.FIREARMS.size() >= 10 and arsenal_script.VIGORS.size() == 6, "Arsenal catalog includes ten firearms and six Vigors")
+        _expect(str(arsenal_script.MELEE["sky_hook"]["name"]) == "Sky-Hook", "Sky-Hook is the starting melee identity")
+        _expect(int(arsenal_script.VIGORS["shock_jockey"]["cost"]) > 0, "Vigors define a Salts cost")
         roguelite.free()
         await process_frame
 
