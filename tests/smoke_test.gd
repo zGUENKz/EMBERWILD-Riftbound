@@ -194,7 +194,7 @@ func _run() -> void:
         _expect(bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") is Node3D, "Boss portal loads the central refuge as a separate scene")
         _expect(str(roguelite.get("run_model").get("current_room_id")) == "rift_sanctum" and bool(roguelite.get("run_model").call("can_save_here")), "Sanctum is the single post-boss Hub and an explicit save point")
         _expect(FileAccess.file_exists("user://emberwild_roguelite.json"), "Entering the central Hub writes a valid local checkpoint snapshot")
-        _expect(roguelite.get("world_root").get_parent() == null, "Entering the central refuge unloads overworld geometry and physics")
+        _expect(roguelite.get("world_root").get_parent() == roguelite and not roguelite.get("world_root").visible, "Entering the central refuge suspends overworld rendering and physics without orphaning the scene")
         _expect(roguelite.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Central refuge scene contains its own architecture and NPC")
         _expect(stage_player.get_parent() == roguelite, "Player and camera persist across dedicated zone transitions")
         stage_player.global_position = Vector3(0, 0.1, 8.0)
@@ -370,7 +370,7 @@ func _run() -> void:
         await process_frame
         _expect(str(sanctum_resumed_stage.get("active_room_id")) == "rift_sanctum" and bool(sanctum_resumed_stage.get("in_archive_zone")), "Continue from a Sanctum save loads directly into the central Hub")
         _expect(sanctum_resumed_stage.get("world_root").find_child("PostBossSanctumPortal", true, false) != null, "Sanctum Continue rebuilds the return portal in the overworld")
-        _expect(sanctum_resumed_stage.get("world_root").get_parent() == null and sanctum_resumed_stage.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D, "Sanctum Continue restores the dedicated interior and unloads overworld geometry")
+        _expect(sanctum_resumed_stage.get("world_root").get_parent() == sanctum_resumed_stage and not sanctum_resumed_stage.get("world_root").visible and sanctum_resumed_stage.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D, "Sanctum Continue restores the dedicated interior and suspends the owned overworld")
         _expect(bool(sanctum_resumed_stage.get("fire_unlocked")) and bool(sanctum_resumed_stage.get("volt_unlocked")), "Sanctum Continue restores the saved weapon and power loadout")
         sanctum_resumed_stage.call("_exit_archive_zone")
         _expect(not bool(sanctum_resumed_stage.get("in_archive_zone")) and sanctum_resumed_stage.get("world_root").get_parent() == sanctum_resumed_stage, "Sanctum Continue can leave the Hub through its restored portal")
