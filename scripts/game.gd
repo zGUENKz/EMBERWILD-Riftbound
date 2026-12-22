@@ -20,6 +20,8 @@ var wood := 0
 var camp_level := 1
 var weapon_level := 1
 var potions := 0
+var biome_name := "Mosswood"
+var boss_spawned := false
 var notice := "Explore the wild. Return to camp with resources."
 var notice_time := 5.0
 
@@ -39,6 +41,7 @@ var return_button: Button
 func _ready() -> void:
     randomize()
     _load_progress()
+    _update_biome()
     audio_manager = AudioManager.new()
     add_child(audio_manager)
     _spawn_player()
@@ -161,7 +164,10 @@ func _process(delta: float) -> void:
     if phase == Phase.EXPEDITION:
         spawn_timer -= delta
         if spawn_timer <= 0.0 and enemies.size() < 7:
-            _spawn_enemy()
+            if run_kills >= 5 and not boss_spawned:
+                _spawn_boss()
+            else:
+                _spawn_enemy()
             spawn_timer = maxf(1.25, 3.5 - float(camp_level) * 0.15)
         if player.health <= 0:
             _end_expedition(false)
@@ -173,10 +179,28 @@ func _spawn_enemy() -> void:
     enemy.set_script(EnemyScript)
     enemy.target = player
     enemy.game = self
+    enemy.health = 36 + (camp_level - 1) * 12
+    enemy.move_speed = 29.0 + float(camp_level - 1) * 1.2
     var angle := randf() * TAU
     enemy.position = player.position + Vector2.RIGHT.rotated(angle) * randf_range(145.0, 210.0)
     add_child(enemy)
     enemies.append(enemy)
+
+func _spawn_boss() -> void:
+    var boss: Variant = Node2D.new()
+    boss.set_script(EnemyScript)
+    boss.target = player
+    boss.game = self
+    boss.is_boss = true
+    boss.health = 190 + camp_level * 35
+    boss.move_speed = 20.0 + float(camp_level) * 0.8
+    boss.position = player.position + Vector2(0, -190)
+    add_child(boss)
+    enemies.append(boss)
+    boss_spawned = true
+    notice = "RIFT WARDEN — an elite creature has entered the field!"
+    notice_time = 4.0
+    audio_manager.play_sfx("boss")
 
 func spawn_pickup(at: Vector2, kind: String, amount: int) -> void:
     var pickup: Variant = Node2D.new()
@@ -188,12 +212,17 @@ func spawn_pickup(at: Vector2, kind: String, amount: int) -> void:
     add_child(pickup)
     pickups.append(pickup)
 
-func enemy_defeated(enemy: Node2D) -> void:
+func enemy_defeated(enemy: Variant) -> void:
     run_kills += 1
     audio_manager.play_sfx("enemy_down")
-    if randf() < 0.9:
+    if enemy.is_boss:
+        spawn_pickup(enemy.position, "essence", 8 + camp_level * 2)
+        spawn_pickup(enemy.position + Vector2(12, 0), "wood", 5)
+        notice = "RIFT WARDEN DEFEATED — rare resources recovered!"
+        notice_time = 4.0
+    elif randf() < 0.9:
         spawn_pickup(enemy.position, "essence", randi_range(1, 2))
-    if randf() < 0.5:
+    if not enemy.is_boss and randf() < 0.5:
         spawn_pickup(enemy.position + Vector2(10, 0), "wood", 1)
     enemies.erase(enemy)
 
@@ -214,6 +243,8 @@ func start_expedition() -> void:
     phase = Phase.EXPEDITION
     run_kills = 0
     run_essence = 0
+    boss_spawned = false
+    _update_biome()
     player.health = player.max_health
     player.position = Vector2.ZERO
     notice = "The rift is active. Gather resources and survive."
@@ -258,12 +289,21 @@ func _end_expedition(survived: bool) -> void:
     audio_manager.set_music_mode("camp")
     _save_progress()
 
+func _update_biome() -> void:
+    if camp_level >= 5:
+        biome_name = "Frost Hollow"
+    elif camp_level >= 3:
+        biome_name = "Ashen Fen"
+    else:
+        biome_name = "Mosswood"
+
 func upgrade_camp() -> void:
     var cost := 5 + camp_level * 4
     if banked_essence >= cost and wood >= 3:
         banked_essence -= cost
         wood -= 3
         camp_level += 1
+        _update_biome()
         player.max_health += 10
         player.health = player.max_health
         notice = "Camp upgraded! Maximum HP increased by 10."
@@ -347,7 +387,7 @@ func _refresh_ui() -> void:
         return
     var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
     hud.text = "EMBERWILD | %s  HP %d/%d" % [phase_name, player.health, player.max_health]
-    inventory_label.text = "Essence %d (+%d)  Wood %d  Potions %d  Camp %d  Blade %d" % [banked_essence, run_essence, wood, potions, camp_level, weapon_level]
+    inventory_label.text = "%s | Essence %d (+%d) Wood %d Potions %d Camp %d Blade %d" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
     notice_label.text = notice if notice_time > 0.0 else "Move: WASD / touch pad   Attack: Space / button"
     
 func _draw() -> void:
@@ -360,7 +400,15 @@ func _draw() -> void:
     for x in range(start_x, int(area.end.x) + tile_size, tile_size):
         for y in range(start_y, int(area.end.y) + tile_size, tile_size):
             var variation := abs((x * 13 + y * 7) % 5)
-            var ground := Color("#203832") if variation < 3 else Color("#263d35")
+            var ground_a := Color("#203832")
+            var ground_b := Color("#263d35")
+            if biome_name == "Ashen Fen":
+                ground_a = Color("#302f2a")
+                ground_b = Color("#403b32")
+            elif biome_name == "Frost Hollow":
+                ground_a = Color("#263943")
+                ground_b = Color("#354c59")
+            var ground := ground_a if variation < 3 else ground_b
             draw_rect(Rect2(Vector2(x, y), Vector2(23, 23)), ground)
             if variation == 0:
                 draw_rect(Rect2(Vector2(x + 7, y + 8), Vector2(2, 2)), Color("#49634b"))
