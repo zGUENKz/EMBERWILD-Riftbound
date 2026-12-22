@@ -1,0 +1,234 @@
+extends Node3D
+## First real 3D vertical slice: authored geometry, orthographic camera and mobile analog input.
+## Kept separate from the legacy 2D scene until the slice passes device QA.
+
+const STONE := Color("#c9bda5")
+const STONE_DARK := Color("#756b5c")
+const BRASS := Color("#ad854c")
+const GLASS := Color("#4d9b9b")
+const TEAL := Color("#142d36")
+const RIFT := Color("#9465c4")
+
+var player: CharacterBody3D
+var camera: Camera3D
+var move_vector := Vector2.ZERO
+var joystick: Control
+var world_root: Node3D
+
+func _ready() -> void:
+    _build_world()
+    _build_player()
+    _build_camera()
+    _build_mobile_ui()
+    _build_lighting()
+
+func _physics_process(delta: float) -> void:
+    if not is_instance_valid(player):
+        return
+    var input_dir := move_vector
+    if input_dir.length() < 0.08:
+        input_dir = Vector2(
+            Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+            Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
+        )
+    input_dir = input_dir.limit_length(1.0)
+    # Camera-relative ground movement. The camera looks from the south-east.
+    var forward := Vector3(-0.707, 0.0, -0.707)
+    var right := Vector3(0.707, 0.0, -0.707)
+    var wish := (right * input_dir.x + forward * -input_dir.y).normalized()
+    player.velocity.x = wish.x * 4.2
+    player.velocity.z = wish.z * 4.2
+    player.velocity.y -= 18.0 * delta
+    player.move_and_slide()
+    if wish.length() > 0.05:
+        player.rotation.y = atan2(wish.x, wish.z)
+    if is_instance_valid(camera):
+        camera.global_position = camera.global_position.lerp(player.global_position + Vector3(10.0, 13.0, 10.0), minf(1.0, delta * 5.0))
+        camera.look_at(player.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+
+func _build_world() -> void:
+    world_root = Node3D.new()
+    world_root.name = "CloudreachArtDecoDistrict"
+    add_child(world_root)
+    _box("Marble promenade", Vector3(0, -0.35, 0), Vector3(28, 0.7, 28), STONE, true)
+    # Large raised plinths, visible side faces and brass cornices anchor buildings to world space.
+    _building(Vector3(-7.0, 0.0, -7.0), Vector3(7.0, 5.2, 7.0), STONE_DARK)
+    _building(Vector3(8.0, 0.0, -8.0), Vector3(6.0, 4.0, 8.0), Color("#a69b85"))
+    _building(Vector3(-9.0, 0.0, 8.0), Vector3(5.0, 3.5, 6.0), Color("#5b6a68"))
+    # Deco pilasters, inset illuminated windows and stepped roofline.
+    for x in [-9.5, -7.0, -4.5]:
+        _column(Vector3(x, 0.0, -10.56), 4.8)
+        _window(Vector3(x, 2.8, -10.62))
+    for x in [6.0, 8.0, 10.0]:
+        _column(Vector3(x, 0.0, -12.08), 3.6)
+        _window(Vector3(x, 2.1, -12.14))
+    # Grand monumental arch: two piers, lintel and inset glowing portal.
+    _box("Arch left pier", Vector3(-1.9, 2.0, -9.0), Vector3(0.8, 4.0, 0.9), STONE_DARK, true)
+    _box("Arch right pier", Vector3(1.9, 2.0, -9.0), Vector3(0.8, 4.0, 0.9), STONE_DARK, true)
+    _box("Arch crown", Vector3(0, 4.0, -9.0), Vector3(4.6, 0.8, 0.9), BRASS, true)
+    _box("Rift glass", Vector3(0, 1.9, -9.48), Vector3(2.6, 3.0, 0.08), GLASS, false)
+    # Elevated transit bridge and railings.
+    _box("Elevated transit bridge", Vector3(0, 3.1, 5.8), Vector3(17, 0.45, 2.2), STONE_DARK, true)
+    for x in range(-8, 9, 2):
+        _box("Bridge baluster", Vector3(float(x), 3.65, 4.82), Vector3(0.18, 0.65, 0.18), BRASS, true)
+        _box("Bridge baluster", Vector3(float(x), 3.65, 6.78), Vector3(0.18, 0.65, 0.18), BRASS, true)
+    # Fixed street furniture: all props are children of the world, never camera/player.
+    for z in [-3.0, 2.0, 9.0]:
+        _street_lamp(Vector3(4.0, 0.0, z))
+        _street_lamp(Vector3(-4.0, 0.0, z))
+    _pressure_pipe(Vector3(-12.0, 1.8, 0.0), Vector3(0.35, 0.35, 22.0))
+    _box("Brass pipe band", Vector3(-12.0, 2.15, 0.0), Vector3(0.48, 0.12, 22.0), BRASS, false)
+    _rift_seam(Vector3(3.0, 0.02, -1.0))
+
+func _build_player() -> void:
+    player = CharacterBody3D.new()
+    player.name = "Pathfinder"
+    player.position = Vector3(0, 1.1, 2.0)
+    add_child(player)
+    var collider := CollisionShape3D.new()
+    var capsule := CapsuleShape3D.new()
+    capsule.radius = 0.38
+    capsule.height = 1.55
+    collider.shape = capsule
+    collider.position.y = 0.78
+    player.add_child(collider)
+    var coat := _material(Color("#7c4542"), 0.72)
+    var body := MeshInstance3D.new()
+    var body_mesh := CapsuleMesh.new()
+    body_mesh.radius = 0.38
+    body_mesh.height = 1.35
+    body.mesh = body_mesh
+    body.material_override = coat
+    body.position.y = 0.85
+    player.add_child(body)
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.25
+    head_mesh.height = 0.5
+    head.mesh = head_mesh
+    head.material_override = _material(Color("#c69a78"), 0.8)
+    head.position = Vector3(0, 1.65, 0)
+    player.add_child(head)
+    var pack := MeshInstance3D.new()
+    var pack_mesh := BoxMesh.new()
+    pack_mesh.size = Vector3(0.48, 0.55, 0.24)
+    pack.mesh = pack_mesh
+    pack.material_override = _material(BRASS, 0.45)
+    pack.position = Vector3(0, 1.0, 0.28)
+    player.add_child(pack)
+    var shadow := MeshInstance3D.new()
+    var shadow_mesh := CylinderMesh.new()
+    shadow_mesh.top_radius = 0.55
+    shadow_mesh.bottom_radius = 0.55
+    shadow_mesh.height = 0.025
+    shadow.mesh = shadow_mesh
+    shadow.material_override = _material(Color("#111820"), 1.0)
+    shadow.position.y = -0.9
+    player.add_child(shadow)
+
+func _build_camera() -> void:
+    camera = Camera3D.new()
+    camera.name = "OrthographicIsometricCamera"
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = 17.0
+    camera.position = Vector3(10, 13, 12)
+    add_child(camera)
+    camera.current = true
+    camera.look_at(Vector3.ZERO, Vector3.UP)
+
+func _build_lighting() -> void:
+    var environment_node := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_SKY
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color("#82939a")
+    environment.ambient_light_energy = 0.48
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment_node.environment = environment
+    add_child(environment_node)
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -35, 0)
+    sun.light_color = Color("#f5dfb9")
+    sun.light_energy = 1.35
+    sun.shadow_enabled = true
+    add_child(sun)
+
+func _build_mobile_ui() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    joystick = Control.new()
+    joystick.set_script(load("res://scripts/analog_joystick.gd"))
+    joystick.name = "AnalogJoystick"
+    joystick.position = Vector2(28, 300)
+    joystick.size = Vector2(180, 180)
+    joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    joystick.position = Vector2(28, -205)
+    joystick.move_changed.connect(_on_joystick_changed)
+    layer.add_child(joystick)
+    var hint := Label.new()
+    hint.text = "DRAG TO MOVE"
+    hint.position = Vector2(28, -222)
+    hint.add_theme_color_override("font_color", Color("#ead8b7"))
+    hint.add_theme_font_size_override("font_size", 13)
+    layer.add_child(hint)
+
+func _on_joystick_changed(value: Vector2) -> void:
+    move_vector = value
+
+func _box(label: String, at: Vector3, dimensions: Vector3, tint: Color, solid: bool) -> void:
+    var holder := StaticBody3D.new() if solid else Node3D.new()
+    holder.name = label
+    holder.position = at
+    world_root.add_child(holder)
+    var mesh_node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    mesh_node.mesh = mesh
+    mesh_node.material_override = _material(tint, 0.68)
+    holder.add_child(mesh_node)
+    if solid:
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = dimensions
+        collision.shape = shape
+        holder.add_child(collision)
+
+func _building(at: Vector3, dimensions: Vector3, tint: Color) -> void:
+    _box("Art Deco building mass", at + Vector3(0, dimensions.y * 0.5, 0), dimensions, tint, true)
+    _box("Stepped brass cornice", at + Vector3(0, dimensions.y + 0.12, 0), Vector3(dimensions.x + 0.6, 0.24, dimensions.z + 0.6), BRASS, false)
+
+func _column(at: Vector3, height: float) -> void:
+    _box("Fluted stone pilaster", at + Vector3(0, height * 0.5, 0), Vector3(0.48, height, 0.5), STONE, true)
+    _box("Pilaster capital", at + Vector3(0, height, 0), Vector3(0.9, 0.22, 0.9), BRASS, false)
+
+func _window(at: Vector3) -> void:
+    _box("Window brass frame", at, Vector3(1.0, 1.5, 0.12), BRASS, false)
+    _box("Stained glass", at + Vector3(0, 0, 0.08), Vector3(0.72, 1.2, 0.06), GLASS, false)
+
+func _street_lamp(at: Vector3) -> void:
+    _box("Lamp post", at + Vector3(0, 1.2, 0), Vector3(0.12, 2.4, 0.12), BRASS, true)
+    _box("Lamp housing", at + Vector3(0, 2.5, 0), Vector3(0.55, 0.45, 0.55), Color("#e0bd7a"), false)
+    var light := OmniLight3D.new()
+    light.position = at + Vector3(0, 2.5, 0)
+    light.light_color = Color("#f3c982")
+    light.light_energy = 0.7
+    light.omni_range = 5.0
+    world_root.add_child(light)
+
+func _pressure_pipe(at: Vector3, dimensions: Vector3) -> void:
+    _box("Riveted pressure pipe", at, dimensions, TEAL, true)
+
+func _rift_seam(at: Vector3) -> void:
+    _box("Rift fracture", at, Vector3(0.12, 0.035, 5.0), RIFT, false)
+    var glow := OmniLight3D.new()
+    glow.position = at + Vector3(0, 0.5, 0)
+    glow.light_color = RIFT
+    glow.light_energy = 1.1
+    glow.omni_range = 4.5
+    world_root.add_child(glow)
+
+func _material(tint: Color, roughness: float) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.roughness = roughness
+    return material
