@@ -6,7 +6,10 @@ var amount := 1
 var bob := 0.0
 
 func _process(delta: float) -> void:
-    if is_instance_valid(game) and (not game.game_started or game.game_paused):
+    if not is_instance_valid(game):
+        queue_free()
+        return
+    if not game.game_started or game.game_paused or game.phase != 1:
         return
     bob += delta
     if is_instance_valid(game.player) and global_position.distance_to(game.player.global_position) < 15.0:
