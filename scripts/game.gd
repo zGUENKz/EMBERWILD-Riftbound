@@ -14,6 +14,7 @@ var has_save_data := false
 var game_paused := false
 var menu_start_button: Button
 var preview_button: Button
+var addon_lab_button: Button
 var gameplay_layer: CanvasLayer
 var menu_layer: CanvasLayer
 var menu_root: Control
@@ -291,7 +292,7 @@ func _build_title_menu() -> void:
     # Compact Art Deco navigation card on the right.
     var panel := Panel.new()
     panel.position = Vector2(275, 39)
-    panel.size = Vector2(175, 196)
+    panel.size = Vector2(175, 218)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#0c2029")
     panel_style.bg_color.a = 0.94
@@ -319,10 +320,12 @@ func _build_title_menu() -> void:
     preview_button.pressed.connect(_open_3d_preview)
     var settings := _button(panel, "SETTINGS", Vector2(17, 118), Vector2(141, 30))
     settings.pressed.connect(_open_settings)
+    addon_lab_button = _button(panel, "ADD-ON LAB", Vector2(17, 154), Vector2(141, 28))
+    addon_lab_button.pressed.connect(_open_addon_lab)
 
     var offline := Label.new()
     offline.text = "OFFLINE  •  SINGLE PLAYER"
-    offline.position = Vector2(0, 163)
+    offline.position = Vector2(0, 190)
     offline.size = Vector2(175, 16)
     offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     offline.add_theme_font_size_override("font_size", 8)
@@ -361,6 +364,9 @@ func _build_title_menu() -> void:
 
 func _open_3d_preview() -> void:
     get_tree().change_scene_to_file("res://scenes/visual_slice_3d.tscn")
+
+func _open_addon_lab() -> void:
+    get_tree().change_scene_to_file("res://scenes/addon_lab.tscn")
 
 func _enter_game() -> void:
     game_started = true
