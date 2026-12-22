@@ -233,67 +233,113 @@ func _build_title_menu() -> void:
     menu_root = Control.new()
     menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     menu_layer.add_child(menu_root)
-    var backdrop := ColorRect.new()
+
+    var backdrop := Control.new()
     backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    backdrop.color = Color("#071a27")
+    backdrop.set_script(load("res://scripts/title_backdrop.gd"))
     menu_root.add_child(backdrop)
+
+    # Left-side title treatment: cinematic hierarchy with generous breathing room.
+    var eyebrow := Label.new()
+    eyebrow.text = "A WORLD BETWEEN WORLDS"
+    eyebrow.position = Vector2(30, 48)
+    eyebrow.size = Vector2(220, 18)
+    eyebrow.add_theme_font_size_override("font_size", 9)
+    eyebrow.add_theme_color_override("font_color", Color("#b9c7b8"))
+    menu_root.add_child(eyebrow)
+
+    var title := Label.new()
+    title.text = "EMBER\nWILD"
+    title.position = Vector2(26, 70)
+    title.size = Vector2(225, 108)
+    title.add_theme_font_size_override("font_size", 46)
+    title.add_theme_color_override("font_color", Color("#f2dfb4"))
+    title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.65))
+    title.add_theme_constant_override("shadow_offset_x", 2)
+    title.add_theme_constant_override("shadow_offset_y", 3)
+    menu_root.add_child(title)
+
+    var subtitle := Label.new()
+    subtitle.text = "R I F T B O U N D"
+    subtitle.position = Vector2(31, 174)
+    subtitle.size = Vector2(220, 20)
+    subtitle.add_theme_font_size_override("font_size", 12)
+    subtitle.add_theme_color_override("font_color", Color("#d0a96c"))
+    menu_root.add_child(subtitle)
+
+    var lore := Label.new()
+    lore.text = "THE CITY ABOVE WAS BUILT\nTO FORGET WHAT LIES BELOW."
+    lore.position = Vector2(32, 207)
+    lore.size = Vector2(215, 34)
+    lore.add_theme_font_size_override("font_size", 9)
+    lore.add_theme_color_override("font_color", Color("#c0c9bd"))
+    menu_root.add_child(lore)
+
+    # Compact Art Deco navigation card on the right.
     var panel := Panel.new()
-    panel.position = Vector2(95, 18)
-    panel.size = Vector2(290, 234)
+    panel.position = Vector2(275, 55)
+    panel.size = Vector2(175, 166)
     var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color("#102d3a")
-    panel_style.border_color = Color("#d2a45e")
+    panel_style.bg_color = Color("#0c2029")
+    panel_style.bg_color.a = 0.94
+    panel_style.border_color = Color("#c49a5b")
     panel_style.set_border_width_all(2)
-    panel_style.set_corner_radius_all(0)
+    panel_style.set_corner_radius_all(2)
+    panel_style.shadow_color = Color(0, 0, 0, 0.45)
+    panel_style.shadow_size = 12
     panel.add_theme_stylebox_override("panel", panel_style)
     menu_root.add_child(panel)
-    var title := Label.new()
-    title.text = "EMBERWILD"
-    title.position = Vector2(0, 18)
-    title.size = Vector2(290, 34)
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 25)
-    title.add_theme_color_override("font_color", Color("#f0d69c"))
-    panel.add_child(title)
-    var subtitle := Label.new()
-    subtitle.text = "R I F T B O U N D   //   A WORLD BETWEEN WORLDS"
-    subtitle.position = Vector2(0, 52)
-    subtitle.size = Vector2(290, 20)
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 10)
-    subtitle.add_theme_color_override("font_color", Color("#a8d7bd"))
-    panel.add_child(subtitle)
-    menu_start_button = _button(panel, "START GAME", Vector2(65, 91), Vector2(160, 34))
+
+    var menu_heading := Label.new()
+    menu_heading.text = "EXPEDITION"
+    menu_heading.position = Vector2(0, 15)
+    menu_heading.size = Vector2(175, 20)
+    menu_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    menu_heading.add_theme_font_size_override("font_size", 10)
+    menu_heading.add_theme_color_override("font_color", Color("#d9bd87"))
+    panel.add_child(menu_heading)
+
+    menu_start_button = _button(panel, "BEGIN JOURNEY", Vector2(17, 48), Vector2(141, 34))
+    menu_start_button.add_theme_font_size_override("font_size", 10)
     menu_start_button.pressed.connect(_enter_game)
-    var settings := _button(panel, "SETTINGS", Vector2(65, 133), Vector2(160, 30))
+    var settings := _button(panel, "SETTINGS", Vector2(17, 91), Vector2(141, 30))
     settings.pressed.connect(_open_settings)
-    var footer := Label.new()
-    footer.text = "OFFLINE  |  SINGLE PLAYER"
-    footer.position = Vector2(0, 194)
-    footer.size = Vector2(290, 18)
-    footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    footer.add_theme_font_size_override("font_size", 9)
-    footer.add_theme_color_override("font_color", Color("#9aab9c"))
-    panel.add_child(footer)
+
+    var offline := Label.new()
+    offline.text = "OFFLINE  •  SINGLE PLAYER"
+    offline.position = Vector2(0, 137)
+    offline.size = Vector2(175, 16)
+    offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    offline.add_theme_font_size_override("font_size", 8)
+    offline.add_theme_color_override("font_color", Color("#8fa79d"))
+    panel.add_child(offline)
+
+    var version_label := Label.new()
+    version_label.text = "CLOUDREACH  /  THE FIRST DESCENT"
+    version_label.position = Vector2(30, 249)
+    version_label.size = Vector2(420, 12)
+    version_label.add_theme_font_size_override("font_size", 8)
+    version_label.add_theme_color_override("font_color", Color("#81968e"))
+    menu_root.add_child(version_label)
 
     settings_panel = Panel.new()
-    settings_panel.position = Vector2(95, 18)
-    settings_panel.size = Vector2(290, 234)
+    settings_panel.position = Vector2(275, 55)
+    settings_panel.size = Vector2(175, 166)
     settings_panel.add_theme_stylebox_override("panel", panel_style)
     menu_root.add_child(settings_panel)
     var settings_title := Label.new()
     settings_title.text = "SETTINGS"
-    settings_title.position = Vector2(0, 22)
-    settings_title.size = Vector2(290, 30)
+    settings_title.position = Vector2(0, 18)
+    settings_title.size = Vector2(175, 22)
     settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    settings_title.add_theme_font_size_override("font_size", 20)
+    settings_title.add_theme_font_size_override("font_size", 15)
     settings_title.add_theme_color_override("font_color", Color("#f0d69c"))
     settings_panel.add_child(settings_title)
-    settings_music_button = _button(settings_panel, "MUSIC: ON", Vector2(65, 78), Vector2(160, 30))
+    settings_music_button = _button(settings_panel, "MUSIC: ON", Vector2(17, 55), Vector2(141, 28))
     settings_music_button.pressed.connect(_toggle_music)
-    settings_sfx_button = _button(settings_panel, "SFX: ON", Vector2(65, 118), Vector2(160, 30))
+    settings_sfx_button = _button(settings_panel, "SFX: ON", Vector2(17, 89), Vector2(141, 28))
     settings_sfx_button.pressed.connect(_toggle_sfx)
-    var back := _button(settings_panel, "BACK", Vector2(65, 166), Vector2(160, 28))
+    var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_settings)
     settings_panel.visible = false
 
