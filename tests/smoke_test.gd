@@ -58,7 +58,7 @@ func _run() -> void:
         await process_frame
         var slice_player: CharacterBody3D = visual_slice.get_node_or_null("Pathfinder")
         var slice_camera: Camera3D = visual_slice.get_node_or_null("OrthographicIsometricCamera")
-        var slice_joystick: Control = visual_slice.get_node_or_null("CanvasLayer/AnalogJoystick")
+        var slice_joystick: Control = visual_slice.get("joystick")
         _expect(slice_player != null, "3D slice creates a CharacterBody3D player")
         _expect(slice_camera != null and slice_camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "3D slice uses an orthographic camera")
         _expect(slice_joystick != null, "3D slice creates a mobile analog joystick")
@@ -189,6 +189,7 @@ func _run() -> void:
         mutation_enemy.is_boss = false
         mutation_enemy.position = Vector2(30 + mutation_kill * 8, 30)
         game.call("enemy_defeated", mutation_enemy)
+        mutation_enemy.free()
     var mutation_bonus_total: int = int(game.get("run_damage_bonus")) + int(game.get("run_fire_bonus")) + int(game.get("run_volt_bonus"))
     _expect(mutation_bonus_total > 0, "Four ordinary enemy defeats grant a mutation bonus")
     _expect(str(game.get("notice")).contains("GENE TONIC") or str(game.get("notice")).contains("QUICKENED REFLEX") or str(game.get("notice")).contains("CAPACITOR BLOOD"), "Mutation grant displays its notification")
@@ -202,6 +203,7 @@ func _run() -> void:
     route_boss.is_boss = true
     route_boss.position = Vector2(20, 20)
     game.call("enemy_defeated", route_boss)
+    route_boss.free()
     _expect(int(game.get("route_stage")) == 1, "Defeating a guardian advances the expedition route")
     _expect(str(game.get("biome_name")) == "Gilded Ward", "First Rift Gate opens the Gilded Ward")
     player.set("health", 10)
@@ -229,6 +231,7 @@ func _run() -> void:
     final_boss.is_boss = true
     final_boss.position = Vector2(20, 20)
     game.call("enemy_defeated", final_boss)
+    final_boss.free()
     _expect(int(game.get("phase")) == 0, "Defeating the final guardian ends the expedition")
     _expect(bool(game.get("expedition_completed")), "Final guardian marks the expedition complete")
     if int(game.get("phase")) == 1:
