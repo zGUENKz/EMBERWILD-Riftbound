@@ -7,6 +7,7 @@ var joystick: Control
 var move_vector := Vector2.ZERO
 var daicon_available := false
 var tilemap_available := false
+var addon_status: Label
 
 func _ready() -> void:
     _build_world()
@@ -35,8 +36,8 @@ func _build_world() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.size = 18.0
     camera.position = Vector3(0.0, 14.0, 18.0)
-    camera.look_at(Vector3.ZERO)
     add_child(camera)
+    camera.look_at(Vector3.ZERO)
     camera.make_current()
 
     _add_floor(Vector3(0.0, -0.35, 0.0), Vector3(20.0, 0.5, 13.0), Color("#263c40"))
@@ -169,15 +170,15 @@ func _build_hud() -> void:
     title.add_theme_font_size_override("font_size", 14)
     layer.add_child(title)
 
-    var status := Label.new()
-    status.name = "AddonStatus"
-    status.position = Vector2(12, 30)
-    status.size = Vector2(455, 54)
-    status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    status.add_theme_color_override("font_color", Color("#d4d9cb"))
-    status.add_theme_font_size_override("font_size", 10)
-    status.text = "Checking optional add-ons..."
-    layer.add_child(status)
+    addon_status = Label.new()
+    addon_status.name = "AddonStatus"
+    addon_status.position = Vector2(12, 30)
+    addon_status.size = Vector2(455, 54)
+    addon_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    addon_status.add_theme_color_override("font_color", Color("#d4d9cb"))
+    addon_status.add_theme_font_size_override("font_size", 10)
+    addon_status.text = "Checking optional add-ons..."
+    layer.add_child(addon_status)
 
     var back := Button.new()
     back.text = "BACK TO TITLE"
@@ -204,8 +205,7 @@ func _build_hud() -> void:
 func _detect_addons() -> void:
     daicon_available = _plugin_present(["res://addons/daicon/plugin.cfg", "res://addons/Daicon/plugin.cfg"])
     tilemap_available = _plugin_present(["res://addons/tilemaplayer3d/plugin.cfg", "res://addons/TileMapLayer3D/plugin.cfg", "res://addons/tile_map_layer_3d/plugin.cfg"])
-    var status: Label = get_node("CanvasLayer/AddonStatus")
-    status.text = "DAICON: %s  |  TILEMAPLAYER3D: %s  |  OFFICIAL DEMO CONCEPT: BUILT-IN\n%s" % [
+    addon_status.text = "DAICON: %s  |  TILEMAPLAYER3D: %s  |  OFFICIAL DEMO CONCEPT: BUILT-IN\n%s" % [
         "PLUGIN FOUND" if daicon_available else "NOT INSTALLED (proxy bay active)",
         "PLUGIN FOUND" if tilemap_available else "NOT INSTALLED (baked-tile proxy active)",
         "Move the left actor with the on-screen joystick. Middle bay validates static tile meshes + collision. Right bay demonstrates billboard sprite depth and shadow concepts."
