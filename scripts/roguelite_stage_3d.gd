@@ -76,6 +76,10 @@ func _ready() -> void:
     # stage-side random decision, including merchant stock and ground loot.
     stage_rng.seed = int(run_model.get("seed_value"))
     super._ready()
+    # A Sanctum Continue must rebuild the return portal in the detached
+    # overworld so the player can leave and later re-enter the Hub.
+    if bool(run_model.get("boss_defeated")):
+        _build_archive_portal()
     # Continue must place the player at the exact safe zone, not at the
     # default entrance transform used for a brand-new campaign.
     var saved_upgrades: Dictionary = run_model.get("permanent_upgrades")
