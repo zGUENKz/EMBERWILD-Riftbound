@@ -59,19 +59,20 @@ func take_damage(amount: int) -> void:
     game.notice_time = 1.0
 
 func _draw() -> void:
-    var suit := Color("#d8d1b6")
+    var suit := Color("#e0d2ae")
     if invulnerability > 0.0 and int(Time.get_ticks_msec() / 100) % 2 == 0:
         suit = Color("#ffffff")
     draw_rect(Rect2(Vector2(-8, 7), Vector2(16, 4)), Color(0.02, 0.06, 0.09, 0.7))
-    # Heavy boots and pressure suit.
+    # Riftbound pathfinder: tailored coat, brass harness and Rift lantern.
     draw_rect(Rect2(Vector2(-7, 3), Vector2(5, 7)), Color("#293943"))
     draw_rect(Rect2(Vector2(2, 3), Vector2(5, 7)), Color("#293943"))
     draw_rect(Rect2(Vector2(-8, -3), Vector2(16, 10)), suit)
     draw_rect(Rect2(Vector2(-6, -1), Vector2(12, 3)), Color("#b88a4d"))
     draw_rect(Rect2(Vector2(-5, -12), Vector2(10, 10)), Color("#bd8d68"))
-    draw_rect(Rect2(Vector2(-7, -14), Vector2(14, 5)), Color("#526e70"))
-    draw_rect(Rect2(Vector2(-5, -11), Vector2(10, 7)), Color("#263e4a"))
-    draw_rect(Rect2(Vector2(-3, -9), Vector2(6, 3)), Color("#83c8c1"))
+    draw_rect(Rect2(Vector2(-7, -14), Vector2(14, 5)), Color("#8f7148"))
+    draw_rect(Rect2(Vector2(-5, -11), Vector2(10, 7)), Color("#344b52"))
+    draw_rect(Rect2(Vector2(-3, -9), Vector2(6, 3)), Color("#b5e4d4"))
+    draw_rect(Rect2(Vector2(-9, -3), Vector2(18, 3)), Color("#a65d4f"))
     draw_rect(Rect2(Vector2(-9, -5), Vector2(3, 6)), Color("#b88a4d"))
     draw_rect(Rect2(Vector2(6, -5), Vector2(3, 6)), Color("#b88a4d"))
     draw_rect(Rect2(Vector2(-8, 4), Vector2(16, 3)), Color("#a65d4f"))
