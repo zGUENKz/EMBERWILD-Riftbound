@@ -309,7 +309,7 @@ func _build_title_menu() -> void:
     menu_start_button = _button(panel, "CONTINUE" if has_save_data else "BEGIN JOURNEY", Vector2(17, 42), Vector2(141, 32))
     menu_start_button.add_theme_font_size_override("font_size", 10)
     menu_start_button.pressed.connect(_enter_game)
-    preview_button = _button(panel, "3D FIELD TEST", Vector2(17, 80), Vector2(141, 32))
+    preview_button = _button(panel, "CLOUDREACH RUN", Vector2(17, 80), Vector2(141, 32))
     preview_button.pressed.connect(_open_3d_preview)
     var settings := _button(panel, "SETTINGS", Vector2(17, 118), Vector2(141, 30))
     settings.pressed.connect(_open_settings)
@@ -360,7 +360,7 @@ func _build_title_menu() -> void:
     audio_manager.play_sfx("menu")
 
 func _open_3d_preview() -> void:
-    get_tree().change_scene_to_file("res://scenes/visual_slice_3d.tscn")
+    get_tree().change_scene_to_file("res://scenes/roguelite_stage_3d.tscn")
 
 func _open_addon_lab() -> void:
     get_tree().change_scene_to_file("res://scenes/addon_lab.tscn")
