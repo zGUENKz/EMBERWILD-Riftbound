@@ -180,8 +180,12 @@ func _run() -> void:
         var post_boss_portal: Node3D = roguelite.get("world_root").find_child("PostBossSanctumPortal", true, false)
         _expect(post_boss_portal != null, "Defeating the first boss creates the Sanctum portal at the boss arena")
         var portal_pier: Node3D = roguelite.get("world_root").get_node_or_null("Archive portal left pier")
-        var portal_mesh: MeshInstance3D = portal_pier.get_node_or_null("MeshInstance3D") if portal_pier != null else null
-        _expect(portal_mesh != null and portal_mesh.visible, "Post-boss portal remains visible when Blender blockout meshes are hidden")
+        var portal_mesh_visible := false
+        if portal_pier != null:
+            for portal_child in portal_pier.get_children():
+                if portal_child is MeshInstance3D and portal_child.visible:
+                    portal_mesh_visible = true
+        _expect(portal_mesh_visible, "Post-boss portal remains visible when Blender blockout meshes are hidden")
         stage_player.global_position = Vector3(0, 0.1, -152.0)
         roguelite.call("_update_interaction_target")
         _expect(str(roguelite.get("interaction_target")) == "archive_portal" and roguelite.get("interact_button").visible, "Post-boss Sanctum portal requires explicit interaction")
@@ -202,6 +206,7 @@ func _run() -> void:
         _expect(roguelite.get("world_root").get_parent() == roguelite, "Leaving the central refuge restores the overworld scene")
         _expect(stage_player.get_parent() == roguelite, "Player remains persistent after returning from the refuge")
         _expect(str(roguelite.get("run_model").get("current_room_id")) == "guardian", "Leaving the Hub returns the campaign to the boss-side overworld")
+        roguelite.get("run_model").set("boss_defeated", false)
         roguelite.get("run_model").set("current_room_id", "junction")
         roguelite.set("active_room_id", "junction")
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
@@ -300,8 +305,8 @@ func _run() -> void:
         roguelite.call("_enter_room", "guardian", true)
         _expect(roguelite.get("enemies").is_empty(), "Resting never respawns a defeated boss")
         model.set("current_room_id", "rift_sanctum")
-        roguelite.call("_enter_room", "rift_sanctum", true)
-        stage_player_for_props.global_position = Vector3(0, 0, -173)
+        roguelite.call("_enter_archive_zone")
+        stage_player_for_props.global_position = Vector3(0, 0, -5)
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and roguelite.get("interact_button").text == "SKILLS", "Post-boss sanctum offers a dedicated skill interaction")
         roguelite.call("_interact")
