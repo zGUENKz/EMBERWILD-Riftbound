@@ -9,6 +9,8 @@ const AudioManager = preload("res://scripts/audio_manager.gd")
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
 var game_started := false
+var game_paused := false
+var menu_start_button: Button
 var gameplay_layer: CanvasLayer
 var menu_layer: CanvasLayer
 var menu_root: Control
@@ -238,8 +240,8 @@ func _build_title_menu() -> void:
     subtitle.add_theme_font_size_override("font_size", 10)
     subtitle.add_theme_color_override("font_color", Color("#a8d7bd"))
     panel.add_child(subtitle)
-    var start := _button(panel, "START GAME", Vector2(65, 91), Vector2(160, 34))
-    start.pressed.connect(_enter_game)
+    menu_start_button = _button(panel, "START GAME", Vector2(65, 91), Vector2(160, 34))
+    menu_start_button.pressed.connect(_enter_game)
     var settings := _button(panel, "SETTINGS", Vector2(65, 133), Vector2(160, 30))
     settings.pressed.connect(_open_settings)
     var footer := Label.new()
@@ -274,10 +276,14 @@ func _build_title_menu() -> void:
 
 func _enter_game() -> void:
     game_started = true
+    game_paused = false
+    menu_start_button.text = "RESUME"
     menu_root.visible = false
     gameplay_layer.visible = true
 
 func _open_pause_menu() -> void:
+    game_paused = true
+    menu_start_button.text = "RESUME"
     menu_root.visible = true
     settings_panel.visible = false
     gameplay_layer.visible = false
@@ -306,6 +312,8 @@ func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Butt
     return button
 
 func _process(delta: float) -> void:
+    if game_paused:
+        return
     notice_time = maxf(0.0, notice_time - delta)
     if game_started and phase == Phase.EXPEDITION:
         spawn_timer -= delta
