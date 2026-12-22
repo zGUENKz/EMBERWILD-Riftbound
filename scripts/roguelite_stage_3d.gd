@@ -366,8 +366,8 @@ func _build_roguelite_ui() -> void:
     room_notice.text = pending_notice
 
     interaction_panel = Panel.new()
-    interaction_panel.position = Vector2(292, 38)
-    interaction_panel.size = Vector2(180, 166)
+    interaction_panel.position = Vector2(292, 28)
+    interaction_panel.size = Vector2(180, 204)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#102630")
     panel_style.border_color = Color("#c9a264")
@@ -378,18 +378,21 @@ func _build_roguelite_ui() -> void:
     interaction_panel.visible = false
 
     interaction_title = Label.new()
-    interaction_title.position = Vector2(301, 43)
+    interaction_title.position = Vector2(301, 33)
     interaction_title.size = Vector2(162, 20)
     interaction_title.add_theme_font_size_override("font_size", 10)
     interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
     layer.add_child(interaction_title)
 
-    shop_brass_button = _stage_button(layer, "VOLT AMPLIFIER · 5", Vector2(300, 67), Vector2(164, 24), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 94), Vector2(164, 24), _buy_tonic)
-    checkpoint_button = _stage_button(layer, "BANK & SAVE", Vector2(300, 67), Vector2(164, 24), _activate_checkpoint)
-    vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 94), Vector2(164, 24), _upgrade_vitality)
-    edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 121), Vector2(164, 24), _upgrade_edge)
-    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 163), Vector2(164, 24), _close_interaction)
+    shop_brass_button = _stage_button(layer, "VOLT AMPLIFIER · 5", Vector2(300, 61), Vector2(164, 23), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 87), Vector2(164, 23), _buy_tonic)
+    checkpoint_button = _stage_button(layer, "REST & REFILL", Vector2(300, 61), Vector2(164, 23), _activate_checkpoint)
+    vitality_button = _stage_button(layer, "VITALITY · 10", Vector2(300, 87), Vector2(164, 23), _upgrade_vitality)
+    edge_button = _stage_button(layer, "EDGE · 10", Vector2(300, 113), Vector2(164, 23), _upgrade_edge)
+    ward_button = _stage_button(layer, "WARD · 12", Vector2(300, 139), Vector2(164, 23), _upgrade_ward)
+    voltage_button = _stage_button(layer, "VOLTAGE MASTERY · 15", Vector2(300, 61), Vector2(164, 23), _upgrade_voltage)
+    mastery_button = _stage_button(layer, "RIFT MASTERY · 20", Vector2(300, 87), Vector2(164, 23), _upgrade_rift_mastery)
+    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 176), Vector2(164, 23), _close_interaction)
     interact_button = _stage_button(layer, "INTERACT", Vector2(208, 184), Vector2(94, 30), _interact)
     interact_button.visible = false
     var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
@@ -451,13 +454,30 @@ func _activate_checkpoint() -> void:
         _show_notice("CHECKPOINT IS NOT HERE")
         return
     run_model.call("activate_checkpoint")
+    _rest_at_checkpoint()
     _save_profile()
-    _show_notice("PROGRESS SECURED")
+    _show_notice("RESTED — HOSTILES & CONTAINERS RESET")
     _refresh_run_ui()
+
+func _rest_at_checkpoint() -> void:
+    # Bonfire behaviour: all ordinary hostiles and destructibles return.
+    # A defeated guardian is a permanent world-state change and stays defeated.
+    for enemy in enemies.duplicate():
+        if is_instance_valid(enemy):
+            enemy.queue_free()
+    enemies.clear()
+    room_cleared.clear()
+    if bool(run_model.get("boss_defeated")):
+        room_cleared["guardian"] = true
+    _restore_stage_loot()
+    player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
+    player.velocity = Vector3.ZERO
+    interaction_open = false
+    _show_notice("SANCTUARY RESTED — HP RESTORED")
 
 func _upgrade_vitality() -> void:
     if run_model.call("purchase_permanent_upgrade", "vitality", 10):
-        player_health = mini(140, player_health + 20)
+        player_health = mini(100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10, player_health + 20)
         _save_profile()
         _show_notice("VITALITY PERMANENTLY INCREASED")
     else:
@@ -471,6 +491,27 @@ func _upgrade_edge() -> void:
     else:
         _show_notice("CHECKPOINT REQUIRED · 10 BANKED")
 
+func _upgrade_ward() -> void:
+    if run_model.call("purchase_permanent_upgrade", "ward", 12):
+        _save_profile()
+        _show_notice("WARD INCREASED — DAMAGE REDUCED")
+    else:
+        _show_notice("CHECKPOINT REQUIRED · 12 BANKED")
+
+func _upgrade_voltage() -> void:
+    if run_model.call("purchase_special_upgrade", "voltage", 15):
+        _save_profile()
+        _show_notice("VOLTAGE MASTERY INCREASED")
+    else:
+        _show_notice("RIFT SANCTUM REQUIRED · 15 BANKED")
+
+func _upgrade_rift_mastery() -> void:
+    if run_model.call("purchase_special_upgrade", "rift_mastery", 20):
+        _save_profile()
+        _show_notice("RIFT MASTERY INCREASED")
+    else:
+        _show_notice("RIFT SANCTUM REQUIRED · 20 BANKED")
+
 func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
@@ -478,15 +519,24 @@ func _refresh_run_ui() -> void:
     run_hud.text = "%s   HP %d   RUN %d   BANK %d   %s" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), current_weapon.to_upper()]
     var merchant_menu := interaction_open and interaction_target == "merchant"
     var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
+    var sanctum_menu := interaction_open and interaction_target == "sanctum"
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = interaction_open
-        interaction_title.text = "THE WAYFARER" if merchant_menu else "CLOUDREACH SANCTUARY"
+        if merchant_menu:
+            interaction_title.text = "THE WAYFARER"
+        elif sanctum_menu:
+            interaction_title.text = "RIFT SANCTUM"
+        else:
+            interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
         checkpoint_button.visible = checkpoint_menu
         vitality_button.visible = checkpoint_menu
         edge_button.visible = checkpoint_menu
+        ward_button.visible = checkpoint_menu
+        voltage_button.visible = sanctum_menu
+        mastery_button.visible = sanctum_menu
         close_interaction_button.visible = interaction_open
 
 func _update_interaction_target() -> void:
@@ -498,6 +548,9 @@ func _update_interaction_target() -> void:
     if next_target.is_empty() and active_room_id == "checkpoint":
         if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
+    if next_target.is_empty() and active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
+        if player.global_position.distance_to(ROOM_CENTERS["rift_sanctum"] + Vector3(0, 0, -5.0)) <= 6.0:
+            next_target = "sanctum"
     if next_target != interaction_target:
         if interaction_open:
             _close_interaction()
@@ -508,6 +561,8 @@ func _update_interaction_target() -> void:
             interact_button.text = "SHOP"
         elif interaction_target == "checkpoint":
             interact_button.text = "SAFE"
+        elif interaction_target == "sanctum":
+            interact_button.text = "SKILLS"
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
@@ -516,10 +571,13 @@ func _interact() -> void:
         if not run_model.call("activate_checkpoint"):
             _show_notice("CHECKPOINT COULD NOT BE SECURED")
             return
+        _rest_at_checkpoint()
         _save_profile()
-        _show_notice("CHECKPOINT SECURED — RUN CURRENCY BANKED")
+        _show_notice("CHECKPOINT SECURED — RUN BANKED & WORLD RESET")
     elif interaction_target == "merchant":
         _show_notice("THE WAYFARER — SELECT YOUR SUPPLIES")
+    elif interaction_target == "sanctum":
+        _show_notice("RIFT SANCTUM — SPECIAL SKILLS ONLY")
     interaction_open = true
     _refresh_run_ui()
 
@@ -560,7 +618,7 @@ func _physics_process(delta: float) -> void:
             if is_instance_valid(old_enemy):
                 old_enemy.queue_free()
         enemies.clear()
-        _reset_stage_loot()
+        _rest_at_checkpoint()
         fire_unlocked = false
         volt_unlocked = false
         current_weapon = "Bare Hands"
@@ -585,7 +643,8 @@ func _process(_delta: float) -> void:
     _refresh_run_ui()
 
 func take_player_damage(amount: int) -> void:
-    super.take_player_damage(amount)
+    var ward_level := int(run_model.get("permanent_upgrades").get("ward", 0))
+    super.take_player_damage(maxi(1, amount - ward_level))
     if player_health <= 0:
         _show_notice("YOU HAVE FALLEN")
 
@@ -624,14 +683,15 @@ func fire_weapon() -> void:
 func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
-    volt_cooldown = 2.8
+    var mastery := int(run_model.get("permanent_upgrades").get("rift_mastery", 0))
+    volt_cooldown = maxf(1.0, 2.8 - float(mastery) * 0.15)
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
         var offset: Vector3 = enemy.global_position - player.global_position
         offset.y = 0.0
         if offset.length() <= 3.25:
-            enemy.take_damage(18 + int(run_model.get("permanent_upgrades").get("voltage")) * 4)
+            enemy.take_damage(18 + int(run_model.get("permanent_upgrades").get("voltage")) * 4 + int(run_model.get("permanent_upgrades").get("rift_mastery")) * 6)
 
 func _build_merchant_stall(center: Vector3) -> void:
     var stall := Node3D.new()
