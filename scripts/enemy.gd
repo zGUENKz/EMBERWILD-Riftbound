@@ -6,6 +6,7 @@ var health := 36
 var max_health := 36
 var move_speed := 29.0
 var is_boss := false
+var archetype := 0
 var attack_cooldown := 0.0
 var flash_time := 0.0
 
@@ -34,7 +35,7 @@ func take_damage(amount: int) -> void:
         queue_free()
 
 func _draw() -> void:
-    var body := Color("#f0edcf") if flash_time > 0.0 else (Color("#8b4c91") if is_boss else Color("#a65d4f"))
+    var body := Color("#f0edcf") if flash_time > 0.0 else Color("#8b4c91") if is_boss else Color("#a65d4f") if archetype == 0 else Color("#687c7c") if archetype == 1 else Color("#76528a")
     var sprite_scale: float = 1.8 if is_boss else 1.0
     draw_set_transform(Vector2.ZERO, 0.0, Vector2(sprite_scale, sprite_scale))
     draw_rect(Rect2(Vector2(-8, -6), Vector2(16, 13)), body)
