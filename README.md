@@ -1,10 +1,14 @@
 # EMBERWILD: Riftbound
 
-**An Android-first, offline action roguelite set in an original world between a radiant floating city and the abyss beneath it.**
+**An Android-first, offline pixel-art action roguelite: a stage-based descent through an original world between a radiant floating city and the abyss beneath it.**
 
 Explore a connected chain of districts, fight through escalating encounters, build a temporary combat loadout, defeat district guardians and push through newly opened Rift Gates. The world is beautiful at first glance; its hidden machinery, propaganda and dimensional wounds reveal the horror beneath.
 
-## Current direction (v0.6.1)
+## Current direction (revised pre-1.0 design)
+
+The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2.md). The game is moving to a Dead Cells-inspired stage-based roguelite structure with connected combat rooms, checkpoint save/upgrade hubs, randomized in-stage merchants, run currency, weapon/power pickups and permanent checkpoint progression. Hades is a camera/composition/HUD readability reference; Halls of Torment informs combat readability, build variety and performance discipline. The game remains an original BioShock-trilogy-inspired pixel-art world with a real 3D orthographic 3/4 camera. These are references only; no protected game assets or content are copied.
+
+## Previous prototype (not the final design)
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - Original hybrid art direction: floating-city grandeur above, submerged industrial dread below.
 - Target presentation: real 3D orthographic 3/4 camera with pixel-art-inspired silhouettes, textures and UI. The production scene remains legacy 2D while the new 3D slice is validated separately.
