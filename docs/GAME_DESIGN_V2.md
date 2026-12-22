@@ -23,24 +23,30 @@ The primary campaign is a sequence of authored districts with a semi-open overwo
 - **Quitting is not death.** Continue resumes from the most recent deliberate save point with the saved stage, zone, stats, upgrades, banked currency and world seed/randomization. If no valid save point has been reached, Continue starts a fresh campaign.
 - The only save points are (1) an explicitly activated in-stage SAFE checkpoint and (2) the dedicated post-boss Rift Sanctum after entering/interacting with it. Killing a boss alone does not save; the player must reach the Sanctum. Ordinary rooms, shops, doors and stage transitions never autosave.
 - In-stage checkpoints offer baseline character stats only: Vitality (maximum HP), Edge (melee/weapon damage) and Ward (incoming damage reduction). They do not offer active-skill mastery.
+- The Sanctum offers special masteries only. Each boss yields one non-duplicable Sigil; each mastery rank costs one Sigil and has a maximum rank of three. Banked currency cannot purchase special masteries.
 - After defeating the first stage boss, a visible Portal awakens in the boss arena and leads to **Rift Sanctum**, which is also the game's one central Hub. Do not create a second Hub scene or a walkable Sanctum room in the overworld. The Hub is unavailable at campaign start and cannot be used to bypass the boss. It provides the post-boss safe point, rest, save/continue, banked-currency services and special-ability mastery (Voltage and Rift Mastery).
-- Save schema is v5. Only SAFE and post-boss Sanctum snapshots are valid Continue points. Older pre-1.0 development saves are intentionally reset.
+- Save schema is v6. Only SAFE and post-boss Sanctum snapshots are valid Continue points. Older pre-1.0 development saves are intentionally reset.
 - Do not autosave every room. Save only after explicit SAFE activation or explicit entry/interaction in the post-boss Sanctum. Preserve the saved world seed so a Continue restores the same shop and loot arrangement.
 
 ### Economy and merchants
 
 Use two clearly differentiated currencies:
 1. **Run currency**: dropped by enemies, elites, destructibles and stage rewards. Spent at merchants during the current run on healing, weapons, powers, temporary upgrades and consumables. It resets according to run/death rules.
-2. **Banked upgrade currency**: secured at checkpoints or awarded for milestone objectives. Spent at checkpoint services on permanent skill, weapon and character progression.
+2. **Banked upgrade currency**: secured at checkpoints and spent at SAFE checkpoint services on baseline character stats (Vitality, Edge and Ward).
+3. **Boss Skill Points / Sigils**: each boss awards exactly one point, protected against duplicate reward processing. Sigils are the only currency accepted by the Sanctum for special skill mastery; they are not interchangeable with banked currency.
 
 Merchant/shop rooms spawn at randomized eligible sockets, never blocking critical path progression. Each stage should have multiple possible shop sockets and a guaranteed placement rule or fallback so a run cannot become shopless due to random selection. Shop stock is weighted by stage, player build and rarity; rerolls have an explicit escalating or fixed cost. The player sees a clear map marker after discovering a shop, not through walls before discovery.
 
 ### Combat and builds
 
 - Preserve direct player control and active melee / ranged / elemental abilities. Do not turn the game into an auto-attacking survivor-like.
-- New runs begin with melee only (bare hands / starter melee). Firearms and active powers are unlocked by finding pickups in the world or buying them from merchants; do not expose locked abilities in the starting HUD.
+- New runs begin with melee only (bare hands / starter melee). Firearms are unlocked through randomized firearm containers/pickups; Vigors are unlocked only by defeating minibosses. Do not expose locked abilities in the starting HUD.
 - Enemies and destructible containers (urns, crates, supply boxes) can drop run currency, healing/HP fragments, weapons, powers, relics or mutation choices. Loot should be visible on the ground and easy to identify at the current camera scale.
-- Weapons have distinct reach, cadence, hit shape, recovery and upgrade paths.
+- Weapons have distinct reach, cadence, hit shape, recovery and upgrade paths. Every firearm has a finite magazine and a limited reserve. Reloading transfers ammunition from reserve into the magazine; firing with an empty magazine triggers a reload attempt, and a weapon with no reserve cannot fire.
+- Ammunition is split into families (pistol, light, shells, rifle, heavy and explosive). Ammo crates and urns can drop typed ammunition and Salts. The player HUD displays magazine and reserve counts. Merchants sell ammo bundles and upgrade the currently equipped firearm for run currency; upgrades improve damage and magazine capacity, up to three ranks. Weapon upgrade state is retained at explicit save points.
+- Ranged enemies keep distance and fire projectiles. When killed, they drop ammunition matching the firearm they were using. Their weapon assignment determines the ammo family and amount.
+- Every district includes at least one miniboss in its elite route. Minibosses are tougher than patrol enemies and are the exclusive source of Vigor drops. Ordinary enemies, crates and urns never drop Vigors.
+- The district boss awards exactly one Boss Skill Point. The player spends these points in the Sanctum, not banked currency, on special masteries (maximum rank 3): Reaper's Due (heal on kill), Ammo Scavenger (chance to recover one reserve round on kill), Salt Harvest (restore Salts on kill), Vigor Efficiency (reduce Salts cost), Voltage Mastery and Rift Mastery. Effects are deliberately capped to avoid infinite sustain or free casting.
 - Powers (including Fire and Volt) are active abilities with cooldown/resource costs and clear telegraphs.
 - Temporary run upgrades create meaningful synergies and trade-offs; checkpoint upgrades provide long-term progression.
 - Elite and guardian encounters test positioning, timing and build choices. The guardian must have a distinctive silhouette, layered armor/weapon/core details, readable telegraphs and scale; never represent a boss as a single oversized primitive.
@@ -110,5 +116,5 @@ The combat identity uses BioShock Infinite's named arsenal as the direct referen
 - Firearms catalog: **Broadsider Pistol, Machine Gun, China Broom Shotgun, Huntsman Carbine, Hand Cannon, Repeater, Volley Gun, The Heater, Bird's Eye Sniper Rifle, RPG**. Each has separate damage, cadence, projectile speed, pellet count, and spread data.
 - Vigors catalog: **Possession, Devil's Kiss, Murder of Crows, Bucking Bronco, Shock Jockey, Undertow**.
 - Vigor casting consumes **Salts**, the BioShock Infinite resource equivalent to a mana pool. Prototype baseline: 100 Salts maximum, with 35-Salts pickups.
-- Firearm pickups select a weapon from the arsenal. Shock Jockey is the first fully implemented Vigor pickup; the remaining Vigors are catalogued for staged implementation and balancing.
+- Firearm pickups select a weapon from the arsenal and initialize a finite magazine plus a small reserve. Vigor drops are generated only by miniboss defeats; the miniboss reward is selected from the still-locked Vigor pool where possible.
 - Audio remains disabled pending user review. Weapon/Vigor models and detailed animations are intentionally not locked yet.
