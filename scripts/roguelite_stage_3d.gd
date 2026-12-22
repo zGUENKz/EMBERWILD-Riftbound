@@ -30,6 +30,11 @@ var active_room_id := "entrance"
 var run_damage_bonus := 0
 var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
+var breakable_props: Array[Node3D] = []
+var stage_rng := RandomNumberGenerator.new()
+var fire_unlocked := false
+var volt_unlocked := false
+var current_weapon := "Bare Hands"
 var gate_lock := 0.0
 var run_hud: Label
 var shop_brass_button: Button
@@ -119,6 +124,8 @@ func _build_world() -> void:
 
 func _room_landmark(room_id: String, center: Vector3) -> void:
     var tint: Color = ROOM_TINTS[room_id]
+    if room_id == str(run_model.get("merchant_room_id")):
+        _build_merchant_stall(center)
     if room_id == "west_gallery":
         _box("Gallery stained glass", center + Vector3(0, 2.2, -8.7), Vector3(5.0, 4.0, 0.25), Color("#c9a76b"), false)
         _box("Gallery display plinth", center + Vector3(0, 0.8, 0), Vector3(3.2, 1.6, 2.4), Color("#8f7958"), true)
@@ -141,41 +148,30 @@ func _build_enemies() -> void:
     pass
 
 func _build_room_gates() -> void:
-    for room in run_model.get("rooms"):
-        var from_id := str(room.get("id", ""))
-        for to_id_variant in room.get("links", []):
-            var to_id := str(to_id_variant)
-            if not ROOM_CENTERS.has(from_id) or not ROOM_CENTERS.has(to_id):
-                continue
-            var from_center: Vector3 = ROOM_CENTERS[from_id]
-            var to_center: Vector3 = ROOM_CENTERS[to_id]
-            var direction: Vector3 = (to_center - from_center).normalized()
-            var gate := Area3D.new()
-            gate.name = "Gate_%s_to_%s" % [from_id, to_id]
-            gate.position = from_center.lerp(to_center, 0.5) + direction * 1.4 + Vector3(0, 1.0, 0)
-            gate.collision_layer = 0
-            gate.collision_mask = 1
-            var collision := CollisionShape3D.new()
-            var shape := BoxShape3D.new()
-            shape.size = Vector3(3.0, 2.5, 3.0)
-            collision.shape = shape
-            gate.add_child(collision)
-            var gate_visual := MeshInstance3D.new()
-            var gate_mesh := BoxMesh.new()
-            gate_mesh.size = Vector3(2.6, 2.2, 0.18)
-            gate_visual.mesh = gate_mesh
-            gate_visual.material_override = _material(Color("#b58e56"), 0.5)
-            gate.add_child(gate_visual)
-            gate.body_entered.connect(_on_gate_body_entered.bind(from_id, to_id))
-            world_root.add_child(gate)
-            room_gate_areas.append(gate)
+    # Soft region sensors update encounter context. They do not block or teleport.
+    for room_id in ROOM_CENTERS:
+        if room_id == "entrance":
+            continue
+        var zone := Area3D.new()
+        zone.name = "Region_" + room_id
+        zone.position = ROOM_CENTERS[room_id] + Vector3(0, 1.0, 0)
+        zone.collision_layer = 0
+        zone.collision_mask = 1
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = Vector3(20.0, 3.0, 20.0)
+        collision.shape = shape
+        zone.add_child(collision)
+        zone.body_entered.connect(_on_region_body_entered.bind(room_id))
+        world_root.add_child(zone)
+        room_gate_areas.append(zone)
 
-func _on_gate_body_entered(body: Node3D, from_id: String, to_id: String) -> void:
-    if body != player or gate_lock > 0.0 or victory:
+func _on_region_body_entered(body: Node3D, room_id: String) -> void:
+    if body != player or victory or active_room_id == room_id:
         return
-    if active_room_id != from_id:
+    if not run_model.call("travel_to", room_id):
         return
-    _on_region_body_entered(body, to_id)
+    _enter_room(room_id)
 
 func _enter_room(room_id: String, initial: bool = false) -> void:
     active_room_id = room_id
@@ -283,11 +279,20 @@ func _build_roguelite_ui() -> void:
     layer.add_child(room_notice)
     room_notice.text = pending_notice
 
-    shop_brass_button = _stage_button(layer, "BUY BRASS ROUNDS · 5", Vector2(300, 52), Vector2(170, 23), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "BUY TONIC · 6", Vector2(300, 78), Vector2(170, 23), _buy_tonic)
+    shop_brass_button = _stage_button(layer, "BUY VOLT AMPLIFIER · 5", Vector2(300, 52), Vector2(170, 23), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "BUY VITAL TONIC · 6", Vector2(300, 78), Vector2(170, 23), _buy_tonic)
     checkpoint_button = _stage_button(layer, "SECURE CHECKPOINT", Vector2(300, 104), Vector2(170, 23), _activate_checkpoint)
     vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 130), Vector2(170, 23), _upgrade_vitality)
     edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 156), Vector2(170, 23), _upgrade_edge)
+    var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
+    var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
+    if fire_button != null:
+        fire_button.visible = false
+    if volt_button != null:
+        volt_button.visible = false
+    for child in combat_touch_layer.get_children():
+        if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
+            child.visible = false
     _refresh_run_ui()
 
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
@@ -311,9 +316,10 @@ func _buy_brass_rounds() -> void:
     if not _is_merchant_room():
         _show_notice("NO MERCHANT IN THIS ROOM")
         return
-    if run_model.call("buy_shop_item", 5, "brass_rounds"):
-        run_damage_bonus += 8
-        _show_notice("BRASS ROUNDS ACQUIRED — WEAPON DAMAGE +8")
+    if run_model.call("buy_shop_item", 5, "volt_amplifier"):
+        volt_unlocked = true
+        _set_action_unlocked("volt", true)
+        _show_notice("VOLT AMPLIFIER ACQUIRED")
     else:
         _show_notice("NOT ENOUGH RUN CURRENCY")
     _refresh_run_ui()
@@ -361,7 +367,7 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s   HP %d   RUN %d   BANK %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
+    run_hud.text = "%s   HP %d   RUN %d   BANK %d   %s" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), current_weapon.to_upper()]
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = _is_merchant_room()
         shop_tonic_button.visible = _is_merchant_room()
@@ -423,7 +429,7 @@ func perform_melee() -> void:
             enemy.take_damage(26 + run_damage_bonus + int(run_model.get("permanent_upgrades").get("edge")) * 5)
 
 func fire_weapon() -> void:
-    if fire_cooldown > 0.0 or player_health <= 0:
+    if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked:
         return
     fire_cooldown = 0.34
     var projectile: Node3D = Node3D.new()
@@ -435,7 +441,7 @@ func fire_weapon() -> void:
     projectile.global_position = player.global_position + Vector3(0, 1, 0) + player_facing * 0.7
 
 func cast_volt() -> void:
-    if volt_cooldown > 0.0 or player_health <= 0:
+    if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
     volt_cooldown = 2.8
     for enemy in enemies.duplicate():
@@ -445,6 +451,96 @@ func cast_volt() -> void:
         offset.y = 0.0
         if offset.length() <= 3.25:
             enemy.take_damage(18 + int(run_model.get("permanent_upgrades").get("voltage")) * 4)
+
+func _build_merchant_stall(center: Vector3) -> void:
+    var stall := Node3D.new()
+    stall.name = "TRAVELLING_MERCHANT_STALL"
+    stall.position = center + Vector3(0, 0, -5.8)
+    world_root.add_child(stall)
+    _merchant_box(stall, "Counter", Vector3(0, 0.9, 0), Vector3(5.2, 1.1, 1.35), Color("#17323a"))
+    _merchant_box(stall, "Gold counter trim", Vector3(0, 1.48, 0), Vector3(5.35, 0.12, 1.48), Color("#d0a45f"))
+    _merchant_box(stall, "Red awning", Vector3(0, 3.05, -0.1), Vector3(6.2, 0.28, 2.6), Color("#7d4542"))
+    for x in [-2.6, 2.6]:
+        _merchant_box(stall, "Awning post", Vector3(x, 1.8, 0), Vector3(0.16, 3.6, 0.16), Color("#d0a45f"))
+    for x in [-1.6, 0.0, 1.6]:
+        _merchant_box(stall, "Displayed wares", Vector3(x, 1.72, -0.42), Vector3(0.55, 0.42, 0.48), Color("#a6a18e"))
+    var sign := Label3D.new()
+    sign.text = "THE WAYFARER / SUPPLIES"
+    sign.font_size = 32
+    sign.pixel_size = 0.006
+    sign.position = Vector3(0, 3.82, -0.08)
+    sign.modulate = Color("#fff0c8")
+    stall.add_child(sign)
+
+func _merchant_box(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
+    var mesh_node := MeshInstance3D.new()
+    mesh_node.name = node_name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    mesh_node.mesh = mesh
+    mesh_node.material_override = _material(tint, 0.6)
+    mesh_node.position = at
+    parent.add_child(mesh_node)
+
+func _spawn_breakable_prop(at: Vector3, is_crate: bool) -> void:
+    var prop := StaticBody3D.new()
+    prop.set_script(load("res://scripts/breakable_prop_3d.gd"))
+    prop.game = self
+    prop.prop_kind = "crate" if is_crate else "urn"
+    prop.position = at
+    world_root.add_child(prop)
+    breakable_props.append(prop)
+
+func _spawn_ground_pickup(at: Vector3, kind: String) -> void:
+    var pickup := Area3D.new()
+    pickup.set_script(load("res://scripts/roguelite_item_pickup_3d.gd"))
+    pickup.game = self
+    pickup.item_kind = kind
+    pickup.position = at + Vector3(0, 0.55, 0)
+    world_root.add_child(pickup)
+
+func _on_breakable_destroyed(at: Vector3) -> void:
+    var roll := stage_rng.randf()
+    if roll < 0.32:
+        _spawn_ground_pickup(at, "health")
+    elif roll < 0.78:
+        _spawn_ground_pickup(at, "currency")
+    elif roll < 0.91:
+        _spawn_ground_pickup(at, "firearm")
+    else:
+        _spawn_ground_pickup(at, "volt")
+
+func collect_item_pickup(kind: String) -> void:
+    match kind:
+        "health":
+            player_health = mini(100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10, player_health + 28)
+            _show_notice("VITAL FRAGMENT — HP RESTORED")
+        "currency":
+            collect_run_currency(5)
+        "firearm":
+            fire_unlocked = true
+            current_weapon = "RIFT PISTOL"
+            _set_action_unlocked("fire", true)
+            run_model.call("add_run_item", "rift_pistol")
+            _show_notice("RIFT PISTOL FOUND — FIRE UNLOCKED")
+        "volt":
+            volt_unlocked = true
+            _set_action_unlocked("volt", true)
+            run_model.call("add_run_item", "volt_surge")
+            _show_notice("VOLT SURGE FOUND — POWER UNLOCKED")
+    _refresh_run_ui()
+
+func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
+    if not is_instance_valid(combat_touch_layer):
+        return
+    var button := combat_touch_layer.get_node_or_null("Touch_" + action_name)
+    if button != null:
+        button.visible = unlocked
+    for child in combat_touch_layer.get_children():
+        if child is Label and child.text == action_name.to_upper():
+            child.visible = unlocked
+
+func _read_profile() -> Dictionary:
 
 func _read_profile() -> Dictionary:
     if not FileAccess.file_exists(PROFILE_PATH):
