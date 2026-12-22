@@ -1,7 +1,7 @@
 extends Node3D
 ## Simple emissive bolt; hit checks are planar for predictable mobile combat.
 
-var game: Node3D
+var game: Variant
 var direction := Vector3.FORWARD
 var speed := 14.0
 var damage := 22
