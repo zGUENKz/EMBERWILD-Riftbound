@@ -19,6 +19,9 @@ func _ready() -> void:
     camera.make_current()
 
 func _physics_process(delta: float) -> void:
+    if not game.game_started:
+        velocity = Vector2.ZERO
+        return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     invulnerability = maxf(0.0, invulnerability - delta)
     var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
