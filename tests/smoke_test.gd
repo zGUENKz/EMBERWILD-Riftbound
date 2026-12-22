@@ -172,7 +172,7 @@ func _run() -> void:
         _expect(not is_instance_valid(projectile_prop), "Rift Pistol projectile destroys urns and crates in one hit")
         _expect(roguelite.get("interact_button") is Button, "Mobile UI provides a dedicated contextual interact button")
         _expect(not roguelite.get("interaction_panel").visible, "Merchant and safe-zone menus remain closed until interaction")
-        var model: Node = roguelite.get("run_model")
+        var model: RefCounted = roguelite.get("run_model")
         var merchant_id := str(model.get("merchant_room_id"))
         model.set("current_room_id", merchant_id)
         roguelite.call("_enter_room", merchant_id, true)
