@@ -3,7 +3,7 @@
 This checklist is for the first Godot editor and Android device pass. It is not a claim that these tests have already passed.
 
 ## Project startup
-- [ ] Open project.godot in Godot 4.3+ without parse errors.
+- [ ] Open project.godot in Godot 4.8 stable without parse errors.
 - [ ] Run the main scene and confirm the player, terrain, HUD, and camp are visible.
 - [ ] Confirm the camera follows the player and the HUD stays fixed.
 
