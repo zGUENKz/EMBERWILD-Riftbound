@@ -301,15 +301,6 @@ func _build_roguelite_ui() -> void:
     for child in combat_touch_layer.get_children():
         if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
             child.visible = false
-    var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
-    var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
-    if fire_button != null:
-        fire_button.visible = false
-    if volt_button != null:
-        volt_button.visible = false
-    for child in combat_touch_layer.get_children():
-        if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
-            child.visible = false
     _refresh_run_ui()
 
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
