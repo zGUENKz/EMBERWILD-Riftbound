@@ -323,7 +323,7 @@ func _build_roguelite_ui() -> void:
     vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 94), Vector2(164, 24), _upgrade_vitality)
     edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 121), Vector2(164, 24), _upgrade_edge)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 163), Vector2(164, 24), _close_interaction)
-    interact_button = _stage_button(layer, "INTERACT", Vector2(180, 184), Vector2(120, 30), _interact)
+    interact_button = _stage_button(layer, "INTERACT", Vector2(208, 184), Vector2(94, 30), _interact)
     interact_button.visible = false
     var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
     var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
@@ -438,9 +438,9 @@ func _update_interaction_target() -> void:
     if is_instance_valid(interact_button):
         interact_button.visible = not interaction_target.is_empty() and not interaction_open
         if interaction_target == "merchant":
-            interact_button.text = "INTERACT · SHOP"
+            interact_button.text = "SHOP · E"
         elif interaction_target == "checkpoint":
-            interact_button.text = "INTERACT · SAFE"
+            interact_button.text = "SAFE · E"
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
