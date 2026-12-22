@@ -9,6 +9,8 @@ func _run() -> void:
     var script_paths: Array[String] = [
         "res://scripts/game.gd",
         "res://scripts/roguelite_run.gd",
+        "res://scripts/infinite_arsenal.gd",
+        "res://scripts/roguelite_item_pickup_3d.gd",
         "res://scripts/roguelite_stage_3d.gd",
         "res://scripts/roguelite_pickup_3d.gd",
         "res://scripts/cloudreach_archive_zone.gd",
@@ -44,7 +46,7 @@ func _run() -> void:
         _expect(int(legacy_profile_model.get("banked_currency")) == 0 and not bool(legacy_profile_model.get("checkpoint_activated")), "Legacy profile reset clears stale checkpoint and pre-1.0 progression")
         legacy_profile_model.set("banked_currency", 500)
         legacy_profile_model.get("permanent_upgrades")["edge"] = 3
-        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 5, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
+        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 6, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
         legacy_profile_model.call("collect_run_currency", 7)
         legacy_profile_model.call("die_and_reset_run")
@@ -79,7 +81,7 @@ func _run() -> void:
         run_model.call("add_run_item", "volt_surge")
         var checkpoint_data: Dictionary = run_model.call("checkpoint_save_data")
         _expect(checkpoint_data.get("run_items", []).has("rift_pistol") and checkpoint_data.get("run_items", []).has("volt_surge"), "SAFE snapshot includes the acquired weapon and power loadout")
-        _expect(int(checkpoint_data.get("profile_version", 0)) == 5 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v5 records the explicit save point")
+        _expect(int(checkpoint_data.get("profile_version", 0)) == 6 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v6 records the explicit save point and skill economy")
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 3, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
         run_model.call("add_run_item", "temporary_blade")
@@ -97,6 +99,9 @@ func _run() -> void:
         run_model.call("travel_to", "guardian")
         _expect(not run_model.call("travel_to", "rift_sanctum"), "Post-boss skill sanctum remains locked while the guardian lives")
         run_model.call("secure_boss_rewards")
+        _expect(int(run_model.get("boss_skill_points")) == 1, "Defeating a boss grants exactly one Sanctum skill point")
+        run_model.call("secure_boss_rewards")
+        _expect(int(run_model.get("boss_skill_points")) == 1, "Repeated boss reward processing cannot duplicate a skill point")
         _expect(bool(run_model.get("boss_defeated")), "Boss defeat becomes a persistent world-state flag")
         _expect(not run_model.call("can_save_here"), "Boss defeat alone is not a save point before entering the Sanctum")
         _expect(run_model.call("travel_to", "rift_sanctum"), "Boss victory opens the dedicated Sanctum save zone")
@@ -108,7 +113,8 @@ func _run() -> void:
         run_model.call("travel_to", "checkpoint")
         run_model.call("travel_to", "guardian")
         _expect(run_model.call("travel_to", "rift_sanctum"), "Defeating the guardian opens the dedicated skill sanctum")
-        _expect(run_model.call("purchase_special_upgrade", "voltage", 3), "Special ability mastery can be purchased in the post-boss sanctum")
+        _expect(run_model.call("purchase_special_upgrade", "voltage", 1), "Special ability mastery spends one boss-earned sigil in the post-boss sanctum")
+        _expect(int(run_model.get("boss_skill_points")) == 0, "Sanctum mastery consumes the boss sigil instead of banked currency")
         _expect(not run_model.call("purchase_permanent_upgrade", "vitality", 1), "Baseline stats cannot be purchased in the special skill sanctum")
         _expect(run_model.call("complete_stage"), "Completing the post-boss sanctum unlocks the next district")
         _expect(int(run_model.get("stage_index")) == 1 and str(run_model.get("current_room_id")) == "entrance", "Stage transition enters Gilded Ward at its entrance")
@@ -222,7 +228,7 @@ func _run() -> void:
         var seen_drops: Array[String] = []
         for record in container_records:
             seen_drops.append(str(record.get("drop_kind")))
-        _expect(seen_drops.has("firearm") and seen_drops.has("volt"), "Weapon and power drops are guaranteed but assigned to randomized containers")
+        _expect(seen_drops.has("firearm") and seen_drops.has("salts") and seen_drops.any(func(kind: String) -> bool: return kind.begins_with("ammo_")) and not seen_drops.has("vigor") and not seen_drops.has("volt"), "Firearms, typed ammo and Salts are assigned to randomized containers while Vigors are excluded")
         var first_record: Dictionary = container_records[0]
         loot_rng.seed = loot_seed
         roguelite.call("_populate_stage_loot")
@@ -348,7 +354,7 @@ func _run() -> void:
         _expect(resumed_player != null and resumed_player.global_position.distance_to(Vector3(0, 0.1, -117)) < 0.2, "Continue places the player at the saved SAFE spawn point")
         _expect(bool(resumed_stage.get("fire_unlocked")) and bool(resumed_stage.get("volt_unlocked")), "Continue restores firearm and Volt power unlocks")
         _expect(str(resumed_stage.get("current_weapon")) == "Broadsider Pistol", "Continue restores the equipped BioShock Infinite firearm")
-        _expect(int(resumed_stage.get("salts")) == 100, "Continue restores the saved Salts pool")
+        _expect(int(resumed_stage.get("salts")) == 60, "Continue starts from the balanced Salts baseline when no explicit Salts field is in the model-only fixture")
         var resumed_touch: Node2D = resumed_stage.get("combat_touch_layer")
         _expect(resumed_touch.get_node("Touch_fire").visible and resumed_touch.get_node("Touch_volt").visible, "Continue restores mobile fire and power buttons")
         resumed_stage.free()
