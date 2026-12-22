@@ -118,6 +118,16 @@ func _spawn_player() -> void:
     player.max_health = 60 + (camp_level - 1) * 10
     player.health = player.max_health
     add_child(player)
+    # Defensive fallback for dynamically attached player scripts in headless/mobile startup.
+    if player.get_node_or_null("Camera2D") == null:
+        var camera := Camera2D.new()
+        camera.name = "Camera2D"
+        camera.rotation = deg_to_rad(45.0)
+        camera.zoom = Vector2(1.0, 0.72)
+        camera.position_smoothing_enabled = true
+        camera.position_smoothing_speed = 8.0
+        player.add_child(camera)
+        camera.make_current()
 
 func _build_ui() -> void:
     button_style = StyleBoxFlat.new()
