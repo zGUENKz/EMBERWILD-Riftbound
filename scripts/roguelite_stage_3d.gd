@@ -780,13 +780,6 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
     var salt_rank := int(upgrades.get("salt_harvest", 0))
     if salt_rank > 0:
         salts = mini(Arsenal.MAX_SALTS, salts + salt_rank * (2 if not was_miniboss else 4))
-func _upgrade_rift_mastery() -> void:
-    if run_model.call("purchase_special_upgrade", "rift_mastery", 20):
-        _save_profile()
-        _show_notice("RIFT MASTERY INCREASED")
-    else:
-        _show_notice("RIFT SANCTUM REQUIRED · 20 BANKED")
-
 func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
