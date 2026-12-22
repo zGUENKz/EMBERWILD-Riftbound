@@ -266,8 +266,19 @@ func _run() -> void:
         await process_frame
 
         # Simulate a real app restart from an explicit SAFE snapshot.
+        var resume_script: GDScript = load("res://scripts/roguelite_run.gd")
+        var resume_model: RefCounted = resume_script.new()
+        resume_model.call("begin_run", 7654321, 0)
+        resume_model.call("travel_to", "combat_01")
+        resume_model.call("travel_to", "junction")
+        resume_model.call("travel_to", str(resume_model.get("merchant_room_id")))
+        resume_model.call("travel_to", "elite")
+        resume_model.call("travel_to", "checkpoint")
+        resume_model.call("collect_run_currency", 17)
+        resume_model.call("activate_checkpoint")
+        var resume_snapshot: Dictionary = resume_model.call("checkpoint_save_data")
         var resume_file := FileAccess.open("user://emberwild_roguelite.json", FileAccess.WRITE)
-        resume_file.store_string(JSON.stringify(checkpoint_data))
+        resume_file.store_string(JSON.stringify(resume_snapshot))
         resume_file.close()
         var resumed_stage: Node3D = roguelite_scene.instantiate()
         root.add_child(resumed_stage)
