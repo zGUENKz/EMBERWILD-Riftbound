@@ -71,7 +71,7 @@ func _run() -> void:
             var start_position: Vector3 = visual_slice.get("player").global_position
             visual_slice.set("move_vector", Vector2(0.0, -1.0))
             for frame in range(8):
-                visual_slice.call("_physics_process", 0.05)
+                await physics_frame
             var end_position: Vector3 = visual_slice.get("player").global_position
             _expect(start_position.distance_to(end_position) > 0.1, "3D player responds to analog movement")
             _expect(world_root == null or world_root.position.is_zero_approx(), "Architecture remains fixed while the player moves")
