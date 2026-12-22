@@ -3,6 +3,7 @@ extends Node2D
 var target: Variant
 var game: Variant
 var health := 36
+var max_health := 36
 var move_speed := 29.0
 var is_boss := false
 var attack_cooldown := 0.0
@@ -38,3 +39,8 @@ func _draw() -> void:
     draw_rect(Rect2(Vector2(3, -1), Vector2(2, 2)), Color("#f8d87c"))
     draw_rect(Rect2(Vector2(-6, 7), Vector2(4, 3)), Color("#593e3a"))
     draw_rect(Rect2(Vector2(2, 7), Vector2(4, 3)), Color("#593e3a"))
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    if is_boss:
+        draw_rect(Rect2(Vector2(-16, -18), Vector2(32, 4)), Color("#211b2b"))
+        var health_ratio := clampf(float(health) / float(max_health), 0.0, 1.0)
+        draw_rect(Rect2(Vector2(-15, -17), Vector2(30.0 * health_ratio, 2)), Color("#c77be0"))
