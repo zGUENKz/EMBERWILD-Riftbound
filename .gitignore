@@ -2,3 +2,5 @@
 .export/
 *.tmp
 *.bak
+
+build/
