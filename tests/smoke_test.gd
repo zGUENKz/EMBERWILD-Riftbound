@@ -389,10 +389,6 @@ func _run() -> void:
         _expect(roguelite.get_children().any(func(child: Node) -> bool: return child is Node3D and child.get_script() == load("res://scripts/projectile_3d.gd") and bool(child.get("is_enemy_projectile"))), "Ranged enemies fire hostile projectiles")
         ranged_test_enemy.take_damage(999)
         await process_frame
-        var matching_shell_drop := false
-        for stage_drop in roguelite.get("run_drops"):
-            if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "ammo" and str(stage_drop.get("item_id")) == "shells":
-                matching_shell_drop = true
         var matching_weapon_drop := false
         for stage_drop in roguelite.get("run_drops"):
             if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "firearm" and str(stage_drop.get("item_id")) == "china_broom_shotgun":
