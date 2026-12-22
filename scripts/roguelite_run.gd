@@ -148,6 +148,8 @@ func purchase_permanent_upgrade(upgrade_id: String, cost: int) -> bool:
 func complete_stage() -> bool:
     if current_room_id != "guardian" or stage_index >= STAGE_DATA.size() - 1:
         return false
+    banked_currency = mini(999999, banked_currency + run_currency)
+    run_currency = 0
     stage_index += 1
     current_room_id = "entrance"
     checkpoint_room_id = "entrance"
@@ -159,7 +161,7 @@ func complete_stage() -> bool:
 func die_and_reset_run() -> void:
     run_currency = 0
     run_items.clear()
-    run_active = false
+    run_active = true
     current_room_id = checkpoint_room_id
     for index in range(rooms.size()):
         rooms[index]["visited"] = str(rooms[index].get("id", "")) == checkpoint_room_id
