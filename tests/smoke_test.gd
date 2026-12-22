@@ -372,6 +372,20 @@ func _run() -> void:
             if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "ammo" and str(stage_drop.get("item_id")) == "shells":
                 matching_shell_drop = true
         _expect(matching_shell_drop, "Ranged enemy drops ammunition matching its equipped shotgun")
+        var vigor_target: CharacterBody3D = CharacterBody3D.new()
+        vigor_target.set_script(load("res://scripts/enemy_3d.gd"))
+        vigor_target.game = roguelite
+        vigor_target.target = stage_player_for_props
+        roguelite.add_child(vigor_target)
+        await process_frame
+        _expect(vigor_target.call("apply_possession", 4.0) and float(vigor_target.get("possessed_time")) >= 4.0, "Possession temporarily turns a regular hostile against its allies")
+        vigor_target.call("apply_stun", 1.5)
+        _expect(float(vigor_target.get("stun_time")) >= 1.5, "Murder of Crows and Shock Jockey can stun targets")
+        vigor_target.call("apply_burning", 3.0)
+        _expect(float(vigor_target.get("burn_time")) >= 3.0, "Devil's Kiss applies a damage-over-time burn")
+        vigor_target.call("apply_launch", 6.5)
+        _expect(float(vigor_target.get("velocity").y) > 0.0, "Bucking Bronco launches targets into the air")
+        vigor_target.queue_free()
         roguelite.set("active_room_id", saved_active_room)
         var unlocked_for_ammo: Array = roguelite.get("unlocked_firearms")
         unlocked_for_ammo.append("broadsider_pistol")
