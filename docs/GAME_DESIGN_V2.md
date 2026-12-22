@@ -10,13 +10,13 @@ Other Godot games are approved as references for production methods and game fee
 
 ## Core game structure
 
-Move away from the earlier semi-open-world / camp-extraction-first structure. The primary campaign is a sequence of authored stages with branching routes and roguelite variation.
+The primary campaign is a sequence of authored, semi-open stages with branching routes and roguelite variation. Each stage is a continuous explorable district: broad plazas, streets, galleries, bridges, side paths and landmarks blend into one navigable space. Use soft encounter regions and patrols rather than sealed rooms, teleport gates or mandatory room-clear locks. The player may reposition, retreat, explore side paths or bypass a fight when the terrain allows it.
 
-**Run loop:** Stage entrance → explore connected combat rooms → fight enemies and elites → collect temporary currency, weapons, powers and upgrades → discover a randomly placed merchant/shop → reach a checkpoint → bank/save progression and spend permanent upgrade resources → continue to the next stage → defeat stage guardian / final boss.
+**Run loop:** Stage entrance → freely traverse a continuous district → choose routes and discover side areas → fight roaming enemies / elites or move past them → smash urns, crates and supply containers for possible HP, currency and loot → collect randomly placed weapons and powers → discover a randomly placed merchant → reach a checkpoint → bank/save progression and spend permanent upgrade resources → continue to the next district → face its guardian / final boss.
 
 ### Stage and checkpoint rules
 
-- Each stage is handcrafted from modular rooms and traversal links; room order, encounter composition, rewards, events and merchant location can vary between runs.
+- Each stage is handcrafted from modular open districts and traversal links; landmarks, side paths, encounter composition, destructible placement, rewards, events and merchant location can vary between runs. Combat regions are soft zones, not locked arenas.
 - A checkpoint is a safe room / service station. It is the deliberate save point and upgrade hub between stage sections.
 - At checkpoints, the player can save, level up, improve permanent stats/equipment/skills, manage loadout and choose a route.
 - Define checkpoint persistence explicitly: checkpointed permanent progression and secured currency persist; unbanked run currency and temporary build choices follow the current run's death/reset rules.
@@ -34,11 +34,12 @@ Merchant/shop rooms spawn at randomized eligible sockets, never blocking critica
 ### Combat and builds
 
 - Preserve direct player control and active melee / ranged / elemental abilities. Do not turn the game into an auto-attacking survivor-like.
-- Enemies drop run currency and can drop weapons, powers, relics, healing or mutation choices.
+- New runs begin with melee only (bare hands / starter melee). Firearms and active powers are unlocked by finding pickups in the world or buying them from merchants; do not expose locked abilities in the starting HUD.
+- Enemies and destructible containers (urns, crates, supply boxes) can drop run currency, healing/HP fragments, weapons, powers, relics or mutation choices. Loot should be visible on the ground and easy to identify at the current camera scale.
 - Weapons have distinct reach, cadence, hit shape, recovery and upgrade paths.
 - Powers (including Fire and Volt) are active abilities with cooldown/resource costs and clear telegraphs.
 - Temporary run upgrades create meaningful synergies and trade-offs; checkpoint upgrades provide long-term progression.
-- Elite and guardian encounters test positioning, timing and build choices.
+- Elite and guardian encounters test positioning, timing and build choices. The guardian must have a distinctive silhouette, layered armor/weapon/core details, readable telegraphs and scale; never represent a boss as a single oversized primitive.
 
 ## Camera, art and stage environments
 
@@ -50,7 +51,7 @@ Merchant/shop rooms spawn at randomized eligible sockets, never blocking critica
   - **Gilded Ward:** lavish Art Deco civic/wealth district, stained glass, marble, gold trim, propaganda and monumental interiors.
   - **The Undertow:** submerged industrial district, pressure doors, pipes, rust, deep teal, flooded machinery and heavy silhouettes.
   - **The Rift Scar:** fractured architecture, impossible geometry, violet rifts, floating debris and unstable light.
-- Every stage needs a distinctive landmark silhouette, enemy faction language, environmental hazards, room dressing and palette variation while remaining part of one world.
+- Every stage needs a distinctive landmark silhouette, enemy faction language, environmental hazards, street/plaza dressing and palette variation while remaining part of one world.
 
 ## UX / UI / HUD redesign
 
@@ -80,7 +81,7 @@ All music and SFX playback is disabled for now. Do not add, regenerate, remix, n
 
 ## Explicit non-goals
 
-- No return to the earlier open-world extraction-first loop as the primary structure.
+- No mandatory room-by-room arena clearing or teleporting between rooms; the intended structure is semi-open continuous stage traversal.
 - No side-scroller camera.
 - No automatic survivor-like combat.
 - No audio playback until user approval.
