@@ -22,6 +22,8 @@ var weapon_level := 1
 var potions := 0
 var biome_name := "Mosswood"
 var boss_spawned := false
+var music_setting := true
+var sfx_setting := true
 var notice := "Explore the wild. Return to camp with resources."
 var notice_time := 5.0
 
@@ -47,6 +49,8 @@ func _ready() -> void:
     _update_biome()
     audio_manager = AudioManager.new()
     add_child(audio_manager)
+    audio_manager.set_music_enabled(music_setting)
+    audio_manager.set_sfx_enabled(sfx_setting)
     _spawn_player()
     _build_ui()
     _refresh_ui()
@@ -58,6 +62,8 @@ func _load_progress() -> void:
     camp_level = maxi(1, int(data.get("camp_level", 1)))
     weapon_level = maxi(1, int(data.get("weapon_level", 1)))
     potions = maxi(0, int(data.get("potions", 0)))
+    music_setting = bool(data.get("music_enabled", true))
+    sfx_setting = bool(data.get("sfx_enabled", true))
 
 func _save_progress() -> void:
     var data := {
@@ -66,6 +72,8 @@ func _save_progress() -> void:
         "camp_level": camp_level,
         "weapon_level": weapon_level,
         "potions": potions,
+        "music_enabled": audio_manager.music_enabled if is_instance_valid(audio_manager) else music_setting,
+        "sfx_enabled": audio_manager.sfx_enabled if is_instance_valid(audio_manager) else sfx_setting,
         "max_health": player.max_health if is_instance_valid(player) else 60
     }
     if not SaveSystem.save_game(data):
@@ -402,6 +410,8 @@ func _toggle_music() -> void:
     var enabled: bool = not audio_manager.music_enabled
     audio_manager.set_music_enabled(enabled)
     music_button.text = "MUSIC: ON" if enabled else "MUSIC: OFF"
+    music_setting = enabled
+    _save_progress()
 
 func _toggle_inventory() -> void:
     inventory_panel.visible = not inventory_panel.visible
@@ -412,6 +422,8 @@ func _toggle_sfx() -> void:
     var enabled: bool = not audio_manager.sfx_enabled
     audio_manager.set_sfx_enabled(enabled)
     sfx_button.text = "SFX: ON" if enabled else "SFX: OFF"
+    sfx_setting = enabled
+    _save_progress()
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
