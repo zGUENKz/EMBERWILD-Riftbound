@@ -8,6 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
     var script_paths: Array[String] = [
         "res://scripts/game.gd",
+        "res://scripts/roguelite_run.gd",
         "res://scripts/player.gd",
         "res://scripts/enemy.gd",
         "res://scripts/pickup.gd",
@@ -31,6 +32,41 @@ func _run() -> void:
             continue
         var parse_result: Error = script_resource.reload()
         _expect(parse_result == OK, "Script parses: " + script_path)
+
+    var run_model_script: GDScript = load("res://scripts/roguelite_run.gd")
+    if run_model_script != null:
+        var run_model: RefCounted = run_model_script.new()
+        run_model.call("begin_run", 424242, 0)
+        _expect(run_model.get("rooms").size() == 8, "Roguelite stage graph creates eight connected authored room nodes")
+        var first_shop: String = str(run_model.get("merchant_room_id"))
+        _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a valid branch socket")
+        var first_graph: Array = run_model.get("rooms").duplicate(true)
+        run_model.call("begin_run", 424242, 0)
+        _expect(str(run_model.get("merchant_room_id")) == first_shop, "Same run seed reproduces merchant placement")
+        _expect(run_model.call("travel_to", "combat_01"), "Player can travel along a connected room edge")
+        _expect(not run_model.call("travel_to", "guardian"), "Stage graph blocks travel across disconnected room edges")
+        _expect(run_model.call("collect_run_currency", 30) == 30, "Enemy reward adds temporary run currency")
+        _expect(run_model.call("spend_run_currency", 12), "Merchant transaction spends available run currency")
+        _expect(int(run_model.get("run_currency")) == 18, "Run currency balance updates after purchase")
+        run_model.call("add_run_item", "volt_coil")
+        _expect(run_model.call("travel_to", "junction"), "Junction is reachable from the first combat room")
+        var branch: String = first_shop
+        _expect(run_model.call("travel_to", branch), "Randomized merchant branch remains reachable")
+        _expect(run_model.call("travel_to", "elite"), "Merchant branch reconnects to the elite route")
+        _expect(run_model.call("travel_to", "checkpoint"), "Elite route reconnects to the checkpoint")
+        _expect(run_model.call("activate_checkpoint"), "Checkpoint banks run currency")
+        _expect(int(run_model.get("banked_currency")) == 18 and int(run_model.get("run_currency")) == 0, "Checkpoint converts temporary currency into banked currency")
+        _expect(run_model.call("purchase_permanent_upgrade", "vitality", 10), "Checkpoint permits permanent upgrade purchase")
+        _expect(int(run_model.get("permanent_upgrades").get("vitality")) == 1, "Permanent upgrade level increments")
+        var checkpoint_data: Dictionary = run_model.call("checkpoint_save_data")
+        _expect(int(checkpoint_data.get("banked_currency", -1)) == 8, "Checkpoint save data contains secured currency")
+        run_model.call("collect_run_currency", 99)
+        run_model.call("add_run_item", "temporary_blade")
+        run_model.call("die_and_reset_run")
+        _expect(int(run_model.get("run_currency")) == 0 and run_model.get("run_items").is_empty(), "Death discards unbanked currency and temporary run items")
+        _expect(int(run_model.get("banked_currency")) == 8, "Death preserves checkpointed currency")
+        _expect(int(run_model.get("permanent_upgrades").get("vitality")) == 1, "Death preserves permanent upgrades")
+        _expect(str(run_model.get("current_room_id")) == "checkpoint", "Death returns the player to the last activated checkpoint")
 
     var layout_loader_script: GDScript = load("res://scripts/ldtk_layout_loader.gd")
     if layout_loader_script != null:
@@ -87,7 +123,7 @@ func _run() -> void:
         _expect(world_root != null and world_root.get_node_or_null("BlenderCloudreachArtDecoKit") != null, "Blender GLB is parented under the stationary district root")
         var preview_audio: Node = visual_slice.get("audio_manager")
         var preview_music: AudioStreamPlayer = preview_audio.get("music_player")
-        _expect(preview_music != null and preview_music.stream is AudioStreamOggVorbis, "3D field test loads the original Cloudreach music")
+        _expect(preview_audio.get("AUDIO_ENABLED") == false and not preview_music.playing, "3D field test keeps all audio playback disabled pending user review")
         if world_root != null:
             _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
         if slice_joystick != null:
@@ -156,11 +192,8 @@ func _run() -> void:
     _expect(game.get("audio_manager") != null, "Audio manager is created on startup")
     var audio_manager: Node = game.get("audio_manager")
     var music_player: AudioStreamPlayer = audio_manager.get("music_player")
-    _expect(music_player != null and music_player.stream is AudioStreamOggVorbis, "Imported Cloudreach OGG music loads into AudioStreamPlayer")
-    _expect(audio_manager.get("sfx_players").size() == 6, "SFX playback uses a bounded six-player pool")
-    _expect(audio_manager.get("sfx_streams").size() == 11, "Eleven distinct cinematic OGG cues are loaded")
-    _expect(audio_manager.get("sfx_streams").get("fire") is AudioStreamOggVorbis, "Dedicated firearm OGG cue is imported")
-    _expect(audio_manager.get("sfx_streams").get("volt") is AudioStreamOggVorbis and audio_manager.get("sfx_streams").get("hit") is AudioStreamOggVorbis and audio_manager.get("sfx_streams").get("enemy_down") is AudioStreamOggVorbis, "Volt, damage and enemy defeat each have dedicated OGG cues")
+    _expect(music_player != null and not music_player.playing, "Music playback remains stopped during the approved audio pause")
+    _expect(audio_manager.get("AUDIO_ENABLED") == false and not audio_manager.get("music_enabled") and not audio_manager.get("sfx_enabled"), "Music and SFX are hard-disabled until the user reviews an audio direction")
     var title_button: Button = game.get("menu_start_button")
     var preview_button: Button = game.get("preview_button")
     _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
