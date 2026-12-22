@@ -250,7 +250,7 @@ func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0:
         return
     volt_cooldown = 2.8
-    audio_manager.call("play_sfx", "boss")
+    audio_manager.call("play_sfx", "volt")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
