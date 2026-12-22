@@ -75,6 +75,13 @@ func _run() -> void:
     game.set("spawn_timer", 0.0)
     await process_frame
     _expect(bool(game.get("boss_spawned")), "Rift Warden spawns after five kills")
+    var route_boss: Node2D = Node2D.new()
+    route_boss.set_script(load("res://scripts/enemy.gd"))
+    route_boss.is_boss = true
+    route_boss.position = Vector2(20, 20)
+    game.call("enemy_defeated", route_boss)
+    _expect(int(game.get("route_stage")) == 1, "Defeating a guardian advances the expedition route")
+    _expect(str(game.get("biome_name")) == "Gilded Ward", "First Rift Gate opens the Gilded Ward")
     player.set("health", 10)
     game.call("use_potion")
     _expect(int(player.get("health")) == 40, "Potion restores 30 health")
