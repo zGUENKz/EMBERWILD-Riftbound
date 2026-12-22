@@ -691,5 +691,5 @@ func _draw() -> void:
         draw_rect(Rect2(Vector2(-34, -22), Vector2(68, 44)), Color("#526e70"))
         draw_rect(Rect2(Vector2(-25, -14), Vector2(50, 4)), Color("#c69b58"))
         draw_rect(Rect2(Vector2(-16, -4), Vector2(32, 12)), Color("#3d7779"))
-        draw_rect(Rect2(Vector2(-10, -1), Vector2(20, 3), Color("#a8e0d1"))
+        draw_rect(Rect2(Vector2(-10, -1), Vector2(20, 3)), Color("#a8e0d1"))
         draw_rect(Rect2(Vector2(-4, 12), Vector2(8, 5)), Color("#d8a75c"))
