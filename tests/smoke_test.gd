@@ -93,6 +93,8 @@ func _run() -> void:
             _expect(int(saved_data.get("potions", -1)) == initial_potions, "Save persists potion count")
 
     game.free()
+    await create_timer(1.0).timeout
+    await process_frame
 
     if failures.is_empty():
         print("EMBERWILD smoke tests passed.")
