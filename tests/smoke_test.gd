@@ -149,10 +149,47 @@ func _run() -> void:
         boss_test.queue_free()
         _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")
-        var test_prop: Node = roguelite.get("breakable_props")[0]
-        var old_prop_count: int = roguelite.get("breakable_props").size()
-        test_prop.call("take_hit", 2)
-        _expect(roguelite.get("breakable_props").size() == old_prop_count, "Breakable container receives melee damage and queues its loot drop")
+        var test_prop: Node3D = roguelite.get("breakable_props")[0]
+        var stage_player_for_props: CharacterBody3D = roguelite.get("player")
+        stage_player_for_props.global_position = test_prop.global_position + Vector3(0, 0, 1.4)
+        roguelite.set("player_facing", Vector3(0, 0, -1))
+        roguelite.set("melee_cooldown", 0.0)
+        roguelite.call("perform_melee")
+        await process_frame
+        _expect(not is_instance_valid(test_prop), "One melee strike destroys an urn or crate")
+        _expect(roguelite.get("breakable_props").size() < 14, "Destroyed containers are removed from the active prop registry")
+
+        var projectile_prop: Node3D = roguelite.get("breakable_props")[0]
+        var prop_bolt: Node3D = Node3D.new()
+        prop_bolt.set_script(load("res://scripts/projectile_3d.gd"))
+        prop_bolt.game = roguelite
+        prop_bolt.direction = Vector3.ZERO
+        prop_bolt.speed = 0.0
+        roguelite.add_child(prop_bolt)
+        prop_bolt.global_position = projectile_prop.global_position + Vector3(0, 0.45, 0)
+        prop_bolt.call("_physics_process", 0.016)
+        await process_frame
+        _expect(not is_instance_valid(projectile_prop), "Rift Pistol projectile destroys urns and crates in one hit")
+        _expect(roguelite.get("interact_button") is Button, "Mobile UI provides a dedicated contextual interact button")
+        _expect(not roguelite.get("interaction_panel").visible, "Merchant and safe-zone menus remain closed until interaction")
+        var model: Node = roguelite.get("run_model")
+        var merchant_id := str(model.get("merchant_room_id"))
+        model.set("current_room_id", merchant_id)
+        roguelite.call("_enter_room", merchant_id, true)
+        var merchant_position := Vector3(-24, 0, -77.8) if merchant_id == "west_gallery" else Vector3(24, 0, -77.8)
+        stage_player_for_props.global_position = merchant_position
+        roguelite.call("_update_interaction_target")
+        _expect(roguelite.get("interact_button").visible and not roguelite.get("shop_brass_button").visible, "Merchant prompts interaction without opening the shop automatically")
+        roguelite.call("_interact")
+        _expect(roguelite.get("shop_brass_button").visible and roguelite.get("shop_tonic_button").visible, "Merchant shop opens only after explicit interaction")
+        roguelite.call("_close_interaction")
+        model.set("current_room_id", "checkpoint")
+        roguelite.call("_enter_room", "checkpoint", true)
+        stage_player_for_props.global_position = Vector3(0, 0, -120)
+        roguelite.call("_update_interaction_target")
+        _expect(roguelite.get("interact_button").visible and not roguelite.get("vitality_button").visible, "Safe-zone upgrade menu stays closed until interaction")
+        roguelite.call("_interact")
+        _expect(roguelite.get("vitality_button").visible and roguelite.get("edge_button").visible, "Safe-zone upgrade menu opens only after explicit interaction")
         var test_pickup_script: GDScript = load("res://scripts/roguelite_item_pickup_3d.gd")
         _expect(test_pickup_script != null, "Ground weapon and power pickup script parses")
         roguelite.free()
