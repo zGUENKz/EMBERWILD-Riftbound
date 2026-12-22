@@ -179,6 +179,9 @@ func _run() -> void:
         roguelite.call("_build_archive_portal")
         var post_boss_portal: Node3D = roguelite.get("world_root").find_child("PostBossSanctumPortal", true, false)
         _expect(post_boss_portal != null, "Defeating the first boss creates the Sanctum portal at the boss arena")
+        var portal_pier: Node3D = roguelite.get("world_root").get_node_or_null("Archive portal left pier")
+        var portal_mesh: MeshInstance3D = portal_pier.get_node_or_null("MeshInstance3D") if portal_pier != null else null
+        _expect(portal_mesh != null and portal_mesh.visible, "Post-boss portal remains visible when Blender blockout meshes are hidden")
         stage_player.global_position = Vector3(0, 0.1, -152.0)
         roguelite.call("_update_interaction_target")
         _expect(str(roguelite.get("interaction_target")) == "archive_portal" and roguelite.get("interact_button").visible, "Post-boss Sanctum portal requires explicit interaction")
