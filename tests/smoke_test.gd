@@ -188,7 +188,7 @@ func _run() -> void:
         _expect(str(roguelite.get("run_model").get("current_room_id")) == "rift_sanctum" and bool(roguelite.get("run_model").call("can_save_here")), "Sanctum is the single post-boss Hub and an explicit save point")
         _expect(FileAccess.file_exists("user://emberwild_roguelite.json"), "Entering the central Hub writes a valid local checkpoint snapshot")
         _expect(roguelite.get("world_root").get_parent() == null, "Entering the central refuge unloads overworld geometry and physics")
-        _expect(roguelite.get("archive_zone").get_node_or_null("ArchiveKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Central refuge scene contains its own architecture and NPC")
+        _expect(roguelite.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Central refuge scene contains its own architecture and NPC")
         _expect(stage_player.get_parent() == roguelite, "Player and camera persist across dedicated zone transitions")
         stage_player.global_position = Vector3(0, 0.1, 8.0)
         roguelite.call("_update_interaction_target")
