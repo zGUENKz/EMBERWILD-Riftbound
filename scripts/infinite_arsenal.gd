@@ -7,24 +7,24 @@ const MELEE := {
     "sky_hook": {"name":"Sky-Hook", "damage":30, "range":2.55, "cooldown":0.48}
 }
 const FIREARMS := {
-    "broadsider_pistol": {"name":"Broadsider Pistol", "damage":24, "cooldown":0.38, "reload_time":1.25, "upgrade_damage":0.08, "upgrade_magazine":1, "upgrade_fire_rate":0.04, "upgrade_reload":0.08, "speed":24.0, "pellets":1, "spread":0.0, "ammo_type":"pistol", "magazine":8, "reserve_max":64, "starting_reserve":24, "pickup_ammo":12},
-    "machine_gun": {"name":"Machine Gun", "damage":13, "cooldown":0.12, "reload_time":1.8, "upgrade_damage":0.05, "upgrade_magazine":0.18, "upgrade_fire_rate":0.08, "upgrade_reload":0.06, "speed":25.0, "pellets":1, "spread":0.035, "ammo_type":"light", "magazine":30, "reserve_max":180, "starting_reserve":60, "pickup_ammo":36},
-    "china_broom_shotgun": {"name":"China Broom Shotgun", "damage":11, "cooldown":0.82, "reload_time":1.65, "upgrade_damage":0.10, "upgrade_magazine":1, "upgrade_fire_rate":0.05, "upgrade_reload":0.08, "speed":21.0, "pellets":7, "spread":0.20, "ammo_type":"shells", "magazine":5, "reserve_max":45, "starting_reserve":15, "pickup_ammo":8},
-    "huntsman_carbine": {"name":"Huntsman Carbine", "damage":34, "cooldown":0.62, "reload_time":1.5, "upgrade_damage":0.12, "upgrade_magazine":1, "upgrade_fire_rate":0.05, "upgrade_reload":0.06, "speed":30.0, "pellets":1, "spread":0.012, "ammo_type":"rifle", "magazine":12, "reserve_max":72, "starting_reserve":24, "pickup_ammo":12},
-    "hand_cannon": {"name":"Hand Cannon", "damage":48, "cooldown":0.76, "reload_time":1.9, "upgrade_damage":0.14, "upgrade_magazine":1, "upgrade_fire_rate":0.03, "upgrade_reload":0.10, "speed":26.0, "pellets":1, "spread":0.0, "ammo_type":"heavy", "magazine":6, "reserve_max":36, "starting_reserve":12, "pickup_ammo":6},
-    "repeater": {"name":"Repeater", "damage":18, "cooldown":0.20, "reload_time":1.45, "upgrade_damage":0.06, "upgrade_magazine":0.18, "upgrade_fire_rate":0.08, "upgrade_reload":0.06, "speed":24.0, "pellets":1, "spread":0.025, "ammo_type":"light", "magazine":20, "reserve_max":160, "starting_reserve":40, "pickup_ammo":36},
-    "volley_gun": {"name":"Volley Gun", "damage":15, "cooldown":0.95, "reload_time":1.75, "upgrade_damage":0.09, "upgrade_magazine":1, "upgrade_fire_rate":0.04, "upgrade_reload":0.08, "speed":18.0, "pellets":5, "spread":0.24, "ammo_type":"shells", "magazine":4, "reserve_max":40, "starting_reserve":12, "pickup_ammo":8},
-    "heater": {"name":"The Heater", "damage":42, "cooldown":0.70, "reload_time":1.8, "upgrade_damage":0.12, "upgrade_magazine":1, "upgrade_fire_rate":0.04, "upgrade_reload":0.08, "speed":20.0, "pellets":1, "spread":0.015, "ammo_type":"heavy", "magazine":5, "reserve_max":30, "starting_reserve":10, "pickup_ammo":6},
-    "birdseye_sniper": {"name":"Bird's Eye Sniper Rifle", "damage":72, "cooldown":1.05, "reload_time":2.0, "upgrade_damage":0.15, "upgrade_magazine":0.0, "upgrade_fire_rate":0.03, "upgrade_reload":0.10, "speed":38.0, "pellets":1, "spread":0.0, "ammo_type":"rifle", "magazine":5, "reserve_max":40, "starting_reserve":10, "pickup_ammo":12},
-    "rpg": {"name":"RPG", "damage":85, "cooldown":1.25, "reload_time":2.3, "upgrade_damage":0.12, "upgrade_magazine":0.0, "upgrade_fire_rate":0.03, "upgrade_reload":0.10, "speed":16.0, "pellets":1, "spread":0.0, "ammo_type":"explosive", "magazine":2, "reserve_max":16, "starting_reserve":4, "pickup_ammo":2}
+    "broadsider_pistol": {"name":"Broadsider Pistol", "damage":24, "cooldown":0.38, "reload_time":1.25, "upgrade_damage":0.08, "upgrade_magazine":1, "upgrade_fire_rate":0.04, "upgrade_reload":0.08, "speed":24.0, "pellets":1, "spread":0.0, "ammo_type":"pistol", "magazine":8, "reserve_max":40, "starting_reserve":16, "pickup_ammo":8},
+    "machine_gun": {"name":"Machine Gun", "damage":13, "cooldown":0.12, "reload_time":1.8, "upgrade_damage":0.05, "upgrade_magazine":0.18, "upgrade_fire_rate":0.08, "upgrade_reload":0.06, "speed":25.0, "pellets":1, "spread":0.035, "ammo_type":"light", "magazine":30, "reserve_max":120, "starting_reserve":36, "pickup_ammo":18},
+    "china_broom_shotgun": {"name":"China Broom Shotgun", "damage":11, "cooldown":0.82, "reload_time":1.65, "upgrade_damage":0.10, "upgrade_magazine":1, "upgrade_fire_rate":0.05, "upgrade_reload":0.08, "speed":21.0, "pellets":7, "spread":0.20, "ammo_type":"shells", "magazine":5, "reserve_max":30, "starting_reserve":10, "pickup_ammo":5},
+    "huntsman_carbine": {"name":"Huntsman Carbine", "damage":34, "cooldown":0.62, "reload_time":1.5, "upgrade_damage":0.12, "upgrade_magazine":1, "upgrade_fire_rate":0.05, "upgrade_reload":0.06, "speed":30.0, "pellets":1, "spread":0.012, "ammo_type":"rifle", "magazine":12, "reserve_max":48, "starting_reserve":16, "pickup_ammo":8},
+    "hand_cannon": {"name":"Hand Cannon", "damage":48, "cooldown":0.76, "reload_time":1.9, "upgrade_damage":0.14, "upgrade_magazine":1, "upgrade_fire_rate":0.03, "upgrade_reload":0.10, "speed":26.0, "pellets":1, "spread":0.0, "ammo_type":"heavy", "magazine":6, "reserve_max":24, "starting_reserve":8, "pickup_ammo":4},
+    "repeater": {"name":"Repeater", "damage":18, "cooldown":0.20, "reload_time":1.45, "upgrade_damage":0.06, "upgrade_magazine":0.18, "upgrade_fire_rate":0.08, "upgrade_reload":0.06, "speed":24.0, "pellets":1, "spread":0.025, "ammo_type":"light", "magazine":20, "reserve_max":120, "starting_reserve":36, "pickup_ammo":18},
+    "volley_gun": {"name":"Volley Gun", "damage":15, "cooldown":0.95, "reload_time":1.75, "upgrade_damage":0.09, "upgrade_magazine":1, "upgrade_fire_rate":0.04, "upgrade_reload":0.08, "speed":18.0, "pellets":5, "spread":0.24, "ammo_type":"shells", "magazine":4, "reserve_max":30, "starting_reserve":8, "pickup_ammo":5},
+    "heater": {"name":"The Heater", "damage":42, "cooldown":0.70, "reload_time":1.8, "upgrade_damage":0.12, "upgrade_magazine":1, "upgrade_fire_rate":0.04, "upgrade_reload":0.08, "speed":20.0, "pellets":1, "spread":0.015, "ammo_type":"heavy", "magazine":5, "reserve_max":24, "starting_reserve":6, "pickup_ammo":4},
+    "birdseye_sniper": {"name":"Bird's Eye Sniper Rifle", "damage":72, "cooldown":1.05, "reload_time":2.0, "upgrade_damage":0.15, "upgrade_magazine":0.0, "upgrade_fire_rate":0.03, "upgrade_reload":0.10, "speed":38.0, "pellets":1, "spread":0.0, "ammo_type":"rifle", "magazine":5, "reserve_max":48, "starting_reserve":8, "pickup_ammo":6},
+    "rpg": {"name":"RPG", "damage":85, "cooldown":1.25, "reload_time":2.3, "upgrade_damage":0.12, "upgrade_magazine":0.0, "upgrade_fire_rate":0.03, "upgrade_reload":0.10, "speed":16.0, "pellets":1, "spread":0.0, "ammo_type":"explosive", "magazine":2, "reserve_max":8, "starting_reserve":2, "pickup_ammo":1}
 }
 const AMMO_TYPES := {
-    "pistol": {"name":"Pistol Rounds", "pickup":12, "max":64},
-    "light": {"name":"Light Rounds", "pickup":36, "max":180},
-    "shells": {"name":"Shotgun Shells", "pickup":8, "max":45},
-    "rifle": {"name":"Rifle Rounds", "pickup":12, "max":72},
-    "heavy": {"name":"Heavy Rounds", "pickup":6, "max":36},
-    "explosive": {"name":"RPG Rockets", "pickup":2, "max":16}
+    "pistol": {"name":"Pistol Rounds", "pickup":8, "max":40},
+    "light": {"name":"Light Rounds", "pickup":18, "max":120},
+    "shells": {"name":"Shotgun Shells", "pickup":5, "max":30},
+    "rifle": {"name":"Rifle Rounds", "pickup":8, "max":48},
+    "heavy": {"name":"Heavy Rounds", "pickup":4, "max":24},
+    "explosive": {"name":"RPG Rockets", "pickup":1, "max":8}
 }
 const VIGORS := {
     "possession": {"name":"Possession", "cost":32, "cooldown":7.0, "radius":7.0, "damage":0},
