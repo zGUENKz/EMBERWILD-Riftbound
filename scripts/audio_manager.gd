@@ -7,6 +7,13 @@ var music_enabled := true
 var sfx_enabled := true
 var music_mode := "camp"
 
+func _exit_tree() -> void:
+    for child: Node in get_children():
+        if child is AudioStreamPlayer:
+            var stream_player: AudioStreamPlayer = child
+            stream_player.stop()
+            stream_player.stream = null
+
 func _ready() -> void:
     music_player = AudioStreamPlayer.new()
     music_player.name = "ProceduralMusic"
