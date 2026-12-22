@@ -636,60 +636,66 @@ func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vecto
     return button
 
 func _buy_brass_rounds() -> void:
-    if not _is_merchant_room():
-        _show_notice("NO MERCHANT IN THIS ROOM")
+    if not _is_merchant_room() or not fire_unlocked:
+        _show_notice("FIND A FIREARM AND MERCHANT")
         return
-    if not fire_unlocked:
-        _show_notice("FIND A FIREARM FIRST")
-        return
-    if run_model.call("spend_run_currency", 5):
-        var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
-        var ammo_type := str(weapon.get("ammo_type", "pistol"))
-        var amount := int(weapon.get("pickup_ammo", 12))
+    var firearm := Arsenal.firearm(current_firearm_id)
+    var ammo_type := str(firearm.get("ammo_type", "pistol"))
+    var amount := int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", 12))
+    var cost := _ammo_shop_cost(ammo_type)
+    if int(ammo_reserves.get(ammo_type, 0)) >= _ammo_reserve_cap(ammo_type):
+        _show_notice("AMMO RESERVE ALREADY FULL")
+    elif run_model.call("spend_run_currency", cost):
         ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + amount)
         _show_notice("%s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
     else:
-        _show_notice("NOT ENOUGH RUN CURRENCY")
+        _show_notice("AMMO COST %d RUN CURRENCY" % cost)
     _refresh_run_ui()
+
 func _buy_tonic() -> void:
     if not _is_merchant_room():
         _show_notice("NO MERCHANT IN THIS ROOM")
         return
     if run_model.call("buy_shop_item", 6, "tonic"):
-        player_health = mini(100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10, player_health + 35)
+        player_health = mini(_max_player_health(), player_health + 35)
         _show_notice("TONIC USED — HEALTH RESTORED")
     else:
         _show_notice("NOT ENOUGH RUN CURRENCY")
     _refresh_run_ui()
 
-func _upgrade_current_firearm() -> void:
-    if not _is_merchant_room() or not fire_unlocked:
-        _show_notice("FIND A FIREARM AND MERCHANT")
+func _buy_salts() -> void:
+    if not _is_merchant_room():
+        _show_notice("NO MERCHANT IN THIS ROOM")
         return
-    var level := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
-    var cost := 12 + level * 8
-    if run_model.call("purchase_weapon_upgrade", current_firearm_id, cost):
-        var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
-        var new_capacity := int(weapon.get("magazine", 8)) + (level + 1) * 2
-        magazine_ammo[current_firearm_id] = mini(new_capacity, int(magazine_ammo.get(current_firearm_id, 0)) + 2)
-        _show_notice("%s UPGRADED · RANK %d" % [current_weapon.to_upper(), level + 1])
+    if salts >= _max_salts():
+        _show_notice("SALT RESERVE ALREADY FULL")
+    elif run_model.call("spend_run_currency", 8):
+        salts = mini(_max_salts(), salts + 30)
+        _show_notice("SALT VIAL — +30 SALTS")
     else:
-        _show_notice("UPGRADE COST %d · MAX RANK 3" % cost)
+        _show_notice("SALT VIAL COSTS 8 RUN CURRENCY")
     _refresh_run_ui()
 
 func _buy_ammo_bundle() -> void:
     if not _is_merchant_room() or not fire_unlocked:
         _show_notice("FIND A FIREARM AND MERCHANT")
         return
-    if not run_model.call("spend_run_currency", 8):
-        _show_notice("NOT ENOUGH RUN CURRENCY")
-        return
-    var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
-    var ammo_type := str(weapon.get("ammo_type", "pistol"))
-    var amount := int(weapon.get("pickup_ammo", 12)) * 2
-    ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + amount)
-    _show_notice("AMMO SUPPLY · %s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
+    var firearm := Arsenal.firearm(current_firearm_id)
+    var ammo_type := str(firearm.get("ammo_type", "pistol"))
+    var amount := int(firearm.get("pickup_ammo", 12)) * 2
+    var cost := int(ceil(float(_ammo_shop_cost(ammo_type)) * 1.7))
+    if int(ammo_reserves.get(ammo_type, 0)) >= _ammo_reserve_cap(ammo_type):
+        _show_notice("AMMO RESERVE ALREADY FULL")
+    elif run_model.call("spend_run_currency", cost):
+        ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + amount)
+        _show_notice("AMMO BUNDLE — %s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
+    else:
+        _show_notice("AMMO BUNDLE COST %d" % cost)
     _refresh_run_ui()
+
+func _ammo_shop_cost(ammo_type: String) -> int:
+    return int({"pistol":6, "light":7, "shells":7, "rifle":8, "heavy":10, "explosive":14}.get(ammo_type, 8))
+
 func _is_merchant_room() -> bool:
     return bool(run_model.call("get_room", active_room_id).get("has_merchant", false))
 
@@ -739,28 +745,63 @@ func _ensure_boss_sigil_drop() -> void:
             return
     _spawn_ground_pickup(ROOM_CENTERS["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
 
+func _max_player_health() -> int:
+    return 100 + int(run_model.get("permanent_upgrades").get("vitality", 0)) * 20
+
+func _max_salts() -> int:
+    return 100 + int(run_model.get("permanent_upgrades").get("salt_capacity", 0)) * 20
+
 func _upgrade_vitality() -> void:
-    if run_model.call("purchase_permanent_upgrade", "vitality", 10):
-        player_health = mini(100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10, player_health + 20)
+    var cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
+    if run_model.call("purchase_permanent_upgrade", "vitality"):
+        player_health = mini(_max_player_health(), player_health + 20)
         _save_profile()
-        _show_notice("VITALITY PERMANENTLY INCREASED")
+        _show_notice("MAX HP +20 · RANK %d" % int(run_model.get("permanent_upgrades").get("vitality")))
     else:
-        _show_notice("CHECKPOINT REQUIRED · 10 BANKED")
+        _show_notice("HP UPGRADE COST %d · BANKED %d" % [cost, int(run_model.get("banked_currency"))])
+    _refresh_run_ui()
 
-func _upgrade_edge() -> void:
-    if run_model.call("purchase_permanent_upgrade", "edge", 10):
-        run_damage_bonus += 5
+func _upgrade_salt_capacity() -> void:
+    var cost := int(run_model.call("permanent_upgrade_cost", "salt_capacity"))
+    if run_model.call("purchase_permanent_upgrade", "salt_capacity"):
+        salts = mini(_max_salts(), salts + 20)
         _save_profile()
-        _show_notice("EDGE PERMANENTLY INCREASED")
+        _show_notice("MAX SALTS +20 · RANK %d" % int(run_model.get("permanent_upgrades").get("salt_capacity")))
     else:
-        _show_notice("CHECKPOINT REQUIRED · 10 BANKED")
+        _show_notice("SALT UPGRADE COST %d · BANKED %d" % [cost, int(run_model.get("banked_currency"))])
+    _refresh_run_ui()
 
-func _upgrade_ward() -> void:
-    if run_model.call("purchase_permanent_upgrade", "ward", 12):
+func _upgrade_shield() -> void:
+    var cost := int(run_model.call("permanent_upgrade_cost", "shield"))
+    if run_model.call("purchase_permanent_upgrade", "shield"):
+        shield_charges = int(run_model.get("permanent_upgrades").get("shield"))
         _save_profile()
-        _show_notice("WARD INCREASED — DAMAGE REDUCED")
+        _show_notice("SHIELD CHARGES +1 · RANK %d" % shield_charges)
     else:
-        _show_notice("CHECKPOINT REQUIRED · 12 BANKED")
+        _show_notice("SHIELD COST %d · BANKED %d · MAX 5" % [cost, int(run_model.get("banked_currency"))])
+    _refresh_run_ui()
+
+func _upgrade_hub_weapon_one() -> void:
+    if unlocked_firearms.size() >= 1:
+        _upgrade_hub_weapon(unlocked_firearms[0])
+
+func _upgrade_hub_weapon_two() -> void:
+    if unlocked_firearms.size() >= 2:
+        _upgrade_hub_weapon(unlocked_firearms[1])
+
+func _upgrade_hub_weapon(firearm_id: String) -> void:
+    var rank := int(run_model.get("weapon_upgrades").get(firearm_id, 0))
+    var cost := Arsenal.weapon_upgrade_cost(rank)
+    var previous_weapon := Arsenal.firearm_upgraded(firearm_id, rank)
+    if run_model.call("purchase_weapon_upgrade", firearm_id):
+        var upgraded_weapon := Arsenal.firearm_upgraded(firearm_id, rank + 1)
+        var magazine_delta := int(upgraded_weapon.get("magazine", 8)) - int(previous_weapon.get("magazine", 8))
+        magazine_ammo[firearm_id] = mini(int(upgraded_weapon.get("magazine", 8)), int(magazine_ammo.get(firearm_id, 0)) + magazine_delta)
+        _save_profile()
+        _show_notice("%s UPGRADED · RANK %d" % [Arsenal.firearm_name(firearm_id).to_upper(), rank + 1])
+    else:
+        _show_notice("ARMORY UPGRADE COST %d · BANKED %d" % [cost, int(run_model.get("banked_currency"))])
+    _refresh_run_ui()
 
 func _upgrade_voltage() -> void:
     if run_model.call("purchase_special_upgrade", "voltage", 1):
