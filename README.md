@@ -24,12 +24,13 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 **Cloudreach Run**
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
-- Interact: contextual SHOP / SAFE / SANCTUM / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss Hub and portal).
+- Interact: contextual SHOP / SAFE / SANCTUM / ARMORY / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss Hub and portal).
 - Firearm: unlocked by finding a firearm pickup; FIRE / F. Carry up to two firearms, dropped only by ranged enemies. Each has a finite magazine and a typed reserve; reload with RELOAD / R. Ammo drops from containers and ranged enemies using that ammo type. Travelling merchants sell ammo and Salt vials.
 - Firearm upgrades: only in the post-boss Sanctum Hub armory; use banked currency to improve each owned gun up to three ranks.
 - Miniboss: one appears in each district elite route; defeating it is the only way to obtain a Vigor.
 - Vigor: obtained only from miniboss drops; cast with VOLT / Q using Salts.
-- SAFEZONE: banked currency upgrades only HP (+20), Salt capacity (+20) and Shield (+1 charge); costs escalate by rank, with Shield starting at double the basic stat price.\n- Sanctum Hub: Boss Sigils buy special masteries; banked currency upgrades owned firearms. Each weapon has a distinct upgrade profile for magazine, damage, fire rate and reload speed.
+- SAFEZONE: banked currency upgrades only HP (+20), Salt capacity (+20) and Shield (+1 charge); costs escalate by rank, with Shield starting at double the basic stat price.
+- Sanctum Hub: Boss Sigils buy special masteries; banked currency upgrades owned firearms. Each weapon has a distinct upgrade profile for magazine, damage, fire rate and reload speed.
 
 **Legacy fallback campaign**
 - Potion: POTION button.
