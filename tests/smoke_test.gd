@@ -11,6 +11,7 @@ func _run() -> void:
         "res://scripts/roguelite_run.gd",
         "res://scripts/roguelite_stage_3d.gd",
         "res://scripts/roguelite_pickup_3d.gd",
+        "res://scripts/cloudreach_archive_zone.gd",
         "res://scripts/player.gd",
         "res://scripts/enemy.gd",
         "res://scripts/pickup.gd",
@@ -167,7 +168,26 @@ func _run() -> void:
         _expect(roguelite.get("run_hud") is Label, "Roguelite HUD displays stage and two-currency state")
         _expect(roguelite.get("shop_brass_button") is Button, "Roguelite shop controls are available for merchant rooms")
         _expect(roguelite.get("audio_manager").get("sfx_players").is_empty(), "Playable roguelite stage keeps all audio playback disabled")
+        var archive_scene: PackedScene = load("res://scenes/cloudreach_archive_zone.tscn")
+        _expect(archive_scene != null, "Cloudreach archive interior is a dedicated loadable PackedScene")
         var stage_player: CharacterBody3D = roguelite.get("player")
+        stage_player.global_position = Vector3(0, 0.1, -8.0)
+        roguelite.call("_update_interaction_target")
+        _expect(str(roguelite.get("interaction_target")) == "archive_portal" and roguelite.get("interact_button").visible, "Archive doorway requires explicit portal interaction")
+        roguelite.call("_interact")
+        await process_frame
+        _expect(bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") is Node3D, "Portal loads a separate interior scene without replacing the campaign scene")
+        _expect(not roguelite.get_node_or_null("CloudreachStageWorld").visible, "Entering the archive unloads the overworld presentation")
+        _expect(roguelite.get("archive_zone").get_node_or_null("ArchiveKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Archive scene contains its own environment and NPC")
+        _expect(stage_player.get_parent() == roguelite, "Player and camera persist across dedicated zone transitions")
+        stage_player.global_position = Vector3(0, 0.1, 8.0)
+        roguelite.call("_update_interaction_target")
+        _expect(str(roguelite.get("interaction_target")) == "archive_exit", "Interior exit portal exposes a deliberate return interaction")
+        roguelite.call("_interact")
+        await process_frame
+        _expect(not bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") == null, "Exit portal unloads the interior PackedScene")
+        _expect(roguelite.get_node_or_null("CloudreachStageWorld").visible, "Leaving the archive restores the overworld")
+        _expect(stage_player.get_parent() == roguelite, "Player remains persistent after returning from the interior")
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
