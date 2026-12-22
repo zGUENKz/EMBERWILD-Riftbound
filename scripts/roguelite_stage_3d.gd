@@ -325,8 +325,8 @@ func _suspend_overworld_physics(suspended: bool) -> void:
         world_root.visible = false
     else:
         for state in suspended_collision_states:
-            var collision_node: CollisionObject3D = state.get("node")
-            if is_instance_valid(collision_node):
+            var collision_node: Variant = state.get("node")
+            if is_instance_valid(collision_node) and collision_node is CollisionObject3D:
                 collision_node.collision_layer = int(state.get("layer", 1))
                 collision_node.collision_mask = int(state.get("mask", 1))
         suspended_collision_states.clear()
