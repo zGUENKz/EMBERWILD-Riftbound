@@ -8,6 +8,13 @@ const AudioManager = preload("res://scripts/audio_manager.gd")
 
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
+var game_started := false
+var gameplay_layer: CanvasLayer
+var menu_layer: CanvasLayer
+var menu_root: Control
+var settings_panel: Panel
+var settings_music_button: Button
+var settings_sfx_button: Button
 var player: Variant
 var enemies: Array = []
 var pickups: Array = []
@@ -54,6 +61,8 @@ func _ready() -> void:
     audio_manager.set_sfx_enabled(sfx_setting)
     _spawn_player()
     _build_ui()
+    _build_title_menu()
+    gameplay_layer.visible = false
     _refresh_ui()
 
 func _load_progress() -> void:
@@ -96,8 +105,9 @@ func _build_ui() -> void:
     button_style.set_border_width_all(1)
     button_style.set_corner_radius_all(4)
 
-    var layer := CanvasLayer.new()
-    add_child(layer)
+    gameplay_layer = CanvasLayer.new()
+    add_child(gameplay_layer)
+    var layer: CanvasLayer = gameplay_layer
 
     hud = Label.new()
     hud.position = Vector2(10, 8)
@@ -188,6 +198,102 @@ func _build_ui() -> void:
     close_inventory.pressed.connect(func(): inventory_panel.visible = false)
     inventory_panel.visible = false
 
+    var menu_button := _button(layer, "MENU", Vector2(202, 184), Vector2(68, 24))
+    menu_button.pressed.connect(_open_pause_menu)
+
+func _build_title_menu() -> void:
+    menu_layer = CanvasLayer.new()
+    menu_layer.layer = 10
+    add_child(menu_layer)
+    menu_root = Control.new()
+    menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_layer.add_child(menu_root)
+    var backdrop := ColorRect.new()
+    backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    backdrop.color = Color("#101b1b")
+    menu_root.add_child(backdrop)
+    var panel := Panel.new()
+    panel.position = Vector2(95, 18)
+    panel.size = Vector2(290, 234)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("#1b302b")
+    panel_style.border_color = Color("#c6a66a")
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(7)
+    panel.add_theme_stylebox_override("panel", panel_style)
+    menu_root.add_child(panel)
+    var title := Label.new()
+    title.text = "EMBERWILD"
+    title.position = Vector2(0, 18)
+    title.size = Vector2(290, 34)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 25)
+    title.add_theme_color_override("font_color", Color("#f0d69c"))
+    panel.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "R I F T B O U N D"
+    subtitle.position = Vector2(0, 52)
+    subtitle.size = Vector2(290, 20)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 10)
+    subtitle.add_theme_color_override("font_color", Color("#a8d7bd"))
+    panel.add_child(subtitle)
+    var start := _button(panel, "START GAME", Vector2(65, 91), Vector2(160, 34))
+    start.pressed.connect(_enter_game)
+    var settings := _button(panel, "SETTINGS", Vector2(65, 133), Vector2(160, 30))
+    settings.pressed.connect(_open_settings)
+    var footer := Label.new()
+    footer.text = "OFFLINE  |  SINGLE PLAYER"
+    footer.position = Vector2(0, 194)
+    footer.size = Vector2(290, 18)
+    footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    footer.add_theme_font_size_override("font_size", 9)
+    footer.add_theme_color_override("font_color", Color("#9aab9c"))
+    panel.add_child(footer)
+
+    settings_panel = Panel.new()
+    settings_panel.position = Vector2(95, 18)
+    settings_panel.size = Vector2(290, 234)
+    settings_panel.add_theme_stylebox_override("panel", panel_style)
+    menu_root.add_child(settings_panel)
+    var settings_title := Label.new()
+    settings_title.text = "SETTINGS"
+    settings_title.position = Vector2(0, 22)
+    settings_title.size = Vector2(290, 30)
+    settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    settings_title.add_theme_font_size_override("font_size", 20)
+    settings_title.add_theme_color_override("font_color", Color("#f0d69c"))
+    settings_panel.add_child(settings_title)
+    settings_music_button = _button(settings_panel, "MUSIC: ON", Vector2(65, 78), Vector2(160, 30))
+    settings_music_button.pressed.connect(_toggle_music)
+    settings_sfx_button = _button(settings_panel, "SFX: ON", Vector2(65, 118), Vector2(160, 30))
+    settings_sfx_button.pressed.connect(_toggle_sfx)
+    var back := _button(settings_panel, "BACK", Vector2(65, 166), Vector2(160, 28))
+    back.pressed.connect(_close_settings)
+    settings_panel.visible = false
+
+func _enter_game() -> void:
+    game_started = true
+    menu_root.visible = false
+    gameplay_layer.visible = true
+
+func _open_pause_menu() -> void:
+    menu_root.visible = true
+    settings_panel.visible = false
+    gameplay_layer.visible = false
+
+func _open_settings() -> void:
+    settings_panel.visible = true
+    for child in menu_root.get_children():
+        if child is Panel and child != settings_panel:
+            child.visible = false
+
+func _close_settings() -> void:
+    settings_panel.visible = false
+    for child in menu_root.get_children():
+        if child is Panel and child != settings_panel:
+            child.visible = true
+
 func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
     var button := Button.new()
     button.text = caption
@@ -201,7 +307,7 @@ func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Butt
 
 func _process(delta: float) -> void:
     notice_time = maxf(0.0, notice_time - delta)
-    if phase == Phase.EXPEDITION:
+    if game_started and phase == Phase.EXPEDITION:
         spawn_timer -= delta
         if spawn_timer <= 0.0 and enemies.size() < 7:
             if run_kills >= 5 and not boss_spawned:
@@ -414,6 +520,8 @@ func _toggle_music() -> void:
     var enabled: bool = not audio_manager.music_enabled
     audio_manager.set_music_enabled(enabled)
     music_button.text = "MUSIC: ON" if enabled else "MUSIC: OFF"
+    if is_instance_valid(settings_music_button):
+        settings_music_button.text = music_button.text
     music_setting = enabled
     _save_progress()
 
@@ -426,6 +534,8 @@ func _toggle_sfx() -> void:
     var enabled: bool = not audio_manager.sfx_enabled
     audio_manager.set_sfx_enabled(enabled)
     sfx_button.text = "SFX: ON" if enabled else "SFX: OFF"
+    if is_instance_valid(settings_sfx_button):
+        settings_sfx_button.text = sfx_button.text
     sfx_setting = enabled
     _save_progress()
 
