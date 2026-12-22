@@ -17,6 +17,7 @@ func _run() -> void:
         "res://scripts/visual_world.gd",
         "res://scripts/visual_slice_3d.gd",
         "res://scripts/analog_joystick.gd",
+        "res://scripts/touch_action_pad.gd",
         "res://scripts/ldtk_layout_loader.gd",
         "res://scripts/title_backdrop.gd",
         "res://scripts/enemy_3d.gd",
@@ -78,6 +79,8 @@ func _run() -> void:
         _expect(slice_player != null, "3D slice creates a CharacterBody3D player")
         _expect(slice_camera != null and slice_camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "3D slice uses an orthographic camera")
         _expect(slice_joystick != null, "3D slice creates a mobile analog joystick")
+        var slice_touch_pad: Node2D = visual_slice.get("combat_touch_layer")
+        _expect(slice_touch_pad != null and slice_touch_pad.get_node_or_null("Touch_attack") is TouchScreenButton and slice_touch_pad.get_node_or_null("Touch_fire") is TouchScreenButton and slice_touch_pad.get_node_or_null("Touch_volt") is TouchScreenButton, "3D slice uses independent multi-touch combat buttons")
         var world_root: Node3D = visual_slice.get_node_or_null("CloudreachArtDecoDistrict")
         _expect(world_root != null, "3D architecture is parented to a stationary world root")
         _expect(bool(visual_slice.get("blender_model_loaded")), "3D slice imports the Blender-authored Cloudreach GLB")
@@ -154,9 +157,10 @@ func _run() -> void:
     var audio_manager: Node = game.get("audio_manager")
     var music_player: AudioStreamPlayer = audio_manager.get("music_player")
     _expect(music_player != null and music_player.stream is AudioStreamOggVorbis, "Imported Cloudreach OGG music loads into AudioStreamPlayer")
-    _expect(audio_manager.get("sfx_players").size() == 4, "SFX playback uses a bounded four-player pool")
-    _expect(audio_manager.get("sfx_streams").size() == 5, "Menu, pickup, impact, Rift and firearm OGG cues are loaded")
+    _expect(audio_manager.get("sfx_players").size() == 6, "SFX playback uses a bounded six-player pool")
+    _expect(audio_manager.get("sfx_streams").size() == 11, "Eleven distinct cinematic OGG cues are loaded")
     _expect(audio_manager.get("sfx_streams").get("fire") is AudioStreamOggVorbis, "Dedicated firearm OGG cue is imported")
+    _expect(audio_manager.get("sfx_streams").get("volt") is AudioStreamOggVorbis and audio_manager.get("sfx_streams").get("hit") is AudioStreamOggVorbis and audio_manager.get("sfx_streams").get("enemy_down") is AudioStreamOggVorbis, "Volt, damage and enemy defeat each have dedicated OGG cues")
     var title_button: Button = game.get("menu_start_button")
     var preview_button: Button = game.get("preview_button")
     _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
@@ -200,6 +204,9 @@ func _run() -> void:
     game.call("_enter_game")
     game.call("start_expedition")
     _expect(int(game.get("phase")) == 1, "Expedition can be started")
+    var campaign_touch_layer: Node2D = game.get("combat_touch_layer")
+    _expect(campaign_touch_layer != null and campaign_touch_layer.get_node_or_null("Touch_attack") is TouchScreenButton and campaign_touch_layer.get_node_or_null("Touch_fire") is TouchScreenButton and campaign_touch_layer.get_node_or_null("Touch_volt") is TouchScreenButton, "Campaign combat uses independent multi-touch action controls")
+    _expect(game.get("movement_joystick") is Control, "Campaign exposes a continuous analog movement joystick")
     game.call("_set_touch_move", "up", true)
     game.call("_set_touch_move", "right", true)
     var diagonal: Vector2 = player.get("touch_direction")
