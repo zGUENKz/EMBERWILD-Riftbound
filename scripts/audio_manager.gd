@@ -79,6 +79,11 @@ func play_sfx(kind: String) -> void:
             duration = 0.30
             volume = 0.18
             style = "chime"
+        "boss":
+            frequencies = [82.41, 123.47, 164.81]
+            duration = 0.75
+            volume = 0.25
+            style = "sweep"
         "death":
             frequencies = [220.0, 165.0, 110.0]
             duration = 0.45
