@@ -35,8 +35,10 @@ func _run() -> void:
         root.add_child(layout_loader)
         var layout_loaded: bool = layout_loader.call("load_layout", "res://tests/fixtures/cloudreach_layout.json")
         _expect(layout_loaded, "LDtk layout manifest loads in Godot")
-        _expect(layout_loader.get_child_count() == 2, "LDtk importer creates layer roots")
+        _expect(layout_loader.get_child_count() == 3, "LDtk importer creates Ground, Collision and Landmarks layers")
         _expect(layout_loader.get("entity_markers").size() == 1, "LDtk importer preserves named gameplay markers")
+        var collision_layer: Node3D = layout_loader.get_node_or_null("Collision")
+        _expect(collision_layer != null and collision_layer.get_child_count() == 1 and collision_layer.get_child(0) is StaticBody3D, "LDtk Collision tiles become physical 3D blockers")
         layout_loader.free()
         await process_frame
 
