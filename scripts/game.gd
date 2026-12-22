@@ -19,6 +19,7 @@ var settings_panel: Panel
 var settings_music_button: Button
 var settings_sfx_button: Button
 var player: Variant
+var visual_world: Node2D
 var enemies: Array = []
 var pickups: Array = []
 var audio_manager: Variant
@@ -72,7 +73,7 @@ func _ready() -> void:
     add_child(audio_manager)
     audio_manager.set_music_enabled(music_setting)
     audio_manager.set_sfx_enabled(sfx_setting)
-    var visual_world := Node2D.new()
+    visual_world = Node2D.new()
     visual_world.set_script(VisualWorld)
     visual_world.game = self
     add_child(visual_world)
@@ -350,6 +351,8 @@ func _process(delta: float) -> void:
         if player.health <= 0:
             _end_expedition(false)
     _refresh_ui()
+    if is_instance_valid(visual_world):
+        visual_world.queue_redraw()
     queue_redraw()
 
 func _spawn_enemy() -> void:
