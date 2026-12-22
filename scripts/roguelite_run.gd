@@ -44,6 +44,26 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     run_active = true
     _build_stage_graph()
 
+func reroll_stage_content() -> void:
+    # A deliberate SAFE rest refreshes the travelling merchant and all run loot.
+    var previous_merchant := merchant_room_id
+    var previous_room := current_room_id
+    var previous_seed := seed_value
+    seed_value = int(Time.get_ticks_usec()) ^ randi()
+    if seed_value == previous_seed:
+        seed_value += 1
+    rng.seed = seed_value
+    var eligible_sockets: Array[String] = []
+    for socket in SHOP_SOCKETS:
+        if socket != previous_merchant:
+            eligible_sockets.append(socket)
+    merchant_room_id = eligible_sockets[rng.randi_range(0, eligible_sockets.size() - 1)]
+    for index in range(rooms.size()):
+        var room_id := str(rooms[index].get("id", ""))
+        rooms[index]["has_merchant"] = room_id == merchant_room_id
+        rooms[index]["kind"] = _room_kind(room_id)
+    current_room_id = previous_room
+
 func _build_stage_graph() -> void:
     merchant_room_id = SHOP_SOCKETS[rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
     rooms.clear()
