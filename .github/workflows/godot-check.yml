@@ -35,5 +35,5 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Run gameplay smoke tests
-        run: godot --headless --path . --script res://tests/smoke_test.gd
+        run: godot --headless --verbose --path . --script res://tests/smoke_test.gd
 
