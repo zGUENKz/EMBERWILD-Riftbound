@@ -13,6 +13,7 @@ var game_started := false
 var has_save_data := false
 var game_paused := false
 var menu_start_button: Button
+var preview_button: Button
 var gameplay_layer: CanvasLayer
 var menu_layer: CanvasLayer
 var menu_root: Control
@@ -279,8 +280,8 @@ func _build_title_menu() -> void:
 
     # Compact Art Deco navigation card on the right.
     var panel := Panel.new()
-    panel.position = Vector2(275, 55)
-    panel.size = Vector2(175, 166)
+    panel.position = Vector2(275, 39)
+    panel.size = Vector2(175, 196)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#0c2029")
     panel_style.bg_color.a = 0.94
@@ -294,22 +295,24 @@ func _build_title_menu() -> void:
 
     var menu_heading := Label.new()
     menu_heading.text = "EXPEDITION"
-    menu_heading.position = Vector2(0, 15)
+    menu_heading.position = Vector2(0, 10)
     menu_heading.size = Vector2(175, 20)
     menu_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     menu_heading.add_theme_font_size_override("font_size", 10)
     menu_heading.add_theme_color_override("font_color", Color("#d9bd87"))
     panel.add_child(menu_heading)
 
-    menu_start_button = _button(panel, "CONTINUE" if has_save_data else "BEGIN JOURNEY", Vector2(17, 48), Vector2(141, 34))
+    menu_start_button = _button(panel, "CONTINUE" if has_save_data else "BEGIN JOURNEY", Vector2(17, 42), Vector2(141, 32))
     menu_start_button.add_theme_font_size_override("font_size", 10)
     menu_start_button.pressed.connect(_enter_game)
-    var settings := _button(panel, "SETTINGS", Vector2(17, 91), Vector2(141, 30))
+    preview_button = _button(panel, "3D FIELD TEST", Vector2(17, 80), Vector2(141, 32))
+    preview_button.pressed.connect(_open_3d_preview)
+    var settings := _button(panel, "SETTINGS", Vector2(17, 118), Vector2(141, 30))
     settings.pressed.connect(_open_settings)
 
     var offline := Label.new()
     offline.text = "OFFLINE  •  SINGLE PLAYER"
-    offline.position = Vector2(0, 137)
+    offline.position = Vector2(0, 163)
     offline.size = Vector2(175, 16)
     offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     offline.add_theme_font_size_override("font_size", 8)
@@ -344,6 +347,9 @@ func _build_title_menu() -> void:
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_settings)
     settings_panel.visible = false
+
+func _open_3d_preview() -> void:
+    get_tree().change_scene_to_file("res://scenes/visual_slice_3d.tscn")
 
 func _enter_game() -> void:
     game_started = true
