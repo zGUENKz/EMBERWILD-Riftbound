@@ -9,6 +9,7 @@ const MUSIC_PATH := "res://assets/audio/runtime/cloudreach_ambience.ogg"
 const MENU_SFX_PATH := "res://assets/audio/runtime/menu_bell.ogg"
 const IMPACT_SFX_PATH := "res://assets/audio/runtime/melee_impact.ogg"
 const RIFT_SFX_PATH := "res://assets/audio/runtime/rift_activation.ogg"
+const FIRE_SFX_PATH := "res://assets/audio/runtime/fire_shot.ogg"
 const SFX_POOL_SIZE := 4
 
 var music_enabled := true
@@ -33,7 +34,8 @@ func _ready() -> void:
         "menu": load(MENU_SFX_PATH),
         "pickup": load(MENU_SFX_PATH),
         "impact": load(IMPACT_SFX_PATH),
-        "rift": load(RIFT_SFX_PATH)
+        "rift": load(RIFT_SFX_PATH),
+        "fire": load(FIRE_SFX_PATH)
     }
     for index in range(SFX_POOL_SIZE):
         var player := AudioStreamPlayer.new()
@@ -64,6 +66,8 @@ func play_sfx(kind: String) -> void:
             stream_key = "impact"
         "boss":
             stream_key = "rift"
+        "fire":
+            stream_key = "fire"
         "pickup":
             stream_key = "pickup"
         "menu":
