@@ -14,7 +14,7 @@ var camera: Camera3D
 var move_vector := Vector2.ZERO
 var joystick: Control
 var world_root: Node3D
-var enemies: Array[Node3D] = []
+var enemies: Array = []
 var player_facing := Vector3(0.0, 0.0, -1.0)
 var player_health := 100
 var player_invulnerability := 0.0
@@ -183,7 +183,7 @@ func _build_enemies() -> void:
     _spawn_enemy(Vector3(0.0, 1.1, -5.0))
 
 func _spawn_enemy(at: Vector3) -> void:
-    var enemy := CharacterBody3D.new()
+    var enemy: Variant = CharacterBody3D.new()
     enemy.set_script(load("res://scripts/enemy_3d.gd"))
     enemy.game = self
     enemy.target = player
@@ -217,7 +217,7 @@ func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0:
         return
     fire_cooldown = 0.34
-    var projectile := Node3D.new()
+    var projectile: Variant = Node3D.new()
     projectile.set_script(load("res://scripts/projectile_3d.gd"))
     projectile.game = self
     projectile.direction = player_facing
