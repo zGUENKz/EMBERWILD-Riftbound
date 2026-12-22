@@ -64,4 +64,4 @@ The title menu now exposes **ADD-ON LAB**, which opens `scenes/addon_lab.tscn` w
 
 ### Save-data policy before v1.0
 
-Pre-1.0 builds are development builds. Save schema and progression may be reset or changed without migration guarantees; uninstalling the app clears its local app data, and a clean install starts fresh. Do not spend time maintaining backward compatibility between pre-1.0 builds. After v1.0, preserve saves by default and introduce explicit migrations only when a necessary gameplay/system change requires them.
+Pre-1.0 builds are development builds. Save schema and progression may be reset or changed without migration guarantees. This test baseline advances the save schema to version 2, so existing version-1 pre-1.0 saves are rejected and a fresh profile starts on next launch. Uninstalling the app also clears its local app data. Do not spend time maintaining backward compatibility between pre-1.0 builds. After v1.0, preserve saves by default and introduce explicit migrations only when a necessary gameplay/system change requires them.
