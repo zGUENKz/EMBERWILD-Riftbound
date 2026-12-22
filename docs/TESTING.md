@@ -20,10 +20,13 @@ This checklist is for the first Godot editor and Android device pass. It is not 
 - [ ] Return to camp and confirm expedition essence is banked.
 - [ ] Upgrade the camp and verify maximum HP increases.
 - [ ] Craft a blade and verify melee damage increases.
+- [ ] Craft a healing potion at camp and confirm its count persists after relaunch.
+- [ ] Use a potion during an expedition and verify it restores up to 30 HP.
 
 ## Audio
 - [ ] Camp theme starts on launch.
 - [ ] Expedition theme changes when entering the wild.
+- [ ] Camp theme resumes after returning.
 - [ ] Camp theme resumes after returning.
 - [ ] Attack, hit, enemy defeat, pickup, craft, and return effects play.
 - [ ] Music and SFX toggles work independently.
