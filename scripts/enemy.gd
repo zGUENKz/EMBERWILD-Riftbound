@@ -23,6 +23,8 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func take_damage(amount: int) -> void:
+    if is_queued_for_deletion():
+        return
     health -= amount
     flash_time = 0.12
     if health <= 0:
