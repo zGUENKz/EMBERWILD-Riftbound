@@ -45,6 +45,13 @@ var craft_button: Button
 var craft_potion_button: Button
 var potion_button: Button
 var attack_button: Button
+var fire_button: Button
+var volt_button: Button
+var fire_cooldown := 0.0
+var volt_cooldown := 0.0
+var run_damage_bonus := 0
+var run_fire_bonus := 0
+var run_volt_bonus := 0
 var music_button: Button
 var sfx_button: Button
 var inventory_button: Button
@@ -102,8 +109,8 @@ func _spawn_player() -> void:
 
 func _build_ui() -> void:
     button_style = StyleBoxFlat.new()
-    button_style.bg_color = Color("#3b5145")
-    button_style.border_color = Color("#b99b65")
+    button_style.bg_color = Color("#173b43")
+    button_style.border_color = Color("#c99b55")
     button_style.set_border_width_all(1)
     button_style.set_corner_radius_all(4)
 
@@ -133,6 +140,9 @@ func _build_ui() -> void:
 
     main_button = _button(layer, "START EXPEDITION", Vector2(332, 10), Vector2(138, 28))
     main_button.pressed.connect(start_expedition)
+    attack_button.visible = false
+    fire_button.visible = false
+    volt_button.visible = false
 
     upgrade_button = _button(layer, "UPGRADE CAMP", Vector2(332, 42), Vector2(138, 25))
     upgrade_button.pressed.connect(upgrade_camp)
@@ -143,8 +153,12 @@ func _build_ui() -> void:
     craft_potion_button = _button(layer, "CRAFT POTION", Vector2(332, 94), Vector2(138, 22))
     craft_potion_button.pressed.connect(craft_potion)
 
-    attack_button = _button(layer, "ATTACK", Vector2(386, 207), Vector2(82, 48))
+    attack_button = _button(layer, "MELEE", Vector2(294, 210), Vector2(54, 46))
     attack_button.pressed.connect(_attack_pressed)
+    fire_button = _button(layer, "FIRE", Vector2(354, 210), Vector2(54, 46))
+    fire_button.pressed.connect(fire_weapon)
+    volt_button = _button(layer, "VOLT", Vector2(414, 210), Vector2(54, 46))
+    volt_button.pressed.connect(cast_volt)
 
     var up_button := _button(layer, "▲", Vector2(48, 166), Vector2(34, 28))
     var down_button := _button(layer, "▼", Vector2(48, 226), Vector2(34, 28))
@@ -159,11 +173,11 @@ func _build_ui() -> void:
     left_button.button_up.connect(_clear_touch_move)
     right_button.button_up.connect(_clear_touch_move)
 
-    return_button = _button(layer, "RETURN", Vector2(300, 220), Vector2(76, 30))
+    return_button = _button(layer, "RETURN", Vector2(300, 178), Vector2(76, 26))
     return_button.pressed.connect(return_to_camp)
     return_button.visible = false
 
-    potion_button = _button(layer, "USE POTION", Vector2(300, 178), Vector2(76, 24))
+    potion_button = _button(layer, "POTION", Vector2(300, 148), Vector2(76, 24))
     potion_button.pressed.connect(use_potion)
     potion_button.visible = false
 
@@ -212,14 +226,14 @@ func _build_title_menu() -> void:
     menu_layer.add_child(menu_root)
     var backdrop := ColorRect.new()
     backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    backdrop.color = Color("#101b1b")
+    backdrop.color = Color("#071a27")
     menu_root.add_child(backdrop)
     var panel := Panel.new()
     panel.position = Vector2(95, 18)
     panel.size = Vector2(290, 234)
     var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color("#1b302b")
-    panel_style.border_color = Color("#c6a66a")
+    panel_style.bg_color = Color("#102d3a")
+    panel_style.border_color = Color("#d2a45e")
     panel_style.set_border_width_all(2)
     panel_style.set_corner_radius_all(7)
     panel.add_theme_stylebox_override("panel", panel_style)
@@ -233,7 +247,7 @@ func _build_title_menu() -> void:
     title.add_theme_color_override("font_color", Color("#f0d69c"))
     panel.add_child(title)
     var subtitle := Label.new()
-    subtitle.text = "R I F T B O U N D"
+    subtitle.text = "R I F T B O U N D   //   THE DROWNED CITY"
     subtitle.position = Vector2(0, 52)
     subtitle.size = Vector2(290, 20)
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -315,6 +329,8 @@ func _process(delta: float) -> void:
     if game_paused:
         return
     notice_time = maxf(0.0, notice_time - delta)
+    fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    volt_cooldown = maxf(0.0, volt_cooldown - delta)
     if game_started and phase == Phase.EXPEDITION:
         spawn_timer -= delta
         if spawn_timer <= 0.0 and enemies.size() < 7:
@@ -370,6 +386,8 @@ func spawn_pickup(at: Vector2, kind: String, amount: int) -> void:
 
 func enemy_defeated(enemy: Variant) -> void:
     run_kills += 1
+    if run_kills > 0 and run_kills % 4 == 0:
+        _grant_mutation()
     audio_manager.play_sfx("enemy_down")
     if enemy.is_boss:
         spawn_pickup(enemy.position, "essence", 8 + camp_level * 2)
@@ -399,6 +417,11 @@ func start_expedition() -> void:
     phase = Phase.EXPEDITION
     run_kills = 0
     run_essence = 0
+    run_damage_bonus = 0
+    run_fire_bonus = 0
+    run_volt_bonus = 0
+    fire_cooldown = 0.0
+    volt_cooldown = 0.0
     boss_spawned = false
     _update_biome()
     player.health = player.max_health
@@ -406,6 +429,9 @@ func start_expedition() -> void:
     notice = "The rift is active. Gather resources and survive."
     notice_time = 4.0
     main_button.visible = false
+    attack_button.visible = true
+    fire_button.visible = true
+    volt_button.visible = true
     upgrade_button.visible = false
     craft_button.visible = false
     craft_potion_button.visible = false
@@ -436,6 +462,9 @@ func _end_expedition(survived: bool) -> void:
     notice = "%s — %d kills, %d essence banked." % ["Returned safely" if survived else "Rescued from the wild", run_kills, run_essence]
     notice_time = 5.0
     main_button.visible = true
+    attack_button.visible = false
+    fire_button.visible = false
+    volt_button.visible = false
     upgrade_button.visible = true
     craft_button.visible = true
     craft_potion_button.visible = true
@@ -516,6 +545,45 @@ func _attack_pressed() -> void:
     if is_instance_valid(player):
         player.do_attack()
 
+func fire_weapon() -> void:
+    if phase != Phase.EXPEDITION or not is_instance_valid(player) or fire_cooldown > 0.0:
+        return
+    fire_cooldown = maxf(0.18, 0.48 - float(run_fire_bonus) * 0.035)
+    var projectile: Variant = Node2D.new()
+    projectile.set_script(load("res://scripts/projectile.gd"))
+    projectile.game = self
+    projectile.direction = player.facing.normalized()
+    projectile.damage = 18 + weapon_level * 4 + run_damage_bonus
+    projectile.global_position = player.global_position + player.facing * 12.0
+    add_child(projectile)
+    audio_manager.play_sfx("attack")
+
+func cast_volt() -> void:
+    if phase != Phase.EXPEDITION or not is_instance_valid(player) or volt_cooldown > 0.0:
+        return
+    volt_cooldown = 5.5
+    var hits := 0
+    for enemy: Node2D in enemies.duplicate():
+        if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) <= 82.0:
+            enemy.take_damage(30 + weapon_level * 3 + run_volt_bonus)
+            hits += 1
+    notice = "VOLT BURST — %d target(s) shocked." % hits
+    notice_time = 1.6
+    audio_manager.play_sfx("boss")
+
+func _grant_mutation() -> void:
+    var mutation := randi_range(0, 2)
+    if mutation == 0:
+        run_damage_bonus += 6
+        notice = "GENE TONIC: melee and firearm damage increased."
+    elif mutation == 1:
+        run_fire_bonus += 1
+        notice = "QUICKENED REFLEX: firearm cycles faster."
+    else:
+        run_volt_bonus += 12
+        notice = "CAPACITOR BLOOD: Volt burst is stronger."
+    notice_time = 3.2
+
 func _set_touch_move(direction: Vector2) -> void:
     if is_instance_valid(player):
         player.touch_direction = direction
@@ -555,7 +623,7 @@ func _refresh_ui() -> void:
     if not is_instance_valid(hud):
         return
     var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
-    hud.text = "EMBERWILD | %s  HP %d/%d" % [phase_name, player.health, player.max_health]
+    hud.text = "RIFTBOUND  |  %s  |  HP %d/%d" % [phase_name, player.health, player.max_health]
     inventory_label.text = "%s | Essence %d (+%d) Wood %d Potions %d Camp %d Blade %d" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
     if inventory_panel.visible:
         inventory_details.text = "FIELD INVENTORY\nBiome: %s\nEssence: %d (+%d)\nWood: %d   Potions: %d\nCamp Lv.%d   Blade Lv.%d\n\nPotion: 3 essence + 2 wood" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
@@ -563,32 +631,46 @@ func _refresh_ui() -> void:
     
 func _draw() -> void:
     var center: Vector2 = player.position if is_instance_valid(player) else Vector2.ZERO
-    var area := Rect2(center - Vector2(260, 160), Vector2(520, 320))
-    draw_rect(area, Color("#182b27"))
+    var area := Rect2(center - Vector2(270, 170), Vector2(540, 340))
+    draw_rect(area, Color("#071d2b"))
     var tile_size := 24
     var start_x := int(floor(area.position.x / tile_size)) * tile_size
     var start_y := int(floor(area.position.y / tile_size)) * tile_size
     for x in range(start_x, int(area.end.x) + tile_size, tile_size):
         for y in range(start_y, int(area.end.y) + tile_size, tile_size):
-            var variation: int = absi((x * 13 + y * 7) % 5)
-            var ground_a := Color("#203832")
-            var ground_b := Color("#263d35")
-            if biome_name == "Ashen Fen":
-                ground_a = Color("#302f2a")
-                ground_b = Color("#403b32")
-            elif biome_name == "Frost Hollow":
-                ground_a = Color("#263943")
-                ground_b = Color("#354c59")
-            var ground := ground_a if variation < 3 else ground_b
-            draw_rect(Rect2(Vector2(x, y), Vector2(23, 23)), ground)
-            if variation == 0:
-                draw_rect(Rect2(Vector2(x + 7, y + 8), Vector2(2, 2)), Color("#49634b"))
+            var pattern := absi((x * 11 + y * 17) % 7)
+            var tile := Color("#0b2a38") if pattern < 4 else Color("#103543")
+            draw_rect(Rect2(Vector2(x, y), Vector2(23, 23)), tile)
+            draw_rect(Rect2(Vector2(x + 2, y + 2), Vector2(19, 1)), Color("#1c4b55"))
+            if pattern == 0:
+                draw_rect(Rect2(Vector2(x + 5, y + 7), Vector2(2, 2)), Color("#b18a4d"))
+                draw_rect(Rect2(Vector2(x + 15, y + 15), Vector2(3, 2)), Color("#286c72"))
+    # Art-deco floor inlays and brass trim.
+    for i in range(5):
+        var radius := 54.0 + float(i) * 22.0
+        draw_arc(Vector2(0, 0), radius, 0.0, TAU, 64, Color("#28525a"), 1.0)
+    draw_rect(Rect2(Vector2(-220, -145), Vector2(440, 3)), Color("#9a7547"))
+    draw_rect(Rect2(Vector2(-220, 142), Vector2(440, 3)), Color("#9a7547"))
+    # Pillars, broken glass and submerged architecture.
     for i in range(8):
-        var point := Vector2.RIGHT.rotated(float(i) * TAU / 8.0) * 180 + Vector2(25, 18)
-        draw_rect(Rect2(point, Vector2(12, 12)), Color("#39443c"))
-        draw_rect(Rect2(point + Vector2(3, 3), Vector2(6, 6)), Color("#65705b"))
+        var point := Vector2.RIGHT.rotated(float(i) * TAU / 8.0) * 174.0 + Vector2(18, 8)
+        draw_rect(Rect2(point, Vector2(20, 20)), Color("#07141e"))
+        draw_rect(Rect2(point + Vector2(2, 2), Vector2(16, 16)), Color("#31505a"))
+        draw_rect(Rect2(point + Vector2(5, 5), Vector2(10, 2)), Color("#bd9251"))
+        draw_rect(Rect2(point + Vector2(5, 13), Vector2(10, 2)), Color("#bd9251"))
+    # Neon signage and distant window glow.
+    draw_rect(Rect2(Vector2(-205, -118), Vector2(46, 18)), Color("#102f40"))
+    draw_rect(Rect2(Vector2(-201, -114), Vector2(38, 2)), Color("#4ba7a1"))
+    draw_rect(Rect2(Vector2(-201, -108), Vector2(22, 2)), Color("#d09b52"))
+    draw_rect(Rect2(Vector2(155, 92), Vector2(48, 22)), Color("#102f40"))
+    draw_rect(Rect2(Vector2(159, 96), Vector2(40, 2)), Color("#4ba7a1"))
+    draw_rect(Rect2(Vector2(159, 104), Vector2(28, 2)), Color("#d09b52"))
+    # Camp safe-room console.
     if phase == Phase.CAMP:
-        draw_rect(Rect2(Vector2(-42, -30), Vector2(84, 60)), Color("#34483b"))
-        draw_rect(Rect2(Vector2(-27, -16), Vector2(54, 32)), Color("#5c5039"))
-        draw_rect(Rect2(Vector2(-12, -8), Vector2(24, 16)), Color("#e2a64c"))
-        draw_rect(Rect2(Vector2(-7, -5), Vector2(14, 10)), Color("#ffdc83"))
+        draw_rect(Rect2(Vector2(-46, -34), Vector2(92, 68)), Color("#081722"))
+        draw_rect(Rect2(Vector2(-42, -30), Vector2(84, 60)), Color("#17404a"))
+        draw_rect(Rect2(Vector2(-34, -22), Vector2(68, 44)), Color("#0b2734"))
+        draw_rect(Rect2(Vector2(-25, -14), Vector2(50, 4)), Color("#c69b58"))
+        draw_rect(Rect2(Vector2(-16, -4), Vector2(32, 12)), Color("#1b5960"))
+        draw_rect(Rect2(Vector2(-10, -1), Vector2(20, 3)), Color("#70d2c2"))
+        draw_rect(Rect2(Vector2(-4, 12), Vector2(8, 5)), Color("#d8a75c"))
