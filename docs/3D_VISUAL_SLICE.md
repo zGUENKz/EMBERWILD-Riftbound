@@ -18,7 +18,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Existing 2D combat/save/roguelite systems are not yet integrated into this 3D scene.
 - This scene is not the app's main scene and is not an APK release. It must pass CI and Redmi Android 16 testing before integration.
 
-## Blender asset pipeline
+## Blender asset pipeline\n\nA reproducible Blender 4.x generator is now included at `tools/blender/build_cloudreach.py`. Run it with `blender --background --python tools/blender/build_cloudreach.py` to generate `assets/environment/cloudreach_artdeco_kit.glb`. The script is committed, but the GLB is not claimed as generated until Blender has actually run it.
 1. Model modular architecture in Blender at metre scale: wall modules, arch kits, columns, cornices, windows, railings, lamps and pressure-pipe fittings.
 2. Apply transforms, use low/medium-poly meshes, create UVs and pack texture atlases.
 3. Export glTF 2.0 (.glb) with materials and animation.
