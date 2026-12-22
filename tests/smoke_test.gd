@@ -132,7 +132,8 @@ func _run() -> void:
         _expect(world_root != null and world_root.get_node_or_null("BlenderCloudreachArtDecoKit") != null, "Blender GLB is parented under the stationary district root")
         var preview_audio: Node = visual_slice.get("audio_manager")
         var preview_music: AudioStreamPlayer = preview_audio.get("music_player")
-        _expect(not preview_audio.get("music_enabled") and not preview_audio.get("sfx_enabled") and not preview_music.playing, "3D field test keeps all audio playback disabled pending user review")
+        _expect(not preview_audio.get("music_enabled") and not preview_audio.get("sfx_enabled") and not preview_music.playing and preview_music.stream == null, "3D field test keeps audio stopped and does not load streams")
+        _expect(preview_audio.get("sfx_players").is_empty() and preview_audio.get("sfx_streams").is_empty(), "3D field test allocates no SFX players or audio streams")
         if world_root != null:
             _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
         if slice_joystick != null:
@@ -201,7 +202,8 @@ func _run() -> void:
     _expect(game.get("audio_manager") != null, "Audio manager is created on startup")
     var audio_manager: Node = game.get("audio_manager")
     var music_player: AudioStreamPlayer = audio_manager.get("music_player")
-    _expect(music_player != null and not music_player.playing, "Music playback remains stopped during the approved audio pause")
+    _expect(music_player != null and not music_player.playing and music_player.stream == null, "Music playback remains stopped and stream-free during the audio pause")
+    _expect(audio_manager.get("sfx_players").is_empty() and audio_manager.get("sfx_streams").is_empty(), "No SFX players or streams are loaded while audio is paused")
     _expect(not audio_manager.get("music_enabled") and not audio_manager.get("sfx_enabled"), "Music and SFX are hard-disabled until the user reviews an audio direction")
     _expect(game.get("inventory_button") is Button and game.get("inventory_panel") is Panel, "Gameplay inventory controls are constructed after audio controls are removed")
     _expect(game.get("settings_music_button") == null and game.get("settings_sfx_button") == null, "Settings no longer expose inactive music or SFX toggles")
