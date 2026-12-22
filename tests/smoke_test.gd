@@ -265,6 +265,20 @@ func _run() -> void:
         roguelite.free()
         await process_frame
 
+        # Simulate a real app restart from an explicit SAFE snapshot.
+        var resume_file := FileAccess.open("user://emberwild_roguelite.json", FileAccess.WRITE)
+        resume_file.store_string(JSON.stringify(checkpoint_data))
+        resume_file.close()
+        var resumed_stage: Node3D = roguelite_scene.instantiate()
+        root.add_child(resumed_stage)
+        await process_frame
+        var resumed_player: CharacterBody3D = resumed_stage.get("player")
+        _expect(str(resumed_stage.get("active_room_id")) == "checkpoint", "Continue loads the saved SAFE zone instead of the entrance")
+        _expect(resumed_player != null and resumed_player.global_position.distance_to(Vector3(0, 0.1, -117)) < 0.2, "Continue places the player at the saved SAFE spawn point")
+        resumed_stage.free()
+        await process_frame
+        DirAccess.remove_absolute(ProjectSettings.globalize_path("user://emberwild_roguelite.json"))
+
     var visual_slice_scene: PackedScene = load("res://scenes/visual_slice_3d.tscn")
     _expect(visual_slice_scene != null, "3D visual slice scene can be loaded")
     if visual_slice_scene != null:
