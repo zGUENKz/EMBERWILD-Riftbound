@@ -868,12 +868,15 @@ func _refresh_run_ui() -> void:
     var merchant_menu := interaction_open and interaction_target == "merchant"
     var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
     var sanctum_menu := interaction_open and interaction_target == "sanctum"
+    var armory_menu := interaction_open and interaction_target == "armory"
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = interaction_open
         if merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
-            interaction_title.text = "RIFT HUB · %d SIGILS / %d BANK" % [int(run_model.get("boss_skill_points")), int(run_model.get("banked_currency"))]
+            interaction_title.text = "RIFT SANCTUM · %d SIGILS" % int(run_model.get("boss_skill_points"))
+        elif armory_menu:
+            interaction_title.text = "RIFT ARMORY · %d BANK" % int(run_model.get("banked_currency"))
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
@@ -907,8 +910,8 @@ func _refresh_run_ui() -> void:
         ammo_scavenger_button.text = "AMMO SCAV. %d/3 · 1" % int(upgrades.get("ammo_scavenger", 0))
         salt_harvest_button.text = "SALT HARVEST %d/3 · 1" % int(upgrades.get("salt_harvest", 0))
         vigor_efficiency_button.text = "VIGOR COST %d/3 · 1" % int(upgrades.get("vigor_efficiency", 0))
-        hub_weapon_one_button.visible = sanctum_menu and unlocked_firearms.size() >= 1
-        hub_weapon_two_button.visible = sanctum_menu and unlocked_firearms.size() >= 2
+        hub_weapon_one_button.visible = armory_menu and unlocked_firearms.size() >= 1
+        hub_weapon_two_button.visible = armory_menu and unlocked_firearms.size() >= 2
         if unlocked_firearms.size() >= 1:
             var first_id := unlocked_firearms[0]
             var first_rank := int(run_model.get("weapon_upgrades").get(first_id, 0))
@@ -934,6 +937,8 @@ func _update_interaction_target() -> void:
     if in_archive_zone:
         if player.global_position.distance_to(Vector3(0, 0.1, 8.0)) <= 4.2:
             next_target = "archive_exit"
+        elif player.global_position.distance_to(Vector3(5.0, 0.1, -2.8)) <= 3.2:
+            next_target = "armory"
         elif player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
             next_target = "sanctum"
     elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
@@ -959,6 +964,8 @@ func _update_interaction_target() -> void:
             interact_button.text = "SAFE"
         elif interaction_target == "sanctum":
             interact_button.text = "SKILLS"
+        elif interaction_target == "armory":
+            interact_button.text = "ARMORY"
         elif interaction_target == "archive_portal":
             interact_button.text = "ENTER SANCTUM"
         elif interaction_target == "archive_exit":
@@ -982,6 +989,8 @@ func _interact() -> void:
         _show_notice("CHECKPOINT SECURED — RUN BANKED & WORLD RESET")
     elif interaction_target == "merchant":
         _show_notice("THE WAYFARER — SELECT YOUR SUPPLIES")
+    elif interaction_target == "armory":
+        _show_notice("RIFT ARMORY — UPGRADE YOUR OWNED FIREARMS")
     elif interaction_target == "sanctum":
         _rest_at_checkpoint()
         _save_profile()
