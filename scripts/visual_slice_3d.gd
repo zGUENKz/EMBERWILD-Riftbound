@@ -14,10 +14,20 @@ var camera: Camera3D
 var move_vector := Vector2.ZERO
 var joystick: Control
 var world_root: Node3D
+var enemies: Array[Node3D] = []
+var player_facing := Vector3(0.0, 0.0, -1.0)
+var player_health := 100
+var player_invulnerability := 0.0
+var melee_cooldown := 0.0
+var fire_cooldown := 0.0
+var volt_cooldown := 0.0
+var defeated_count := 0
+var combat_hud: Label
 
 func _ready() -> void:
     _build_world()
     _build_player()
+    _build_enemies()
     _build_camera()
     _build_mobile_ui()
     _build_lighting()
@@ -25,6 +35,16 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(player):
         return
+    melee_cooldown = maxf(0.0, melee_cooldown - delta)
+    fire_cooldown = maxf(0.0, fire_cooldown - delta)
+    volt_cooldown = maxf(0.0, volt_cooldown - delta)
+    player_invulnerability = maxf(0.0, player_invulnerability - delta)
+    if Input.is_action_just_pressed("attack"):
+        perform_melee()
+    if Input.is_action_just_pressed("fire"):
+        fire_weapon()
+    if Input.is_action_just_pressed("volt"):
+        cast_volt()
     var input_dir := move_vector
     if input_dir.length() < 0.08:
         input_dir = Vector2(
@@ -41,7 +61,10 @@ func _physics_process(delta: float) -> void:
     player.velocity.y -= 18.0 * delta
     player.move_and_slide()
     if wish.length() > 0.05:
+        player_facing = wish.normalized()
         player.rotation.y = atan2(wish.x, wish.z)
+    if is_instance_valid(combat_hud):
+        combat_hud.text = "PATHFINDER  %d / 100     RIFTBOUND HOSTILES  %d     DEFEATED  %d" % [player_health, enemies.size(), defeated_count]
     if is_instance_valid(camera):
         camera.global_position = camera.global_position.lerp(player.global_position + Vector3(10.0, 13.0, 10.0), minf(1.0, delta * 5.0))
         camera.look_at(player.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
@@ -139,7 +162,8 @@ func _build_camera() -> void:
 func _build_lighting() -> void:
     var environment_node := WorldEnvironment.new()
     var environment := Environment.new()
-    environment.background_mode = Environment.BG_SKY
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color("#8fa5a7")
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color("#82939a")
     environment.ambient_light_energy = 0.48
@@ -153,25 +177,112 @@ func _build_lighting() -> void:
     sun.shadow_enabled = true
     add_child(sun)
 
+func _build_enemies() -> void:
+    _spawn_enemy(Vector3(5.0, 1.1, 0.0))
+    _spawn_enemy(Vector3(-5.0, 1.1, 2.0))
+    _spawn_enemy(Vector3(0.0, 1.1, -5.0))
+
+func _spawn_enemy(at: Vector3) -> void:
+    var enemy := CharacterBody3D.new()
+    enemy.set_script(load("res://scripts/enemy_3d.gd"))
+    enemy.game = self
+    enemy.target = player
+    enemy.global_position = at
+    add_child(enemy)
+    enemies.append(enemy)
+
+func enemy_defeated(enemy: Node3D) -> void:
+    enemies.erase(enemy)
+    defeated_count += 1
+
+func take_player_damage(amount: int) -> void:
+    if player_invulnerability > 0.0 or player_health <= 0:
+        return
+    player_health = maxi(0, player_health - amount)
+    player_invulnerability = 0.72
+
+func perform_melee() -> void:
+    if melee_cooldown > 0.0 or player_health <= 0:
+        return
+    melee_cooldown = 0.46
+    for enemy in enemies.duplicate():
+        if not is_instance_valid(enemy):
+            continue
+        var offset: Vector3 = enemy.global_position - player.global_position
+        offset.y = 0.0
+        if offset.length() <= 2.15 and player_facing.dot(offset.normalized()) > -0.12:
+            enemy.take_damage(26)
+
+func fire_weapon() -> void:
+    if fire_cooldown > 0.0 or player_health <= 0:
+        return
+    fire_cooldown = 0.34
+    var projectile := Node3D.new()
+    projectile.set_script(load("res://scripts/projectile_3d.gd"))
+    projectile.game = self
+    projectile.direction = player_facing
+    add_child(projectile)
+    projectile.global_position = player.global_position + Vector3(0.0, 1.0, 0.0) + player_facing * 0.7
+
+func cast_volt() -> void:
+    if volt_cooldown > 0.0 or player_health <= 0:
+        return
+    volt_cooldown = 2.8
+    for enemy in enemies.duplicate():
+        if not is_instance_valid(enemy):
+            continue
+        var offset: Vector3 = enemy.global_position - player.global_position
+        offset.y = 0.0
+        if offset.length() <= 3.25:
+            enemy.take_damage(18)
+
 func _build_mobile_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
+    combat_hud = Label.new()
+    combat_hud.position = Vector2(16, 12)
+    combat_hud.size = Vector2(450, 22)
+    combat_hud.add_theme_font_size_override("font_size", 10)
+    combat_hud.add_theme_color_override("font_color", Color("#f3e4c6"))
+    layer.add_child(combat_hud)
+
     joystick = Control.new()
     joystick.set_script(load("res://scripts/analog_joystick.gd"))
     joystick.name = "AnalogJoystick"
-    joystick.position = Vector2(28, 300)
-    joystick.size = Vector2(180, 180)
     joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
     joystick.size = Vector2(180, 180)
     joystick.position = Vector2(28, -205)
     joystick.move_changed.connect(_on_joystick_changed)
     layer.add_child(joystick)
+
     var hint := Label.new()
     hint.text = "DRAG TO MOVE"
     hint.position = Vector2(28, -222)
     hint.add_theme_color_override("font_color", Color("#ead8b7"))
-    hint.add_theme_font_size_override("font_size", 13)
+    hint.add_theme_font_size_override("font_size", 10)
     layer.add_child(hint)
+
+    _action_button(layer, "MELEE", Vector2(-245, -78), Callable(self, "perform_melee"))
+    _action_button(layer, "FIRE", Vector2(-165, -78), Callable(self, "fire_weapon"))
+    _action_button(layer, "VOLT", Vector2(-85, -78), Callable(self, "cast_volt"))
+
+func _action_button(parent: Control, caption: String, offset: Vector2, action: Callable) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    button.position = offset
+    button.size = Vector2(72, 56)
+    button.add_theme_font_size_override("font_size", 10)
+    button.add_theme_color_override("font_color", Color("#fff0ce"))
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#142c36")
+    style.border_color = Color("#c9a264")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(5)
+    button.add_theme_stylebox_override("normal", style)
+    button.add_theme_stylebox_override("pressed", style)
+    button.pressed.connect(action)
+    parent.add_child(button)
 
 func _on_joystick_changed(value: Vector2) -> void:
     move_vector = value
