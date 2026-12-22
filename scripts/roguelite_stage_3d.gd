@@ -1172,8 +1172,12 @@ func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
             breakable_props.erase(prop)
         elif prop.global_position.distance_to(at) < 0.05:
             breakable_props.erase(prop)
-    _spawn_ground_pickup(at, drop_kind)
-
+    if drop_kind.begins_with("ammo_"):
+        var ammo_type := drop_kind.trim_prefix("ammo_")
+        var ammo_amount := int(Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12))
+        _spawn_ground_pickup(at, "ammo", ammo_type, ammo_amount)
+    else:
+        _spawn_ground_pickup(at, drop_kind)
 func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) -> void:
     match kind:
         "health":
