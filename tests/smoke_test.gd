@@ -65,6 +65,10 @@ func _run() -> void:
         var world_root: Node3D = visual_slice.get_node_or_null("CloudreachArtDecoDistrict")
         _expect(world_root != null, "3D architecture is parented to a stationary world root")
         _expect(bool(visual_slice.get("blender_model_loaded")), "3D slice imports the Blender-authored Cloudreach GLB")
+        _expect(world_root != null and world_root.get_node_or_null("BlenderCloudreachArtDecoKit") != null, "Blender GLB is parented under the stationary district root")
+        var preview_audio: Node = visual_slice.get("audio_manager")
+        var preview_music: AudioStreamPlayer = preview_audio.get("music_player")
+        _expect(preview_music != null and preview_music.stream is AudioStreamOggVorbis, "3D field test loads the original Cloudreach music")
         if world_root != null:
             _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
         if slice_joystick != null:
@@ -135,7 +139,8 @@ func _run() -> void:
     var music_player: AudioStreamPlayer = audio_manager.get("music_player")
     _expect(music_player != null and music_player.stream is AudioStreamOggVorbis, "Imported Cloudreach OGG music loads into AudioStreamPlayer")
     _expect(audio_manager.get("sfx_players").size() == 4, "SFX playback uses a bounded four-player pool")
-    _expect(audio_manager.get("sfx_streams").size() == 4, "Menu, pickup, impact and Rift OGG cues are loaded")
+    _expect(audio_manager.get("sfx_streams").size() == 5, "Menu, pickup, impact, Rift and firearm OGG cues are loaded")
+    _expect(audio_manager.get("sfx_streams").get("fire") is AudioStreamOggVorbis, "Dedicated firearm OGG cue is imported")
     var title_button: Button = game.get("menu_start_button")
     var preview_button: Button = game.get("preview_button")
     _expect(preview_button != null and preview_button.text == "3D FIELD TEST", "Title menu exposes the 3D field test")
