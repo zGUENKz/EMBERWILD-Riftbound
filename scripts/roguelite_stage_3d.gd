@@ -585,7 +585,7 @@ func _build_roguelite_ui() -> void:
     salt_harvest_button = _stage_button(layer, "SALT HARVEST · 1", Vector2(300, 145), Vector2(164, 19), _upgrade_salt_harvest)
     vigor_efficiency_button = _stage_button(layer, "VIGOR EFFICIENCY · 1", Vector2(300, 166), Vector2(164, 19), _upgrade_vigor_efficiency)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 207), Vector2(164, 20), _close_interaction)
-    reload_button = _stage_button(layer, "RELOAD", Vector2(276, 207), Vector2(60, 18), reload_firearm)
+    reload_button = _stage_button(layer, "RELOAD", Vector2(276, 231), Vector2(60, 18), reload_firearm)
     firearm_cycle_button = _stage_button(layer, "SWAP GUN", Vector2(342, 207), Vector2(62, 18), _cycle_firearm)
     vigor_cycle_button = _stage_button(layer, "SWAP VIGOR", Vector2(408, 207), Vector2(66, 18), _cycle_vigor)
     interact_button = _stage_button(layer, "INTERACT", Vector2(208, 184), Vector2(94, 30), _interact)
@@ -825,6 +825,9 @@ func _refresh_run_ui() -> void:
         shop_tonic_button.visible = merchant_menu
         shop_weapon_upgrade_button.visible = merchant_menu
         shop_ammo_button.visible = merchant_menu
+        var equipped_upgrade_rank := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
+        shop_weapon_upgrade_button.text = ("GUN MAX RANK" if equipped_upgrade_rank >= 3 else "UPGRADE GUN · %d" % (12 + equipped_upgrade_rank * 8))
+        shop_ammo_button.text = "AMMO BUNDLE · 8"
         checkpoint_button.visible = checkpoint_menu
         vitality_button.visible = checkpoint_menu
         edge_button.visible = checkpoint_menu
@@ -835,6 +838,13 @@ func _refresh_run_ui() -> void:
         ammo_scavenger_button.visible = sanctum_menu
         salt_harvest_button.visible = sanctum_menu
         vigor_efficiency_button.visible = sanctum_menu
+        var upgrades: Dictionary = run_model.get("permanent_upgrades")
+        voltage_button.text = "VOLTAGE %d/3 · 1" % int(upgrades.get("voltage", 0))
+        mastery_button.text = "RIFT %d/3 · 1" % int(upgrades.get("rift_mastery", 0))
+        reapers_due_button.text = "REAPER %d/3 · 1" % int(upgrades.get("reapers_due", 0))
+        ammo_scavenger_button.text = "AMMO SCAV. %d/3 · 1" % int(upgrades.get("ammo_scavenger", 0))
+        salt_harvest_button.text = "SALT HARVEST %d/3 · 1" % int(upgrades.get("salt_harvest", 0))
+        vigor_efficiency_button.text = "VIGOR COST %d/3 · 1" % int(upgrades.get("vigor_efficiency", 0))
         close_interaction_button.visible = interaction_open
 func _update_interaction_target() -> void:
     var next_target := ""
