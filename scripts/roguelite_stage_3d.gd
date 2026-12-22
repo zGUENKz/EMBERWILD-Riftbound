@@ -479,7 +479,8 @@ func enemy_defeated(enemy: Node3D) -> void:
         run_model.call("secure_boss_rewards")
         room_cleared["guardian"] = true
         _build_archive_portal()
-        _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL +1")
+        _spawn_ground_pickup(death_position, "boss_sigil")
+        _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED")
         return
     var reward := 6 if was_miniboss else (4 if active_room_id == "elite" else 3)
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
@@ -703,11 +704,20 @@ func _rest_at_checkpoint() -> void:
         _populate_stage_loot()
     else:
         _restore_stage_loot()
+    _ensure_boss_sigil_drop()
     player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
     salts = Arsenal.MAX_SALTS
     player.velocity = Vector3.ZERO
     interaction_open = false
     _show_notice("SANCTUARY RESTED — HP RESTORED")
+
+func _ensure_boss_sigil_drop() -> void:
+    if not bool(run_model.get("boss_defeated")) or bool(run_model.get("boss_skill_point_awarded")):
+        return
+    for drop in run_drops:
+        if is_instance_valid(drop) and str(drop.get("item_kind")) == "boss_sigil":
+            return
+    _spawn_ground_pickup(ROOM_CENTERS["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
 
 func _upgrade_vitality() -> void:
     if run_model.call("purchase_permanent_upgrade", "vitality", 10):
@@ -1219,6 +1229,11 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
         "salts":
             salts = mini(Arsenal.MAX_SALTS, salts + 35)
             _show_notice("SALTS REFILLED")
+        "boss_sigil":
+            if run_model.call("collect_boss_skill_point"):
+                _show_notice("BOSS SIGIL SECURED — +1 SANCTUM SKILL POINT")
+            else:
+                _show_notice("BOSS SIGIL ALREADY CLAIMED")
         "ammo":
             if not Arsenal.AMMO_TYPES.has(item_id):
                 return
