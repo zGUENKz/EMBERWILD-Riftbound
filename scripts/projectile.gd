@@ -7,7 +7,10 @@ var damage := 22
 var lifetime := 1.6
 
 func _process(delta: float) -> void:
-    if is_instance_valid(game) and (not game.game_started or game.game_paused):
+    if not is_instance_valid(game) or not game.game_started or game.phase != 1:
+        queue_free()
+        return
+    if game.game_paused:
         return
     lifetime -= delta
     if lifetime <= 0.0 or not is_instance_valid(game):
