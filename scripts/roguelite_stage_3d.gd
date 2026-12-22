@@ -262,7 +262,7 @@ func _enter_archive_zone() -> void:
     add_child(archive_zone)
     in_archive_zone = true
     world_root.visible = false
-    player.global_position = Vector3(0, 0.1, 5.0)
+    player.global_position = Vector3(0, 0.1, 0.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
     interaction_target = ""
