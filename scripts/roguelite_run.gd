@@ -175,7 +175,8 @@ func secure_boss_rewards() -> void:
     boss_defeated = true
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
-    run_items.clear()
+    # Keep the acquired weapon and power loadout through the boss reward.
+    # The Sanctum is the next explicit save point.
     run_active = true
 
 func _reset_campaign_progress() -> void:
@@ -205,7 +206,8 @@ func checkpoint_save_data() -> Dictionary:
         "checkpoint_activations": checkpoint_activations,
         "boss_defeated": boss_defeated,
         "banked_currency": banked_currency,
-        "permanent_upgrades": permanent_upgrades.duplicate(true)
+        "permanent_upgrades": permanent_upgrades.duplicate(true),
+        "run_items": run_items.duplicate()
     }
 
 func load_checkpoint_data(data: Dictionary) -> bool:
@@ -230,6 +232,12 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var restored_stage := clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
     var restored_seed := int(data.get("seed_value", -1))
     begin_run(restored_seed, restored_stage)
+    var saved_items: Variant = data.get("run_items", [])
+    if saved_items is Array:
+        for item in saved_items:
+            var item_id := str(item)
+            if item_id in ["rift_pistol", "volt_surge", "volt_amplifier"] and not run_items.has(item_id):
+                run_items.append(item_id)
     checkpoint_activated = valid_checkpoint
     checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
     checkpoint_activations = int(data.get("checkpoint_activations", 0))
