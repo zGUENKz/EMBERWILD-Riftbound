@@ -208,16 +208,16 @@ func checkpoint_save_data() -> Dictionary:
     }
 
 func load_checkpoint_data(data: Dictionary) -> void:
-    stage_index = clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
     # Pre-v2 saves are deliberately discarded during pre-1.0 development.
     # A checkpoint is valid only after the player explicitly rested there.
     var valid_profile := int(data.get("profile_version", 0)) == 2
+    stage_index = clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1) if valid_profile else 0
     var restored_checkpoint := str(data.get("checkpoint_room_id", "entrance"))
     var restored_activated := valid_profile and bool(data.get("checkpoint_activated", false))
     if not restored_activated or restored_checkpoint != "checkpoint":
         restored_checkpoint = "entrance"
-    banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999)
-    var upgrades: Variant = data.get("permanent_upgrades", {})
+    banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999) if valid_profile else 0
+    var upgrades: Variant = data.get("permanent_upgrades", {}) if valid_profile else {}
     if upgrades is Dictionary:
         for key in permanent_upgrades.keys():
             permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, 99)
