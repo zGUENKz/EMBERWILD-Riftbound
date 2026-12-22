@@ -731,8 +731,9 @@ func _rest_at_checkpoint() -> void:
     else:
         _restore_stage_loot()
     _ensure_boss_sigil_drop()
-    player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
-    salts = Arsenal.MAX_SALTS
+    player_health = _max_player_health()
+    salts = _max_salts()
+    shield_charges = int(run_model.get("permanent_upgrades").get("shield", 0))
     player.velocity = Vector3.ZERO
     interaction_open = false
     _show_notice("SANCTUARY RESTED — HP RESTORED")
@@ -855,7 +856,7 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s  HP %d  SALTS %d/%d  RUN %d  BANK %d  SIGILS %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, salts, Arsenal.MAX_SALTS, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), int(run_model.get("boss_skill_points"))]
+    run_hud.text = "%s  HP %d/%d  SALT %d/%d  SHIELD %d  RUN %d  BANK %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
         var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
@@ -884,13 +885,12 @@ func _refresh_run_ui() -> void:
         shop_tonic_button.visible = merchant_menu
         shop_weapon_upgrade_button.visible = merchant_menu
         shop_ammo_button.visible = merchant_menu
-        var equipped_upgrade_rank := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
-        shop_weapon_upgrade_button.text = ("GUN MAX RANK" if equipped_upgrade_rank >= 3 else "UPGRADE GUN · %d" % (12 + equipped_upgrade_rank * 8))
-        shop_ammo_button.text = "AMMO BUNDLE · 8"
+        shop_weapon_upgrade_button.text = "SALT VIAL +30 · 8"
+        shop_ammo_button.text = "AMMO BUNDLE · %d" % (int(ceil(float(_ammo_shop_cost(str(Arsenal.firearm(current_firearm_id).get("ammo_type", "pistol")))) * 1.7)) if fire_unlocked else 0)
         checkpoint_button.visible = checkpoint_menu
         vitality_button.visible = checkpoint_menu
-        edge_button.visible = checkpoint_menu
-        ward_button.visible = checkpoint_menu
+        salt_capacity_button.visible = checkpoint_menu
+        shield_button.visible = checkpoint_menu
         voltage_button.visible = sanctum_menu
         mastery_button.visible = sanctum_menu
         reapers_due_button.visible = sanctum_menu
@@ -904,6 +904,27 @@ func _refresh_run_ui() -> void:
         ammo_scavenger_button.text = "AMMO SCAV. %d/3 · 1" % int(upgrades.get("ammo_scavenger", 0))
         salt_harvest_button.text = "SALT HARVEST %d/3 · 1" % int(upgrades.get("salt_harvest", 0))
         vigor_efficiency_button.text = "VIGOR COST %d/3 · 1" % int(upgrades.get("vigor_efficiency", 0))
+        hub_weapon_one_button.visible = sanctum_menu and unlocked_firearms.size() >= 1
+        hub_weapon_two_button.visible = sanctum_menu and unlocked_firearms.size() >= 2
+        if unlocked_firearms.size() >= 1:
+            var first_id := unlocked_firearms[0]
+            var first_rank := int(run_model.get("weapon_upgrades").get(first_id, 0))
+            hub_weapon_one_button.text = "%s +%d · %d" % [Arsenal.firearm_name(first_id).to_upper().substr(0, 9), first_rank, Arsenal.weapon_upgrade_cost(first_rank)]
+            hub_weapon_one_button.disabled = first_rank >= 3
+        if unlocked_firearms.size() >= 2:
+            var second_id := unlocked_firearms[1]
+            var second_rank := int(run_model.get("weapon_upgrades").get(second_id, 0))
+            hub_weapon_two_button.text = "%s +%d · %d" % [Arsenal.firearm_name(second_id).to_upper().substr(0, 9), second_rank, Arsenal.weapon_upgrade_cost(second_rank)]
+            hub_weapon_two_button.disabled = second_rank >= 3
+        var hp_cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
+        var salt_cost := int(run_model.call("permanent_upgrade_cost", "salt_capacity"))
+        var shield_cost := int(run_model.call("permanent_upgrade_cost", "shield"))
+        vitality_button.text = ("HP MAX" if hp_cost < 0 else "HP +20 · %d" % hp_cost)
+        salt_capacity_button.text = ("SALT MAX" if salt_cost < 0 else "SALT +20 · %d" % salt_cost)
+        shield_button.text = ("SHIELD MAX" if shield_cost < 0 else "SHIELD +1 · %d" % shield_cost)
+        vitality_button.disabled = hp_cost < 0
+        salt_capacity_button.disabled = salt_cost < 0
+        shield_button.disabled = shield_cost < 0
         close_interaction_button.visible = interaction_open
 func _update_interaction_target() -> void:
     var next_target := ""
@@ -1018,6 +1039,9 @@ func _physics_process(delta: float) -> void:
         unlocked_firearms.clear()
         unlocked_vigors.clear()
         salts = Arsenal.STARTING_SALTS
+        shield_charges = 0
+        reload_in_progress = false
+        reload_time_remaining = 0.0
         ammo_reserves.clear()
         magazine_ammo.clear()
         _set_action_unlocked("fire", false)
@@ -1040,14 +1064,24 @@ func _physics_process(delta: float) -> void:
         combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d" % [active_room_id.replace("_", " ").to_upper(), enemies.size()]
     _refresh_run_ui()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+    if reload_in_progress:
+        reload_time_remaining = maxf(0.0, reload_time_remaining - delta)
+        if reload_time_remaining <= 0.0:
+            _finish_reload()
     if is_instance_valid(room_notice):
         room_notice.visible = room_notice.text != "" and not victory
     _refresh_run_ui()
 
 func take_player_damage(amount: int) -> void:
-    var ward_level := int(run_model.get("permanent_upgrades").get("ward", 0))
-    super.take_player_damage(maxi(1, amount - ward_level))
+    var remaining_damage := amount
+    if shield_charges > 0:
+        shield_charges -= 1
+        var absorbed := mini(20, remaining_damage)
+        remaining_damage -= absorbed
+        _show_notice("SHIELD BLOCKED %d DAMAGE · %d CHARGES LEFT" % [absorbed, shield_charges])
+    if remaining_damage > 0:
+        super.take_player_damage(remaining_damage)
     if player_health <= 0:
         _show_notice("YOU HAVE FALLEN")
 
@@ -1285,7 +1319,7 @@ func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
 func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) -> void:
     match kind:
         "health":
-            player_health = mini(100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10, player_health + 28)
+            player_health = mini(_max_player_health(), player_health + 28)
             _show_notice("VITAL FRAGMENT — HP RESTORED")
         "currency":
             collect_run_currency(5)
@@ -1323,12 +1357,12 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 current_vigor_id = item_id
                 _show_notice("%s VIGOR ACQUIRED" % Arsenal.vigor_name(item_id).to_upper())
             else:
-                salts = mini(Arsenal.MAX_SALTS, salts + 25)
+                salts = mini(_max_salts(), salts + 25)
                 _show_notice("DUPLICATE VIGOR — +25 SALTS")
             volt_unlocked = true
             _set_action_unlocked("volt", true)
         "salts":
-            salts = mini(Arsenal.MAX_SALTS, salts + 35)
+            salts = mini(_max_salts(), salts + 35)
             _show_notice("SALTS REFILLED")
         "boss_sigil":
             if run_model.call("collect_boss_skill_point"):
@@ -1377,6 +1411,7 @@ func _save_profile() -> void:
         push_warning("Save rejected: no valid safe-point snapshot.")
         return
     save_data["salts"] = salts
+    save_data["shield_charges"] = shield_charges
     save_data["equipped_firearm"] = current_firearm_id
     save_data["equipped_vigor"] = current_vigor_id
     save_data["ammo_reserves"] = ammo_reserves.duplicate(true)
