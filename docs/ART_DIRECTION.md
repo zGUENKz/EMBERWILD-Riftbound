@@ -1,47 +1,45 @@
-# EMBERWILD: Riftbound — Art Direction Bible
+# EMBERWILD: Riftbound — Art Direction & World Bible
 
 ## Creative north star
 A world so beautiful that nobody wants to leave, and so deeply broken that it should never have existed.
 
-The game is an original setting. It borrows broad atmospheric ideas from floating-city adventure, underwater dystopia, Art Deco civic design and retro-futurist horror. It must not reproduce BioShock characters, factions, locations, logos, props or story beats.
+Original setting only. The project may take broad atmospheric inspiration from floating-city adventure, underwater dystopia, Art Deco civic design and retro-futurist horror. Never reproduce BioShock characters, factions, locations, logos, props or story beats.
 
-## World structure
-- **Cloudreach:** the welcoming upper city; ivory stone, pale blue sky, brass ornament, cloud bridges and ceremonial plazas.
-- **Gilded Ward:** the wealthy civic heart; grand galleries, propaganda architecture, elevated transit and immaculate facades.
-- **The Undertow:** the industrial underside; flooded machinery, rusted lift shafts, pressure doors and discarded experiments.
-- **The Rift Scar:** a reality fracture where architecture, light and enemies distort around unstable portals.
+## Art direction
+- Pixel-art silhouettes and tile scale first; restrained modern lighting, particles and shaders second.
+- Isometric-inspired 2.5D top-down camera; do not switch to side-scrolling.
+- Bright ivory, limestone and sky-blue surfaces contrast with aged brass, muted rose, deep teal and Rift violet.
+- The first impression is wonder. Unease comes from propaganda, abandoned civic spaces, impossible shadows, sealed machinery and dimensional distortion.
+- Combat readability and touch targets take priority over decorative density on mobile.
 
-## Mood and palette
-Beautiful but unsettling. The first impression is warm daylight, clear silhouettes and elegant architecture. Unease comes from propaganda, empty streets, impossible shadows, sealed machinery and violet Rift phenomena.
+## Connected world
+The world is a semi-open network of handcrafted districts connected by transit, lifts, bridges and Rift Gates. The player returns to a safe hub between expeditions, while a successful expedition can push through successive districts without returning to camp.
 
-Core palette:
-- Limestone / ivory: `#D8D1B6`
-- Sky blue: `#83B8C5`
-- Civic teal: `#526E70`
-- Aged brass: `#B88A4D`
-- Muted rose: `#A65D4F`
-- Abyss navy: `#172638`
-- Rift violet: `#8B4C91`
-
-## Visual production rules
-- Pixel-art silhouettes and tile scale first; modern lighting and particles second.
-- Keep combat readability above decorative density, especially on mobile.
-- Separate gameplay planes with value contrast and restrained outlines.
-- Use brass ornament as navigation language: safe routes, interactables and civic authority.
-- Use violet/cold distortion only for Rift influence and corrupted spaces.
+| District | Identity | Visual language |
+|---|---|---|
+| Cloudreach | Welcoming upper city and first safe routes | Ivory stone, open sky, cloud bridges, brass trim |
+| Gilded Ward | Wealthy civic heart and propaganda district | Grand galleries, gold ornament, elevated transit |
+| The Undertow | Industrial underside and abandoned experiments | Rust, dark teal, flooded machinery, pressure doors |
+| The Rift Scar | Fractured reality and endgame territory | Violet tears, broken geometry, cold spectral light |
 
 ## Gameplay pillars
-1. Mobile-first roguelike combat: melee, firearms, elemental powers and temporary mutations.
-2. Expedition loop: enter a district, gather resources, survive escalating threats, extract and upgrade.
-3. Distinct biome identity: every district changes its palette, hazards, enemy mix and environmental storytelling.
-4. Offline ownership: local saves only; no account, backend, analytics, ads or runtime internet dependency.
+1. **Dead Cells-inspired combat pacing:** responsive movement, readable enemy tells, weapon identity, dodge/spacing mastery and satisfying hit feedback. This is an inspiration for combat feel, not a side-scrolling camera or copied content.
+2. **Semi-open exploration:** connected districts, shortcuts, locked paths, landmarks, secrets and backtracking as traversal abilities expand.
+3. **Action roguelite runs:** temporary mutations and build choices create variation; permanent camp upgrades, blueprints and discovered routes reward long-term play.
+4. **Handcrafted + procedural:** author the district layout and landmarks; vary encounter rooms, enemy groups, rewards and events within authored boundaries.
+5. **Offline ownership:** local saves only; no account, backend, analytics, ads or runtime internet dependency.
+
+## Expedition loop
+Prepare at camp → enter a district → explore and fight → earn temporary build upgrades → defeat a guardian → open the next Rift Gate → choose to continue deeper or extract → spend banked resources at camp.
+
+A failed expedition should preserve permanent unlocks and a portion of secured progress; unbanked run resources remain at risk. Final loss rules are still a balancing decision, not yet implemented.
 
 ## Audio direction
 - Upper city: restrained chamber strings, distant civic bells, airy ambience and mechanical clockwork.
 - Industrial underside: low machinery drones, water resonance, pressure valves and metallic impacts.
-- Rift: reversed textures, unstable pulses and short spectral accents.
+- Rift: reversed textures, unstable pulses and spectral accents.
 - Combat SFX must remain concise and legible on phone speakers.
 - Do not re-enable procedural AudioStream playback on Android until the native AudioTrack crash is resolved. Prefer imported, tested OGG assets.
 
-## Current implementation note
-The in-engine scene currently uses code-drawn placeholder geometry. The new biome palette and environmental language are a first visual pass, not final sprite sheets or final level art.
+## Implementation status
+The current build is a playable combat-and-expedition prototype with code-drawn placeholder environments. Boss defeat now advances the expedition route through the four district identities. It is **not yet a full semi-open world**: connected map geometry, traversal abilities, secrets, NPC quests, handcrafted rooms and final sprite sheets remain planned production work.
