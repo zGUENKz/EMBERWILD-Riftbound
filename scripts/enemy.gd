@@ -1,7 +1,7 @@
 extends Node2D
 
-var target: Node2D
-var game: Node
+var target: Variant
+var game: Variant
 var health := 36
 var move_speed := 29.0
 var attack_cooldown := 0.0
