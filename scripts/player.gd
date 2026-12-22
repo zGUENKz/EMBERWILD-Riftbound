@@ -1,0 +1,55 @@
+extends CharacterBody2D
+
+var game: Node
+var move_speed := 92.0
+var max_health := 60
+var health := 60
+var facing := Vector2.RIGHT
+var attack_cooldown := 0.0
+var invulnerability := 0.0
+var touch_direction := Vector2.ZERO
+var touch_id := -1
+var touch_start := Vector2.ZERO
+
+func _physics_process(delta: float) -> void:
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    invulnerability = maxf(0.0, invulnerability - delta)
+    var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    if touch_direction.length() > 0.1:
+        direction = touch_direction
+    if direction.length() > 0.1:
+        facing = direction.normalized()
+    velocity = direction * move_speed
+    move_and_slide()
+    if Input.is_action_just_pressed("attack"):
+        do_attack()
+    if Input.is_action_just_pressed("interact"):
+        game.return_to_camp()
+
+func do_attack() -> void:
+    if attack_cooldown > 0.0 or game.phase != game.Phase.EXPEDITION:
+        return
+    attack_cooldown = 0.42
+    for enemy in game.enemies.duplicate():
+        if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) < 40.0:
+            enemy.take_damage(22 + (game.weapon_level - 1) * 7)
+
+func take_damage(amount: int) -> void:
+    if invulnerability > 0.0:
+        return
+    health -= amount
+    invulnerability = 0.7
+    game.notice = "You took %d damage." % amount
+    game.notice_time = 1.0
+
+func _draw() -> void:
+    var body_color := Color("#e6bd83")
+    if invulnerability > 0.0 and int(Time.get_ticks_msec() / 100) % 2 == 0:
+        body_color = Color("#ffffff")
+    draw_rect(Rect2(Vector2(-7, 7), Vector2(14, 4)), Color(0.05, 0.08, 0.07, 0.6))
+    draw_rect(Rect2(Vector2(-6, 1), Vector2(5, 7)), Color("#51413b"))
+    draw_rect(Rect2(Vector2(1, 1), Vector2(5, 7)), Color("#51413b"))
+    draw_rect(Rect2(Vector2(-7, -7), Vector2(14, 10)), Color("#4e8b70"))
+    draw_rect(Rect2(Vector2(-5, -12), Vector2(10, 8)), body_color)
+    draw_rect(Rect2(Vector2(-6, -14), Vector2(12, 4)), Color("#49362d"))
+    draw_rect(Rect2(Vector2(2, -9), Vector2(2, 2)), Color("#24201c"))
