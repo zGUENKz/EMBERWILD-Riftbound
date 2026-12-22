@@ -73,6 +73,13 @@ func _ready() -> void:
     # stage-side random decision, including merchant stock and ground loot.
     stage_rng.seed = int(run_model.get("seed_value"))
     super._ready()
+    # Continue must place the player at the exact safe zone, not at the
+    # default entrance transform used for a brand-new campaign.
+    var saved_upgrades: Dictionary = run_model.get("permanent_upgrades")
+    player_health = 100 + int(saved_upgrades.get("vitality", 0)) * 10
+    run_damage_bonus = int(saved_upgrades.get("edge", 0)) * 5
+    player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
+    player.velocity = Vector3.ZERO
     _build_room_gates()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
