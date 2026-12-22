@@ -63,6 +63,19 @@ func _build_ui() -> void:
     attack_button = _button(layer, "ATTACK", Vector2(386, 207), Vector2(82, 48))
     attack_button.pressed.connect(_attack_pressed)
 
+    var up_button := _button(layer, "▲", Vector2(48, 166), Vector2(34, 28))
+    var down_button := _button(layer, "▼", Vector2(48, 226), Vector2(34, 28))
+    var left_button := _button(layer, "◀", Vector2(12, 196), Vector2(34, 28))
+    var right_button := _button(layer, "▶", Vector2(84, 196), Vector2(34, 28))
+    up_button.button_down.connect(func(): _set_touch_move(Vector2.UP))
+    down_button.button_down.connect(func(): _set_touch_move(Vector2.DOWN))
+    left_button.button_down.connect(func(): _set_touch_move(Vector2.LEFT))
+    right_button.button_down.connect(func(): _set_touch_move(Vector2.RIGHT))
+    up_button.button_up.connect(_clear_touch_move)
+    down_button.button_up.connect(_clear_touch_move)
+    left_button.button_up.connect(_clear_touch_move)
+    right_button.button_up.connect(_clear_touch_move)
+
     return_button = _button(layer, "RETURN", Vector2(300, 220), Vector2(76, 30))
     return_button.pressed.connect(return_to_camp)
     return_button.visible = false
@@ -186,6 +199,14 @@ func upgrade_camp() -> void:
 func _attack_pressed() -> void:
     if is_instance_valid(player):
         player.do_attack()
+
+func _set_touch_move(direction: Vector2) -> void:
+    if is_instance_valid(player):
+        player.touch_direction = direction
+
+func _clear_touch_move() -> void:
+    if is_instance_valid(player):
+        player.touch_direction = Vector2.ZERO
 
 func _refresh_ui() -> void:
     if not is_instance_valid(hud):
