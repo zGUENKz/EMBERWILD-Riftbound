@@ -4,8 +4,10 @@ extends Area3D
 var game: Node
 var item_kind := "currency"
 var bob_time := 0.0
+var rest_height := 0.55
 
 func _ready() -> void:
+    rest_height = position.y
     collision_layer = 0
     collision_mask = 1
     var visual := MeshInstance3D.new()
@@ -41,7 +43,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
     bob_time += delta
-    position.y += sin(bob_time * 2.8) * 0.0018
+    position.y = rest_height + sin(bob_time * 2.8) * 0.12
     rotation.y += delta * 1.25
 
 func _on_body_entered(body: Node3D) -> void:
