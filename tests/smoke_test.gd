@@ -137,6 +137,18 @@ func _run() -> void:
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
         _expect(roguelite.get("breakable_props").size() >= 10, "Cloudreach places destructible urns and supply crates along the route")
+        _expect(roguelite.get("run_drops").size() == 2, "Each seeded run places a guaranteed firearm and power pickup")
+        var loot_rng: RandomNumberGenerator = roguelite.get("stage_rng")
+        var loot_seed := int(roguelite.get("run_model").get("seed_value"))
+        _expect(loot_rng.seed == loot_seed, "Stage loot randomization uses the reproducible run seed")
+        loot_rng.seed = loot_seed
+        roguelite.call("_reset_stage_loot")
+        var first_seeded_cache: Vector3 = (roguelite.get("run_drops")[0] as Node3D).position
+        loot_rng.seed = loot_seed
+        roguelite.call("_reset_stage_loot")
+        var second_seeded_cache: Vector3 = (roguelite.get("run_drops")[0] as Node3D).position
+        _expect(first_seeded_cache.is_equal_approx(second_seeded_cache), "Identical run seeds reproduce ground weapon and power cache placement")
+        _expect(roguelite.get("breakable_props").size() == 14 and roguelite.get("run_drops").size() == 2, "Stage loot reset restores destructibles and guaranteed pickups")
         var boss_test: CharacterBody3D = CharacterBody3D.new()
         boss_test.set_script(load("res://scripts/enemy_3d.gd"))
         boss_test.is_boss = true
