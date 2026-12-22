@@ -1111,6 +1111,20 @@ func cast_volt() -> void:
         return
     var vigor: Dictionary = Arsenal.vigor(current_vigor_id)
     var upgrades: Dictionary = run_model.get("permanent_upgrades")
+    var possession_target: Node3D
+    if current_vigor_id == "possession":
+        var closest_distance := float(vigor.get("radius", 7.0))
+        for candidate in enemies:
+            if not is_instance_valid(candidate) or bool(candidate.get("is_boss")) or bool(candidate.get("is_miniboss")):
+                continue
+            var candidate_offset: Vector3 = candidate.global_position - player.global_position
+            candidate_offset.y = 0.0
+            if candidate_offset.length() <= closest_distance:
+                closest_distance = candidate_offset.length()
+                possession_target = candidate
+        if not is_instance_valid(possession_target):
+            _show_notice("POSSESSION NEEDS A NEARBY HOSTILE")
+            return
     var efficiency_rank := int(upgrades.get("vigor_efficiency", 0))
     var base_cost := int(vigor.get("cost", 22))
     var cost := maxi(1, int(ceil(float(base_cost) * (1.0 - 0.05 * float(efficiency_rank)))))
@@ -1121,23 +1135,34 @@ func cast_volt() -> void:
     var mastery := int(upgrades.get("rift_mastery", 0))
     volt_cooldown = maxf(1.0, float(vigor.get("cooldown", 3.0)) - float(mastery) * 0.15)
     var radius := float(vigor.get("radius", 4.0))
-    var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage")) * 4 + mastery * 6
-    for enemy in enemies.duplicate():
-        if not is_instance_valid(enemy):
-            continue
-        var offset: Vector3 = enemy.global_position - player.global_position
-        offset.y = 0.0
-        if offset.length() <= radius:
-            if current_vigor_id == "undertow":
-                enemy.take_damage(damage)
-                enemy.global_position = player.global_position + offset.normalized() * 1.2
-            elif current_vigor_id == "bucking_bronco":
-                enemy.take_damage(damage)
-                enemy.global_position.y += 1.8
-            elif current_vigor_id == "possession":
-                enemy.take_damage(maxi(1, damage / 2))
-            else:
-                enemy.take_damage(damage)
+    var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage", 0)) * 4 + mastery * 6
+    if current_vigor_id == "possession":
+        possession_target.call("apply_possession", 4.0)
+    else:
+        for enemy in enemies.duplicate():
+            if not is_instance_valid(enemy):
+                continue
+            var offset: Vector3 = enemy.global_position - player.global_position
+            offset.y = 0.0
+            if offset.length() > radius:
+                continue
+            match current_vigor_id:
+                "devils_kiss":
+                    enemy.call("apply_burning", 3.4)
+                    enemy.take_damage(maxi(1, damage / 2))
+                "murder_of_crows":
+                    enemy.call("apply_stun", 1.55)
+                    enemy.take_damage(damage)
+                "bucking_bronco":
+                    enemy.call("apply_launch", 6.5)
+                    enemy.take_damage(damage)
+                "shock_jockey":
+                    enemy.call("apply_stun", 0.85)
+                    enemy.take_damage(damage)
+                "undertow":
+                    enemy.take_damage(damage)
+                    if offset.length() > 0.1:
+                        enemy.global_position = player.global_position + offset.normalized() * 1.2
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
 func _build_merchant_stall(center: Vector3) -> void:
