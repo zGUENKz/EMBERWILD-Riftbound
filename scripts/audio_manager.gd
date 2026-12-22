@@ -65,7 +65,7 @@ func set_sfx_enabled(_enabled: bool) -> void:
         if is_instance_valid(player):
             player.stop()
 
-func play_sfx(_kind: String) -> void:
+func play_sfx(kind: String) -> void:
     if not AUDIO_ENABLED or not sfx_enabled or sfx_players.is_empty():
         return
     var key := kind
