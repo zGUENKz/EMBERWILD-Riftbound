@@ -1,0 +1,37 @@
+extends Node2D
+
+var target: Node2D
+var game: Node
+var health := 36
+var move_speed := 29.0
+var attack_cooldown := 0.0
+var flash_time := 0.0
+
+func _process(delta: float) -> void:
+    if not is_instance_valid(target):
+        return
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    flash_time = maxf(0.0, flash_time - delta)
+    var offset := target.global_position - global_position
+    if offset.length() > 19.0:
+        global_position += offset.normalized() * move_speed * delta
+    elif attack_cooldown <= 0.0:
+        target.take_damage(8)
+        attack_cooldown = 1.15
+    queue_redraw()
+
+func take_damage(amount: int) -> void:
+    health -= amount
+    flash_time = 0.12
+    if health <= 0:
+        game.enemy_defeated(self)
+        queue_free()
+
+func _draw() -> void:
+    var body := Color("#f0edcf") if flash_time > 0.0 else Color("#a75e58")
+    draw_rect(Rect2(Vector2(-7, -5), Vector2(14, 12)), body)
+    draw_rect(Rect2(Vector2(-5, -9), Vector2(10, 5)), Color("#7d494b"))
+    draw_rect(Rect2(Vector2(-5, -1), Vector2(2, 2)), Color("#f8d87c"))
+    draw_rect(Rect2(Vector2(3, -1), Vector2(2, 2)), Color("#f8d87c"))
+    draw_rect(Rect2(Vector2(-6, 7), Vector2(4, 3)), Color("#593e3a"))
+    draw_rect(Rect2(Vector2(2, 7), Vector2(4, 3)), Color("#593e3a"))
