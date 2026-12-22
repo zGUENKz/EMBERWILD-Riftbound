@@ -554,7 +554,7 @@ func fire_weapon() -> void:
     projectile.game = self
     projectile.direction = player.facing.normalized()
     projectile.damage = 18 + weapon_level * 4 + run_damage_bonus
-    projectile.global_position = player.global_position + player.facing * 12.0
+    projectile.position = player.position + player.facing * 12.0
     add_child(projectile)
     audio_manager.play_sfx("attack")
 
