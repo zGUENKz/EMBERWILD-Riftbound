@@ -32,6 +32,7 @@ var run_model: RefCounted
 var active_room_id := "entrance"
 var archive_zone: Node3D
 var in_archive_zone := false
+var suspended_collision_states: Array[Dictionary] = []
 var run_damage_bonus := 0
 var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
@@ -281,7 +282,7 @@ func _enter_archive_zone() -> void:
     archive_zone = ARCHIVE_ZONE_SCENE.instantiate() as Node3D
     add_child(archive_zone)
     in_archive_zone = true
-    remove_child(world_root)
+    _suspend_overworld_physics(true)
     player.global_position = Vector3(0, 0.1, 0.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
@@ -297,7 +298,7 @@ func _exit_archive_zone() -> void:
         archive_zone.queue_free()
     archive_zone = null
     in_archive_zone = false
-    add_child(world_root)
+    _suspend_overworld_physics(false)
     if str(run_model.get("current_room_id")) == "rift_sanctum":
         run_model.call("travel_to", "guardian")
     active_room_id = "guardian"
@@ -306,6 +307,30 @@ func _exit_archive_zone() -> void:
     interaction_open = false
     interaction_target = ""
     _show_notice("CLOUDREACH — RETURNED THROUGH THE SANCTUM RIFT")
+
+func _suspend_overworld_physics(suspended: bool) -> void:
+    if not is_instance_valid(world_root):
+        return
+    if suspended:
+        suspended_collision_states.clear()
+        for collision_node in world_root.find_children("*", "CollisionObject3D", true, false):
+            if collision_node is CollisionObject3D:
+                suspended_collision_states.append({
+                    "node": collision_node,
+                    "layer": collision_node.collision_layer,
+                    "mask": collision_node.collision_mask
+                })
+                collision_node.collision_layer = 0
+                collision_node.collision_mask = 0
+        world_root.visible = false
+    else:
+        for state in suspended_collision_states:
+            var collision_node: CollisionObject3D = state.get("node")
+            if is_instance_valid(collision_node):
+                collision_node.collision_layer = int(state.get("layer", 1))
+                collision_node.collision_mask = int(state.get("mask", 1))
+        suspended_collision_states.clear()
+        world_root.visible = true
 
 func _build_room_gates() -> void:
     # Soft region sensors update encounter context. They do not block or teleport.
