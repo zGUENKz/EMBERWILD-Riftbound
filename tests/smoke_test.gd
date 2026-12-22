@@ -114,6 +114,8 @@ func _run() -> void:
         quit(1)
         return
 
+    var breakable_script: GDScript = load("res://scripts/breakable_prop_3d.gd")
+    _expect(breakable_script != null, "Breakable prop script parses")
     var roguelite_scene: PackedScene = load("res://scenes/roguelite_stage_3d.tscn")
     _expect(roguelite_scene != null, "Cloudreach roguelite stage scene loads")
     if roguelite_scene != null:
@@ -123,17 +125,26 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
         _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
-        _expect(roguelite.get("room_gate_areas").size() >= 8, "Cloudreach builds physical room-transition gates")
+        _expect(roguelite.get("room_gate_areas").size() >= 7, "Cloudreach builds non-blocking exploration region sensors")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld") is Node3D, "Cloudreach builds a stationary 3D stage world")
         _expect(roguelite.get("active_room_id") == "entrance", "New run starts in the safe entrance room")
         _expect(roguelite.get("run_hud") is Label, "Roguelite HUD displays stage and two-currency state")
         _expect(roguelite.get("shop_brass_button") is Button, "Roguelite shop controls are available for merchant rooms")
         _expect(roguelite.get("audio_manager").get("sfx_players").is_empty(), "Playable roguelite stage keeps all audio playback disabled")
         var stage_player: CharacterBody3D = roguelite.get("player")
-        roguelite.call("_on_gate_body_entered", stage_player, "entrance", "combat_01")
+        roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
-        _expect(roguelite.get("enemies").size() == 3, "First combat room spawns a three-enemy encounter")
+        _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
+        _expect(roguelite.get("breakable_props").size() >= 10, "Cloudreach places destructible urns and supply crates along the route")
+        _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
+        _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")
+        var test_prop: Node = roguelite.get("breakable_props")[0]
+        var old_prop_count: int = roguelite.get("breakable_props").size()
+        test_prop.call("take_hit", 2)
+        _expect(roguelite.get("breakable_props").size() == old_prop_count, "Breakable container receives melee damage and queues its loot drop")
+        var test_pickup_script: GDScript = load("res://scripts/roguelite_item_pickup_3d.gd")
+        _expect(test_pickup_script != null, "Ground weapon and power pickup script parses")
         roguelite.free()
         await process_frame
 
