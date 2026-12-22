@@ -15,7 +15,9 @@ Venture into a corrupted wilderness, fight creatures, gather essence and wood, t
 - Blade crafting upgrades melee damage.
 - Local save/load through Godot user:// storage.
 - Procedurally generated ambient music and sound effects; no downloaded audio assets or network calls.
-- Music toggle in the game UI.
+- Different synthesized music themes for camp and expeditions.
+- Separate music and SFX toggles in the game UI.
+- Auto-save when returning to camp, closing the game, or when Android pauses the app.
 - No backend, accounts, analytics, advertisements, paid APIs, or external runtime dependencies.
 
 ## Requirements
@@ -29,7 +31,7 @@ Venture into a corrupted wilderness, fight creatures, gather essence and wood, t
 4. Move with WASD / arrow keys, attack with Space, and return with E.
 
 ## Android
-The project is configured for portrait orientation and touch controls. Install Godot export templates, configure Android SDK and JDK, add an Android preset under Project → Export, then export an APK. No paid service is required to build and play locally. Publishing to Google Play may have separate developer-account requirements.
+The project is configured for landscape orientation and touch controls. Install Godot export templates, configure Android SDK and JDK, add an Android preset under Project → Export, then export an APK. No paid service is required to build and play locally. Publishing to Google Play may have separate developer-account requirements.
 
 ## Audio
 Music and sound effects are synthesized locally at runtime using Godot audio streams. This keeps the prototype self-contained and royalty-free; no online audio download is required. The current ambient loop and effects are placeholders for a later original soundtrack and polished sound design.
