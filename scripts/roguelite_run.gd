@@ -4,7 +4,7 @@ class_name EmberRogueliteRun
 # Campaign state is split into transient run state and deliberate safe-point saves.
 const ROOM_IDS := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite", "checkpoint", "guardian", "rift_sanctum"]
 const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const STAGE_DATA := [
     {"id":"cloudreach", "name":"Cloudreach", "district":"Floating Civic Quarter"},
     {"id":"gilded_ward", "name":"Gilded Ward", "district":"The Grand Promenade"},
@@ -20,7 +20,9 @@ var merchant_room_id: String = ""
 var run_currency: int = 0
 var banked_currency: int = 0
 var run_items: Array[String] = []
-var permanent_upgrades: Dictionary = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0}
+var permanent_upgrades: Dictionary = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
+var boss_skill_points: int = 0
+var weapon_upgrades: Dictionary = {}
 var checkpoint_room_id: String = "entrance"
 var checkpoint_activations: int = 0
 var checkpoint_activated: bool = false
@@ -35,6 +37,8 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     stage_index = clampi(selected_stage, 0, STAGE_DATA.size() - 1)
     run_currency = 0
     run_items.clear()
+    boss_skill_points = 0
+    weapon_upgrades.clear()
     current_room_id = "entrance"
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
