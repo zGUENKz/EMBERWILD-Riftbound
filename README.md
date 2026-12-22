@@ -7,7 +7,7 @@ Explore a connected chain of districts, fight through escalating encounters, bui
 ## Current direction (v0.6.1)
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - Original hybrid art direction: floating-city grandeur above, submerged industrial dread below.
-- Pixel-art readability with an isometric-inspired 2.5D top-down camera.
+- Target presentation: real 3D orthographic 3/4 camera with pixel-art-inspired silhouettes, textures and UI. The production scene remains legacy 2D while the new 3D slice is validated separately.
 - **Semi-open-world structure:** handcrafted connected districts, with Rift Gates linking the route.
 - **Action roguelite combat:** melee, directional firearms, Volt burst and temporary mutations.
 - **Boss-gated route progression:** defeating a district guardian opens the next region in the same expedition.
