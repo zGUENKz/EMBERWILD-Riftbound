@@ -14,7 +14,7 @@ func _process(delta: float) -> void:
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     flash_time = maxf(0.0, flash_time - delta)
-    var offset := target.global_position - global_position
+    var offset: Vector2 = target.global_position - global_position
     if offset.length() > 19.0:
         global_position += offset.normalized() * move_speed * delta
     elif attack_cooldown <= 0.0:
