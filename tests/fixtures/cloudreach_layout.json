@@ -16,6 +16,15 @@
       "entities": []
     },
     {
+      "name": "Collision",
+      "type": "Tiles",
+      "grid_size": 16,
+      "tiles": [
+        {"x": 128, "y": 112, "source": [16, 0], "tile_id": 1, "flip": 0, "alpha": 1.0}
+      ],
+      "entities": []
+    },
+    {
       "name": "Landmarks",
       "type": "Entities",
       "grid_size": 16,
