@@ -10,6 +10,8 @@ var attack_cooldown := 0.0
 var flash_time := 0.0
 
 func _process(delta: float) -> void:
+    if is_instance_valid(game) and (not game.game_started or game.game_paused):
+        return
     if not is_instance_valid(target):
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
