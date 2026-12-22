@@ -246,7 +246,7 @@ func _build_enemies() -> void:
 func _build_archive_portal() -> void:
     # A real, deliberate doorway into a separately loaded PackedScene.
     var portal := Node3D.new()
-    portal.name = "CloudreachArchivePortal"
+    portal.name = "PostBossSanctumPortal"
     portal.position = ROOM_CENTERS["guardian"] + Vector3(0, 0, -8.0)
     world_root.add_child(portal)
     _box("Archive portal left pier", portal.position + Vector3(-1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
