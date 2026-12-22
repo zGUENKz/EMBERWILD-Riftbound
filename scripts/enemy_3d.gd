@@ -5,6 +5,10 @@ var game: Variant
 var target: CharacterBody3D
 var health := 48
 var is_boss := false
+var is_miniboss := false
+var is_ranged := false
+var firearm_id := "broadsider_pistol"
+var ranged_attack_damage := 7
 var move_speed := 2.25
 var attack_cooldown := 0.0
 var flash_time := 0.0
@@ -38,6 +42,14 @@ func _build_regular() -> void:
     add_child(body)
     _add_sphere("Mask", Vector3(0, 1.62, 0), 0.25, Color("#293a42"), 0.45)
     _add_sphere("Amber lens", Vector3(0, 1.62, -0.22), 0.09, Color("#e2ae62"), 0.0, true)
+
+func _build_miniboss_details() -> void:
+    base_body_color = Color("#59485f")
+    body_material.albedo_color = base_body_color
+    _add_box("Mini-boss left pauldron", Vector3(-0.52, 1.28, 0), Vector3(0.42, 0.48, 0.68), Color("#9c774d"), 0.48)
+    _add_box("Mini-boss right pauldron", Vector3(0.52, 1.28, 0), Vector3(0.42, 0.48, 0.68), Color("#9c774d"), 0.48)
+    _add_sphere("Mini-boss Rift sigil", Vector3(0, 1.05, -0.44), 0.17, Color("#bb79dc"), 0.0, true)
+    _add_cone("Mini-boss crest", Vector3(0, 2.0, 0), 0.18, 0.55, Color("#d4b16c"))
 
 func _build_boss() -> void:
     # Rift Warden: a readable armored silhouette with crown, broad shoulders,
@@ -128,11 +140,29 @@ func _physics_process(delta: float) -> void:
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     flash_time = maxf(0.0, flash_time - delta)
-    body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
+    if is_instance_valid(body_material):
+        body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
     var offset := target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
-    if distance > 1.35:
+    if is_ranged and not is_boss and not is_miniboss:
+        if distance > 9.0:
+            var approach := offset.normalized()
+            velocity.x = approach.x * move_speed
+            velocity.z = approach.z * move_speed
+        elif distance < 5.0:
+            var retreat := -offset.normalized()
+            velocity.x = retreat.x * move_speed * 0.75
+            velocity.z = retreat.z * move_speed * 0.75
+        else:
+            velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.0)
+            velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.0)
+            if attack_cooldown <= 0.0:
+                _fire_ranged_attack(offset)
+                attack_cooldown = 1.85
+        if distance > 0.1:
+            rotation.y = atan2(offset.x, offset.z)
+    elif distance > 1.35:
         var direction := offset.normalized()
         velocity.x = direction.x * move_speed
         velocity.z = direction.z * move_speed
@@ -141,11 +171,21 @@ func _physics_process(delta: float) -> void:
         velocity.x = 0.0
         velocity.z = 0.0
         if attack_cooldown <= 0.0:
-            game.take_player_damage(8)
-            attack_cooldown = 1.15
+            game.take_player_damage(8 if not is_miniboss else 12)
+            attack_cooldown = 1.15 if not is_miniboss else 1.35
     velocity.y -= 18.0 * delta
     move_and_slide()
 
+func _fire_ranged_attack(offset: Vector3) -> void:
+    var projectile := Node3D.new()
+    projectile.set_script(load("res://scripts/projectile_3d.gd"))
+    projectile.game = game
+    projectile.is_enemy_projectile = true
+    projectile.damage = ranged_attack_damage
+    projectile.speed = 13.0
+    projectile.direction = offset.normalized()
+    game.add_child(projectile)
+    projectile.global_position = global_position + Vector3(0, 1.0, 0) + projectile.direction * 0.65
 func take_damage(amount: int) -> void:
     if health <= 0 or not is_instance_valid(game):
         return
