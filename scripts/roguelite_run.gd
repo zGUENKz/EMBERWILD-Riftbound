@@ -4,7 +4,8 @@ class_name EmberRogueliteRun
 # Campaign state is split into transient run state and deliberate safe-point saves.
 const ROOM_IDS := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite", "checkpoint", "guardian", "rift_sanctum"]
 const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
-const SAVE_VERSION := 7
+const MINIBOSS_ROOMS := ["combat_01", "west_gallery", "east_foundry", "elite"]
+const SAVE_VERSION := 8
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const STAGE_DATA := [
     {"id":"cloudreach", "name":"Cloudreach", "district":"Floating Civic Quarter"},
@@ -18,13 +19,17 @@ var stage_index: int = 0
 var rooms: Array[Dictionary] = []
 var current_room_id: String = "entrance"
 var merchant_room_id: String = ""
+var miniboss_room_id: String = "elite"
 var run_currency: int = 0
 var banked_currency: int = 0
-var run_items: Array[String] = []
+var run_items: Array[String] = [] # All firearms and Vigors ever collected this campaign.
+var equipped_firearms: Array[String] = []
+var equipped_vigors: Array[String] = []
 var permanent_upgrades: Dictionary = {"vitality": 0, "salt_capacity": 0, "shield": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
 var boss_skill_points: int = 0
 var boss_skill_point_awarded: bool = false
 var weapon_upgrades: Dictionary = {}
+var vigor_upgrades: Dictionary = {}
 var checkpoint_room_id: String = "entrance"
 var checkpoint_activations: int = 0
 var checkpoint_activated: bool = false
@@ -39,9 +44,12 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     stage_index = clampi(selected_stage, 0, STAGE_DATA.size() - 1)
     run_currency = 0
     run_items.clear()
+    equipped_firearms.clear()
+    equipped_vigors.clear()
     boss_skill_points = 0
     boss_skill_point_awarded = false
     weapon_upgrades.clear()
+    vigor_upgrades.clear()
     current_room_id = "entrance"
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
@@ -49,12 +57,14 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     boss_defeated = false
     boss_skill_point_awarded = false
     save_point_id = ""
+    miniboss_room_id = MINIBOSS_ROOMS[rng.randi_range(0, MINIBOSS_ROOMS.size() - 1)]
     run_active = true
     _build_stage_graph()
 
 func reroll_stage_content() -> void:
     # A deliberate SAFE rest refreshes the travelling merchant and all run loot.
     var previous_merchant := merchant_room_id
+    var previous_miniboss_room := miniboss_room_id
     var previous_room := current_room_id
     var previous_seed := seed_value
     seed_value = int(Time.get_ticks_usec()) ^ randi()
@@ -66,6 +76,11 @@ func reroll_stage_content() -> void:
         if socket != previous_merchant:
             eligible_sockets.append(socket)
     merchant_room_id = eligible_sockets[rng.randi_range(0, eligible_sockets.size() - 1)]
+    var miniboss_candidates: Array[String] = []
+    for candidate in MINIBOSS_ROOMS:
+        if candidate != previous_miniboss_room:
+            miniboss_candidates.append(candidate)
+    miniboss_room_id = miniboss_candidates[rng.randi_range(0, miniboss_candidates.size() - 1)]
     for index in range(rooms.size()):
         var room_id := str(rooms[index].get("id", ""))
         rooms[index]["has_merchant"] = room_id == merchant_room_id
@@ -136,17 +151,61 @@ func buy_shop_item(cost: int, item_id: String) -> bool:
     return true
 
 func add_run_item(item_id: String) -> bool:
-    if not run_active or item_id.strip_edges().is_empty(): return false
-    if item_id in Arsenal.FIREARMS:
-        var firearm_count := 0
-        for owned_item in run_items:
-            if owned_item in Arsenal.FIREARMS:
-                firearm_count += 1
-        if firearm_count >= 2 or run_items.has(item_id):
-            return false
-    elif run_items.has(item_id):
+    if not run_active or item_id.strip_edges().is_empty():
+        return false
+    if item_id not in Arsenal.FIREARMS and item_id not in Arsenal.VIGORS:
+        return false
+    if run_items.has(item_id):
         return false
     run_items.append(item_id)
+    return true
+
+func equip_firearm(firearm_id: String, replace_slot: int = -1) -> bool:
+    if not run_items.has(firearm_id) or firearm_id not in Arsenal.FIREARMS:
+        return false
+    if equipped_firearms.has(firearm_id):
+        return true
+    if equipped_firearms.size() < 2:
+        equipped_firearms.append(firearm_id)
+        return true
+    if replace_slot < 0 or replace_slot >= equipped_firearms.size():
+        return false
+    equipped_firearms[replace_slot] = firearm_id
+    return true
+
+func equip_vigor(vigor_id: String, replace_slot: int = -1) -> bool:
+    if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
+        return false
+    if equipped_vigors.has(vigor_id):
+        return true
+    if equipped_vigors.size() < 2:
+        equipped_vigors.append(vigor_id)
+        return true
+    if replace_slot < 0 or replace_slot >= equipped_vigors.size():
+        return false
+    equipped_vigors[replace_slot] = vigor_id
+    return true
+
+func set_firearm_loadout(slot_one: String, slot_two: String) -> bool:
+    var requested: Array[String] = []
+    for firearm_id in [slot_one, slot_two]:
+        if firearm_id.is_empty():
+            continue
+        if not run_items.has(firearm_id) or firearm_id not in Arsenal.FIREARMS or requested.has(firearm_id):
+            return false
+        requested.append(firearm_id)
+    equipped_firearms = requested
+    return true
+
+func set_vigor_loadout(slot_one: String, slot_two: String) -> bool:
+    var requested: Array[String] = []
+    for vigor_id in [slot_one, slot_two]:
+        if vigor_id.is_empty():
+            continue
+        if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS or requested.has(vigor_id):
+            return false
+        requested.append(vigor_id)
+    equipped_vigors = requested
     return true
 
 func activate_checkpoint(room_id: String = "checkpoint") -> bool:
@@ -207,6 +266,18 @@ func purchase_weapon_upgrade(firearm_id: String, requested_cost: int = -1) -> bo
     weapon_upgrades[firearm_id] = level + 1
     return true
 
+func purchase_vigor_upgrade(vigor_id: String, requested_cost: int = 1) -> bool:
+    if current_room_id != "rift_sanctum" or not boss_defeated:
+        return false
+    if vigor_id.strip_edges().is_empty() or not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
+        return false
+    var level := int(vigor_upgrades.get(vigor_id, 0))
+    if level >= 3 or requested_cost != 1 or boss_skill_points < 1:
+        return false
+    boss_skill_points -= 1
+    vigor_upgrades[vigor_id] = level + 1
+    return true
+
 func complete_stage() -> bool:
     if current_room_id != "rift_sanctum" or not boss_defeated or stage_index >= STAGE_DATA.size() - 1: return false
     banked_currency = mini(999999, banked_currency + run_currency)
@@ -243,6 +314,7 @@ func _reset_campaign_progress() -> void:
     boss_skill_points = 0
     boss_skill_point_awarded = false
     weapon_upgrades.clear()
+    vigor_upgrades.clear()
     permanent_upgrades = {"vitality": 0, "salt_capacity": 0, "shield": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
     stage_index = 0
 
@@ -268,12 +340,16 @@ func checkpoint_save_data() -> Dictionary:
         "checkpoint_activated": checkpoint_activated,
         "checkpoint_activations": checkpoint_activations,
         "boss_defeated": boss_defeated,
+        "miniboss_room_id": miniboss_room_id,
         "banked_currency": banked_currency,
         "boss_skill_points": boss_skill_points,
         "boss_skill_point_awarded": boss_skill_point_awarded,
         "weapon_upgrades": weapon_upgrades.duplicate(true),
+        "vigor_upgrades": vigor_upgrades.duplicate(true),
         "permanent_upgrades": permanent_upgrades.duplicate(true),
-        "run_items": run_items.duplicate()
+        "run_items": run_items.duplicate(),
+        "equipped_firearms": equipped_firearms.duplicate(),
+        "equipped_vigors": equipped_vigors.duplicate()
     }
 func load_checkpoint_data(data: Dictionary) -> bool:
     # Only an explicit SAFE or post-boss Sanctum save is a valid continue point.
@@ -305,13 +381,31 @@ func load_checkpoint_data(data: Dictionary) -> bool:
         for weapon_id in saved_weapon_upgrades.keys():
             if weapon_id in ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater", "birdseye_sniper", "rpg"]:
                 weapon_upgrades[str(weapon_id)] = clampi(int(saved_weapon_upgrades[weapon_id]), 0, 3)
+    var saved_vigor_upgrades: Variant = data.get("vigor_upgrades", {})
+    if saved_vigor_upgrades is Dictionary:
+        for vigor_id in saved_vigor_upgrades.keys():
+            if vigor_id in Arsenal.VIGORS:
+                vigor_upgrades[str(vigor_id)] = clampi(int(saved_vigor_upgrades[vigor_id]), 0, 3)
     var saved_items: Variant = data.get("run_items", [])
     if saved_items is Array:
         for item in saved_items:
             var item_id := str(item)
-            if item_id in ["rift_pistol", "volt_surge", "volt_amplifier", "broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater", "birdseye_sniper", "rpg", "possession", "devils_kiss", "murder_of_crows", "bucking_bronco", "shock_jockey", "undertow"] and not run_items.has(item_id):
-                if item_id not in Arsenal.FIREARMS or run_items.filter(func(saved_id: String) -> bool: return saved_id in Arsenal.FIREARMS).size() < 2:
-                    run_items.append(item_id)
+            if (item_id in Arsenal.FIREARMS or item_id in Arsenal.VIGORS) and not run_items.has(item_id):
+                run_items.append(item_id)
+    var saved_firearms: Variant = data.get("equipped_firearms", [])
+    if saved_firearms is Array:
+        for item in saved_firearms:
+            var firearm_id := str(item)
+            if equipped_firearms.size() < 2 and run_items.has(firearm_id) and firearm_id in Arsenal.FIREARMS and not equipped_firearms.has(firearm_id):
+                equipped_firearms.append(firearm_id)
+    var saved_vigors: Variant = data.get("equipped_vigors", [])
+    if saved_vigors is Array:
+        for item in saved_vigors:
+            var vigor_id := str(item)
+            if equipped_vigors.size() < 2 and run_items.has(vigor_id) and vigor_id in Arsenal.VIGORS and not equipped_vigors.has(vigor_id):
+                equipped_vigors.append(vigor_id)
+    var restored_miniboss_room := str(data.get("miniboss_room_id", miniboss_room_id))
+    miniboss_room_id = restored_miniboss_room if restored_miniboss_room in MINIBOSS_ROOMS else miniboss_room_id
     checkpoint_activated = valid_checkpoint
     checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
     checkpoint_activations = int(data.get("checkpoint_activations", 0))
