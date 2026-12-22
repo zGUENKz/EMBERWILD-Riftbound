@@ -27,6 +27,7 @@ const ROOM_TINTS := {
 
 var run_model: RefCounted
 var active_room_id := "entrance"
+var run_damage_bonus := 0
 var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
 var gate_lock := 0.0
@@ -148,7 +149,7 @@ func _build_room_gates() -> void:
                 continue
             var from_center: Vector3 = ROOM_CENTERS[from_id]
             var to_center: Vector3 = ROOM_CENTERS[to_id]
-            var direction := (to_center - from_center).normalized()
+            var direction: Vector3 = (to_center - from_center).normalized()
             var gate := Area3D.new()
             gate.name = "Gate_%s_to_%s" % [from_id, to_id]
             gate.position = from_center.lerp(to_center, 0.5) + direction * 1.4 + Vector3(0, 1.0, 0)
@@ -179,7 +180,7 @@ func _on_gate_body_entered(body: Node3D, from_id: String, to_id: String) -> void
         return
     if not run_model.call("travel_to", to_id):
         return
-    var direction := (ROOM_CENTERS[to_id] - ROOM_CENTERS[from_id]).normalized()
+    var direction: Vector3 = (ROOM_CENTERS[to_id] - ROOM_CENTERS[from_id]).normalized()
     player.global_position = ROOM_CENTERS[to_id] - direction * 5.0 + Vector3(0, 0.1, 0)
     player.velocity = Vector3.ZERO
     gate_lock = 1.0
@@ -216,7 +217,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
             room_cleared[room_id] = false
             for index in range(count):
                 var angle := TAU * float(index) / float(count)
-                var spawn := ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
+                var spawn: Vector3 = ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
                 _spawn_stage_enemy(spawn, false)
         else:
             room_cleared[room_id] = true
