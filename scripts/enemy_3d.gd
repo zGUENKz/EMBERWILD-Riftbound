@@ -1,7 +1,7 @@
 extends CharacterBody3D
 ## Lightweight 3D Splicer/Watcher proxy for the vertical-slice combat test.
 
-var game: Node3D
+var game: Variant
 var target: CharacterBody3D
 var health := 48
 var move_speed := 2.25
