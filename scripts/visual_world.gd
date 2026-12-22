@@ -15,8 +15,8 @@ func _draw() -> void:
     if not is_instance_valid(game):
         return
     var center: Vector2 = game.player.position if is_instance_valid(game.player) else Vector2.ZERO
-    var undercity := game.biome_name == "The Undertow"
-    var riftland := game.biome_name == "The Rift Scar"
+    var undercity: bool = game.biome_name == "The Undertow"
+    var riftland: bool = game.biome_name == "The Rift Scar"
     var base := Color("#172a35") if undercity or riftland else Color("#718e99")
     draw_rect(Rect2(center - Vector2(360, 260), Vector2(720, 520)), base)
     # Isometric paving: the camera's 45-degree rotation turns this diamond lattice
