@@ -1,0 +1,76 @@
+name: Authoring asset validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/blender/**"
+      - "tools/pixel_art/**"
+      - "tools/ldtk/**"
+      - "tools/audio/**"
+      - ".github/workflows/authoring-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install authoring generators
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-pil
+
+      - name: Generate Cloudreach Blender GLB
+        run: |
+          blender --background --python tools/blender/build_cloudreach.py
+          test -s assets/environment/cloudreach_artdeco_kit.glb
+
+      - name: Generate Pixelorama-ready starter sheet
+        run: |
+          python3 tools/pixel_art/build_pathfinder_sheet.py
+          test -s assets/pixel_art/pathfinder_walk_sheet.png
+
+      - name: Generate LMMS MIDI and Audacity WAV sources
+        run: |
+          python3 tools/audio/build_authoring_audio.py
+          test -s assets/audio/emberwild_cloudreach_theme.mid
+          test -s assets/audio/menu_bell_source.wav
+          test -s assets/audio/melee_impact_source.wav
+          test -s assets/audio/rift_activation_source.wav
+
+      - name: Validate LDtk export converter
+        run: |
+          python3 -m py_compile tools/ldtk/convert_export.py
+          python3 - <<'PY'
+          import importlib.util
+          spec = importlib.util.spec_from_file_location("ldtk", "tools/ldtk/convert_export.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          sample = {"identifier": "Cloudreach", "pxWid": 512, "pxHei": 512,
+                    "layerInstances": [{"__identifier": "Landmarks", "__type": "Entities",
+                    "entityInstances": [{"__identifier": "PlayerStart", "px": [32, 48],
+                    "width": 16, "height": 16, "fieldInstances": []}]}]}
+          result = module.convert(sample)
+          assert result["format"] == "emberwild.ldtk-layout.v1"
+          assert result["layers"][0]["entities"][0]["id"] == "PlayerStart"
+          print("LDtk export bridge validation passed")
+          PY
+
+      - name: Upload authoring outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: emberwild-authoring-assets
+          path: |
+            assets/environment/cloudreach_artdeco_kit.glb
+            assets/pixel_art/pathfinder_walk_sheet.png
+            assets/audio/emberwild_cloudreach_theme.mid
+            assets/audio/*_source.wav
+          if-no-files-found: error
+          retention-days: 14
