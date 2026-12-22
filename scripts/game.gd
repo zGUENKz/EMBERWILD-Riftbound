@@ -10,6 +10,7 @@ const VisualWorld = preload("res://scripts/visual_world.gd")
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
 var game_started := false
+var has_save_data := false
 var game_paused := false
 var menu_start_button: Button
 var gameplay_layer: CanvasLayer
@@ -84,6 +85,7 @@ func _ready() -> void:
     _refresh_ui()
 
 func _load_progress() -> void:
+    has_save_data = FileAccess.file_exists(SaveSystem.SAVE_PATH)
     var data: Dictionary = SaveSystem.load_game()
     banked_essence = int(data.get("essence", 0))
     wood = int(data.get("wood", 0))
@@ -299,7 +301,7 @@ func _build_title_menu() -> void:
     menu_heading.add_theme_color_override("font_color", Color("#d9bd87"))
     panel.add_child(menu_heading)
 
-    menu_start_button = _button(panel, "BEGIN JOURNEY", Vector2(17, 48), Vector2(141, 34))
+    menu_start_button = _button(panel, "CONTINUE" if has_save_data else "BEGIN JOURNEY", Vector2(17, 48), Vector2(141, 34))
     menu_start_button.add_theme_font_size_override("font_size", 10)
     menu_start_button.pressed.connect(_enter_game)
     var settings := _button(panel, "SETTINGS", Vector2(17, 91), Vector2(141, 30))
