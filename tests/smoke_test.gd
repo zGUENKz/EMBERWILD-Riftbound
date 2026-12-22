@@ -29,6 +29,22 @@ func _run() -> void:
         quit(1)
         return
 
+    var visual_slice_scene: PackedScene = load("res://scenes/visual_slice_3d.tscn")
+    _expect(visual_slice_scene != null, "3D visual slice scene can be loaded")
+    if visual_slice_scene != null:
+        var visual_slice: Node3D = visual_slice_scene.instantiate()
+        root.add_child(visual_slice)
+        await process_frame
+        var slice_player: CharacterBody3D = visual_slice.get_node_or_null("Pathfinder")
+        var slice_camera: Camera3D = visual_slice.get_node_or_null("OrthographicIsometricCamera")
+        var slice_joystick: Control = visual_slice.get_node_or_null("CanvasLayer/AnalogJoystick")
+        _expect(slice_player != null, "3D slice creates a CharacterBody3D player")
+        _expect(slice_camera != null and slice_camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "3D slice uses an orthographic camera")
+        _expect(slice_joystick != null, "3D slice creates a mobile analog joystick")
+        _expect(visual_slice.get_node_or_null("CloudreachArtDecoDistrict") != null, "3D architecture is parented to a stationary world root")
+        visual_slice.free()
+        await process_frame
+
     var packed_scene: PackedScene = load("res://scenes/main.tscn")
     _expect(packed_scene != null, "Main scene can be loaded")
     if packed_scene == null:
