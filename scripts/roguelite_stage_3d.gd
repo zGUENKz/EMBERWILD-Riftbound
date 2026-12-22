@@ -673,7 +673,7 @@ func _buy_ammo_bundle() -> void:
     var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
     var ammo_type := str(weapon.get("ammo_type", "pistol"))
     var amount := int(weapon.get("pickup_ammo", 12)) * 2
-    ammo_reserves[ammo_type] = mini(int(Arsenal.AMMO_TYPES[ammo_type].get("pickup", amount)) * 6, int(ammo_reserves.get(ammo_type, 0)) + amount)
+    ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + amount)
     _show_notice("AMMO SUPPLY · %s +%d" % [Arsenal.ammo_name(ammo_type).to_upper(), amount])
     _refresh_run_ui()
 func _is_merchant_room() -> bool:
