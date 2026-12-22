@@ -14,7 +14,9 @@ func _run() -> void:
         "res://scripts/audio_manager.gd",
         "res://scripts/save_system.gd",
         "res://scripts/projectile.gd",
-        "res://scripts/visual_world.gd"
+        "res://scripts/visual_world.gd",
+        "res://scripts/visual_slice_3d.gd",
+        "res://scripts/analog_joystick.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -41,7 +43,24 @@ func _run() -> void:
         _expect(slice_player != null, "3D slice creates a CharacterBody3D player")
         _expect(slice_camera != null and slice_camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "3D slice uses an orthographic camera")
         _expect(slice_joystick != null, "3D slice creates a mobile analog joystick")
-        _expect(visual_slice.get_node_or_null("CloudreachArtDecoDistrict") != null, "3D architecture is parented to a stationary world root")
+        var world_root: Node3D = visual_slice.get_node_or_null("CloudreachArtDecoDistrict")
+        _expect(world_root != null, "3D architecture is parented to a stationary world root")
+        if world_root != null:
+            _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
+        if slice_joystick != null:
+            slice_joystick.call("_update_from_position", Vector2(155, 90))
+            var first_stick: Vector2 = slice_joystick.get("stick_vector")
+            slice_joystick.call("_update_from_position", Vector2(90, 155))
+            var second_stick: Vector2 = slice_joystick.get("stick_vector")
+            _expect(not first_stick.is_equal_approx(second_stick), "Analog joystick direction changes continuously without a touch release")
+        if visual_slice.has_method("_physics_process") and visual_slice.get("player") != null:
+            var start_position: Vector3 = visual_slice.get("player").global_position
+            visual_slice.set("move_vector", Vector2(0.0, -1.0))
+            for frame in range(8):
+                visual_slice.call("_physics_process", 0.05)
+            var end_position: Vector3 = visual_slice.get("player").global_position
+            _expect(start_position.distance_to(end_position) > 0.1, "3D player responds to analog movement")
+            _expect(world_root == null or world_root.position.is_zero_approx(), "Architecture remains fixed while the player moves")
         visual_slice.free()
         await process_frame
 
