@@ -7,7 +7,7 @@ const MELEE := {
     "sky_hook": {"name":"Sky-Hook", "damage":30, "range":2.55, "cooldown":0.48}
 }
 const FIREARMS := {
-    "broadsider_pistol": {"name":"Brodside Pistol", "damage":24, "cooldown":0.38, "speed":24.0, "pellets":1, "spread":0.0},
+    "broadsider_pistol": {"name":"Broadsider Pistol", "damage":24, "cooldown":0.38, "speed":24.0, "pellets":1, "spread":0.0},
     "machine_gun": {"name":"Machine Gun", "damage":13, "cooldown":0.12, "speed":25.0, "pellets":1, "spread":0.035},
     "china_broom_shotgun": {"name":"China Broom Shotgun", "damage":11, "cooldown":0.82, "speed":21.0, "pellets":7, "spread":0.20},
     "huntsman_carbine": {"name":"Huntsman Carbine", "damage":34, "cooldown":0.62, "speed":30.0, "pellets":1, "spread":0.012},
