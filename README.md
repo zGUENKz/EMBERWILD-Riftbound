@@ -41,7 +41,7 @@ Music and sound effects are synthesized locally at runtime using Godot audio str
 - [x] v0.1: movement, combat, enemies, drops, expedition/camp loop
 - [x] v0.2: local save/load, camp and blade upgrades, healing potions, procedural music and SFX
 - [x] v0.3 foundation: biome unlocks, scaling enemies, Rift Warden boss, healing potion consumable
-- [ ] v0.3 follow-up: full inventory screen, additional recipes, more elite enemies and boss patterns
+- [ ] v0.3 follow-up: richer item inventory, additional recipes, more elite enemies and boss patterns
 - [ ] v0.4: camp structures, permanent skill tree, unlockable regions
 - [ ] v1.0: original pixel-art asset pass, composed soundtrack, Android UX polish, balancing and offline QA
 
