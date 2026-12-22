@@ -13,6 +13,7 @@ Venture into a corrupted wilderness, fight creatures, gather essence and wood, t
 - Expedition → return/rescue → camp loop.
 - Camp upgrades increase maximum health.
 - Blade crafting upgrades melee damage.
+- Craft and use healing potions during expeditions.
 - Local save/load through Godot user:// storage.
 - Procedurally generated ambient music and sound effects; no downloaded audio assets or network calls.
 - Different synthesized music themes for camp and expeditions.
@@ -38,7 +39,7 @@ Music and sound effects are synthesized locally at runtime using Godot audio str
 
 ## Roadmap
 - [x] v0.1: movement, combat, enemies, drops, expedition/camp loop
-- [x] v0.2: local save/load, camp and blade upgrades, procedural music and SFX
+- [x] v0.2: local save/load, camp and blade upgrades, healing potions, procedural music and SFX
 - [ ] v0.3: inventory screen, recipes, consumables, procedural biomes, elite enemies and bosses
 - [ ] v0.4: camp structures, permanent skill tree, unlockable regions
 - [ ] v1.0: original pixel-art asset pass, composed soundtrack, Android UX polish, balancing and offline QA
