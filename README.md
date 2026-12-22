@@ -2,17 +2,20 @@
 
 **An Android-first, offline pixel-art hybrid roguelite / survival / camp-building game.**
 
-You venture into a corrupted wilderness, fight creatures, gather essence and wood, then return to camp to strengthen your expedition.
+Venture into a corrupted wilderness, fight creatures, gather essence and wood, then return to camp to strengthen your next expedition.
 
-## Current prototype (v0.1)
-- Godot 4 project using the mobile-friendly GL Compatibility renderer.
-- Top-down player movement (WASD / arrow keys).
-- Touch UI buttons for attack and return-to-camp.
-- Real-time melee combat.
-- Enemies chase and attack the player.
-- Enemies drop essence and wood.
+## Current prototype (v0.2)
+- Godot 4 with mobile-friendly GL Compatibility renderer.
+- Top-down movement with a follow camera.
+- Touch controls for movement, attack, and return to camp.
+- Real-time melee combat and chasing enemies.
+- Essence and wood resource drops.
 - Expedition → return/rescue → camp loop.
-- Camp upgrade spends banked essence and wood to increase maximum HP.
+- Camp upgrades increase maximum health.
+- Blade crafting upgrades melee damage.
+- Local save/load through Godot user:// storage.
+- Procedurally generated ambient music and sound effects; no downloaded audio assets or network calls.
+- Music toggle in the game UI.
 - No backend, accounts, analytics, advertisements, paid APIs, or external runtime dependencies.
 
 ## Requirements
@@ -21,25 +24,22 @@ You venture into a corrupted wilderness, fight creatures, gather essence and woo
 
 ## Run on desktop
 1. Clone or download this repository.
-2. Open `project.godot` in Godot 4.
+2. Open project.godot in Godot 4.
 3. Press Play (F6/F5).
 4. Move with WASD / arrow keys, attack with Space, and return with E.
 
 ## Android
-The project is configured for portrait orientation and touch-friendly UI. To export:
-1. Install Godot export templates.
-2. Configure Android SDK and JDK in Editor Settings.
-3. Add an Android preset under Project → Export.
-4. Export an APK and install it locally.
+The project is configured for portrait orientation and touch controls. Install Godot export templates, configure Android SDK and JDK, add an Android preset under Project → Export, then export an APK. No paid service is required to build and play locally. Publishing to Google Play may have separate developer-account requirements.
 
-No paid service is required to build and play locally. Publishing to Google Play may have separate developer-account requirements.
+## Audio
+Music and sound effects are synthesized locally at runtime using Godot audio streams. This keeps the prototype self-contained and royalty-free; no online audio download is required. The current ambient loop and effects are placeholders for a later original soundtrack and polished sound design.
 
 ## Roadmap
-- [x] v0.1: playable movement, combat, enemies, drops, expedition/camp loop
-- [ ] v0.2: inventory, crafting, weapon upgrades, local save/load
-- [ ] v0.3: procedural biomes, elite enemies, boss encounters
+- [x] v0.1: movement, combat, enemies, drops, expedition/camp loop
+- [x] v0.2: local save/load, camp and blade upgrades, procedural music and SFX
+- [ ] v0.3: inventory screen, recipes, consumables, procedural biomes, elite enemies and bosses
 - [ ] v0.4: camp structures, permanent skill tree, unlockable regions
-- [ ] v1.0: Android UX polish, accessibility, balancing, offline QA
+- [ ] v1.0: original pixel-art asset pass, composed soundtrack, Android UX polish, balancing and offline QA
 
 ## Project principles
 - Offline-first.
