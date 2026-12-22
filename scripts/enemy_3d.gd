@@ -183,7 +183,7 @@ func _physics_process(delta: float) -> void:
                 velocity.x = 0.0
                 velocity.z = 0.0
                 if attack_cooldown <= 0.0:
-                    rival.take_damage(10)
+                    rival.call("take_damage", 10)
                     attack_cooldown = 1.2
         else:
             velocity.x = 0.0
