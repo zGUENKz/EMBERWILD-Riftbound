@@ -122,6 +122,18 @@ func _build_world() -> void:
     rift_light.omni_range = 7.0
     world_root.add_child(rift_light)
 
+    var prop_positions: Array[Vector3] = [
+        Vector3(4,0,-8), Vector3(-5,0,-17), Vector3(6,0,-31),
+        Vector3(-5,0,-43), Vector3(8,0,-54), Vector3(-29,0,-69),
+        Vector3(-18,0,-78), Vector3(28,0,-66), Vector3(19,0,-78),
+        Vector3(-6,0,-94), Vector3(7,0,-101), Vector3(-5,0,-116),
+        Vector3(5,0,-124), Vector3(-4,0,-132)
+    ]
+    for i in range(prop_positions.size()):
+        _spawn_breakable_prop(prop_positions[i], i % 3 == 0)
+    _spawn_ground_pickup(Vector3(-7,0,-34), "firearm")
+    _spawn_ground_pickup(Vector3(8,0,-83), "volt")
+
 func _room_landmark(room_id: String, center: Vector3) -> void:
     var tint: Color = ROOM_TINTS[room_id]
     if room_id == str(run_model.get("merchant_room_id")):
@@ -293,6 +305,15 @@ func _build_roguelite_ui() -> void:
     for child in combat_touch_layer.get_children():
         if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
             child.visible = false
+    var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
+    var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
+    if fire_button != null:
+        fire_button.visible = false
+    if volt_button != null:
+        volt_button.visible = false
+    for child in combat_touch_layer.get_children():
+        if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
+            child.visible = false
     _refresh_run_ui()
 
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
@@ -392,7 +413,19 @@ func _physics_process(delta: float) -> void:
         run_model.call("die_and_reset_run")
         _save_profile()
         active_room_id = str(run_model.get("current_room_id"))
+        for old_enemy in enemies.duplicate():
+            if is_instance_valid(old_enemy):
+                old_enemy.queue_free()
         enemies.clear()
+        for old_prop in breakable_props.duplicate():
+            if is_instance_valid(old_prop):
+                old_prop.queue_free()
+        breakable_props.clear()
+        fire_unlocked = false
+        volt_unlocked = false
+        current_weapon = "Bare Hands"
+        _set_action_unlocked("fire", false)
+        _set_action_unlocked("volt", false)
         room_cleared.clear()
         run_damage_bonus = int(run_model.get("permanent_upgrades").get("edge")) * 5
         player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
@@ -427,6 +460,14 @@ func perform_melee() -> void:
         offset.y = 0.0
         if offset.length() <= 2.15 and player_facing.dot(offset.normalized()) > -0.12:
             enemy.take_damage(26 + run_damage_bonus + int(run_model.get("permanent_upgrades").get("edge")) * 5)
+    for prop in breakable_props.duplicate():
+        if not is_instance_valid(prop):
+            breakable_props.erase(prop)
+            continue
+        var offset: Vector3 = prop.global_position - player.global_position
+        offset.y = 0.0
+        if offset.length() <= 2.35 and player_facing.dot(offset.normalized()) > -0.25:
+            prop.call("take_hit", 1)
 
 func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked:
@@ -539,8 +580,6 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     for child in combat_touch_layer.get_children():
         if child is Label and child.text == action_name.to_upper():
             child.visible = unlocked
-
-func _read_profile() -> Dictionary:
 
 func _read_profile() -> Dictionary:
     if not FileAccess.file_exists(PROFILE_PATH):
