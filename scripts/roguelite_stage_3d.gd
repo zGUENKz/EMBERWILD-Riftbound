@@ -251,6 +251,13 @@ func enemy_defeated(enemy: Node3D) -> void:
         return
     var reward := 4 if active_room_id == "elite" else 3
     _spawn_currency(enemy.global_position + Vector3(0, 0.5, 0), reward)
+    var loot_roll := stage_rng.randf()
+    if loot_roll < 0.045:
+        _spawn_ground_pickup(enemy.global_position, "firearm")
+    elif loot_roll < 0.085:
+        _spawn_ground_pickup(enemy.global_position, "volt")
+    elif loot_roll < 0.14:
+        _spawn_ground_pickup(enemy.global_position, "health")
     if not _has_live_enemies():
         room_cleared[active_room_id] = true
         _show_notice("PATROL DEFEATED — KEEP EXPLORING")
