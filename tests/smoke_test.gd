@@ -44,7 +44,7 @@ func _run() -> void:
         _expect(int(legacy_profile_model.get("banked_currency")) == 0 and not bool(legacy_profile_model.get("checkpoint_activated")), "Legacy profile reset clears stale checkpoint and pre-1.0 progression")
         legacy_profile_model.set("banked_currency", 500)
         legacy_profile_model.get("permanent_upgrades")["edge"] = 3
-        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 4, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
+        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 5, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
         legacy_profile_model.call("collect_run_currency", 7)
         legacy_profile_model.call("die_and_reset_run")
@@ -79,7 +79,7 @@ func _run() -> void:
         run_model.call("add_run_item", "volt_surge")
         var checkpoint_data: Dictionary = run_model.call("checkpoint_save_data")
         _expect(checkpoint_data.get("run_items", []).has("rift_pistol") and checkpoint_data.get("run_items", []).has("volt_surge"), "SAFE snapshot includes the acquired weapon and power loadout")
-        _expect(int(checkpoint_data.get("profile_version", 0)) == 4 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v4 records the explicit save point")
+        _expect(int(checkpoint_data.get("profile_version", 0)) == 5 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v5 records the explicit save point")
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 3, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
         run_model.call("add_run_item", "temporary_blade")
@@ -162,7 +162,7 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
         _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
-        _expect(roguelite.get("room_gate_areas").size() >= 8, "Cloudreach builds non-blocking exploration sensors including the locked post-boss sanctum")
+        _expect(roguelite.get("room_gate_areas").size() == 7, "Cloudreach builds only seven overworld region sensors; Sanctum is portal-loaded")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld") is Node3D, "Cloudreach builds a stationary 3D stage world")
         _expect(roguelite.get("active_room_id") == "entrance", "New run starts in the safe entrance room")
         _expect(roguelite.get("run_hud") is Label, "Roguelite HUD displays stage and two-currency state")
@@ -172,7 +172,7 @@ func _run() -> void:
         _expect(archive_scene != null, "Post-boss central refuge is a dedicated loadable PackedScene")
         var stage_player: CharacterBody3D = roguelite.get("player")
         _expect(roguelite.get("run_model").get("run_items").is_empty() and not bool(roguelite.get("fire_unlocked")) and not bool(roguelite.get("volt_unlocked")), "A fresh campaign starts with no weapons or special powers")
-        _expect(roguelite.get_node_or_null("CloudreachStageWorld/CloudreachArchivePortal") == null, "The starting area has no portal to the central refuge")
+        _expect(roguelite.get("world_root").find_child("PostBossSanctumPortal", true, false) == null, "The starting area has no portal to the central refuge")
         roguelite.get("run_model").set("boss_defeated", true)
         roguelite.get("run_model").set("current_room_id", "guardian")
         roguelite.set("active_room_id", "guardian")
@@ -185,6 +185,8 @@ func _run() -> void:
         roguelite.call("_interact")
         await process_frame
         _expect(bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") is Node3D, "Boss portal loads the central refuge as a separate scene")
+        _expect(str(roguelite.get("run_model").get("current_room_id")) == "rift_sanctum" and bool(roguelite.get("run_model").call("can_save_here")), "Sanctum is the single post-boss Hub and an explicit save point")
+        _expect(FileAccess.file_exists("user://emberwild_roguelite.json"), "Entering the central Hub writes a valid local checkpoint snapshot")
         _expect(roguelite.get("world_root").get_parent() == null, "Entering the central refuge unloads overworld geometry and physics")
         _expect(roguelite.get("archive_zone").get_node_or_null("ArchiveKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Central refuge scene contains its own architecture and NPC")
         _expect(stage_player.get_parent() == roguelite, "Player and camera persist across dedicated zone transitions")
@@ -196,6 +198,7 @@ func _run() -> void:
         _expect(not bool(roguelite.get("in_archive_zone")) and roguelite.get("archive_zone") == null, "Exit portal unloads the central refuge PackedScene")
         _expect(roguelite.get("world_root").get_parent() == roguelite, "Leaving the central refuge restores the overworld scene")
         _expect(stage_player.get_parent() == roguelite, "Player remains persistent after returning from the refuge")
+        _expect(str(roguelite.get("run_model").get("current_room_id")) == "guardian", "Leaving the Hub returns the campaign to the boss-side overworld")
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
