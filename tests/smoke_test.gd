@@ -17,7 +17,8 @@ func _run() -> void:
         "res://scripts/visual_world.gd",
         "res://scripts/visual_slice_3d.gd",
         "res://scripts/analog_joystick.gd",
-        "res://scripts/ldtk_layout_loader.gd"
+        "res://scripts/ldtk_layout_loader.gd",
+        "res://scripts/title_backdrop.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -92,6 +93,10 @@ func _run() -> void:
     var player: Node = game.get("player")
     _expect(player != null, "Player is created on startup")
     _expect(game.get("audio_manager") != null, "Audio manager is created on startup")
+    var title_button: Button = game.get("menu_start_button")
+    _expect(title_button != null and (title_button.text == "BEGIN JOURNEY" or title_button.text == "CONTINUE"), "Title menu presents a valid new-journey or continue action")
+    var menu_root: Control = game.get("menu_root")
+    _expect(menu_root != null and menu_root.get_child_count() > 0, "Title menu builds its illustrated backdrop")
     _expect(int(game.get("phase")) == 0, "Game starts in camp phase")
     var camera: Camera2D = player.get_node("Camera2D")
     _expect(is_equal_approx(camera.rotation, deg_to_rad(45.0)), "Camera uses elevated 45-degree isometric presentation")
