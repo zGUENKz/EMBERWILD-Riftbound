@@ -27,4 +27,4 @@
 - Never enable runtime networking, telemetry, ads or paid content dependencies.
 
 ## Current honest status
-The Blender generator, Pixelorama starter-sheet generator, LDtk JSON converter and original MIDI/WAV authoring generator are source-controlled. These are reproducible authoring tools; they do not mean the final art, LDtk-authored districts, LMMS arrangement, Audacity mastering or runtime audio have been completed. The 3D slice remains separate from the legacy gameplay scene until feature parity and device QA pass.
+The Blender generator, Pixelorama starter-sheet generator, LDtk JSON converter and original MIDI/WAV authoring generator are source-controlled. The Blender GLB and five OGG runtime cues are committed and used by the 3D field test. The Pixelorama starter sheet and editable MIDI/WAV sources are generated as CI artifacts for refinement in Pixelorama, LMMS and Audacity. No complete LDtk-authored district or final LMMS/Audacity project is claimed yet. The 3D field test remains separate from the legacy campaign until progression/save parity and device QA pass.
