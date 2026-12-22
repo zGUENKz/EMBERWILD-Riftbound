@@ -261,7 +261,7 @@ func _enter_archive_zone() -> void:
     archive_zone = ARCHIVE_ZONE_SCENE.instantiate()
     add_child(archive_zone)
     in_archive_zone = true
-    world_root.visible = false
+    remove_child(world_root)
     player.global_position = Vector3(0, 0.1, 0.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
@@ -275,7 +275,7 @@ func _exit_archive_zone() -> void:
         archive_zone.queue_free()
     archive_zone = null
     in_archive_zone = false
-    world_root.visible = true
+    add_child(world_root)
     player.global_position = Vector3(0, 0.1, -4.5)
     player.velocity = Vector3.ZERO
     interaction_open = false
