@@ -178,6 +178,7 @@ func purchase_weapon_upgrade(firearm_id: String, cost: int) -> bool:
     run_currency -= cost
     weapon_upgrades[firearm_id] = level + 1
     return true
+
 func complete_stage() -> bool:
     if current_room_id != "rift_sanctum" or not boss_defeated or stage_index >= STAGE_DATA.size() - 1: return false
     banked_currency = mini(999999, banked_currency + run_currency)
@@ -187,6 +188,7 @@ func complete_stage() -> bool:
     checkpoint_activations = 0
     checkpoint_activated = false
     boss_defeated = false
+    boss_skill_point_awarded = false
     save_point_id = ""
     rng.seed = rng.randi()
     _build_stage_graph()
@@ -200,6 +202,7 @@ func secure_boss_rewards() -> void:
     # Keep the acquired weapon and power loadout through the boss reward.
     # The Sanctum is the next explicit save point.
     run_active = true
+
 func collect_boss_skill_point() -> bool:
     if not boss_defeated or boss_skill_point_awarded:
         return false
@@ -214,6 +217,7 @@ func _reset_campaign_progress() -> void:
     weapon_upgrades.clear()
     permanent_upgrades = {"vitality": 0, "edge": 0, "ward": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
     stage_index = 0
+
 func die_and_reset_run() -> void:
     # Death is a full campaign wipe, even after a checkpoint, boss or later stage.
     _reset_campaign_progress()
