@@ -283,19 +283,19 @@ func _build_roguelite_ui() -> void:
     layer.add_child(run_hud)
 
     room_notice = Label.new()
-    room_notice.position = Vector2(150, 66)
-    room_notice.size = Vector2(190, 30)
+    room_notice.position = Vector2(12, 62)
+    room_notice.size = Vector2(270, 30)
     room_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     room_notice.add_theme_font_size_override("font_size", 9)
     room_notice.add_theme_color_override("font_color", Color("#e4c77e"))
     layer.add_child(room_notice)
     room_notice.text = pending_notice
 
-    shop_brass_button = _stage_button(layer, "BUY BRASS ROUNDS · 5", Vector2(300, 70), Vector2(170, 25), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "BUY TONIC · 6", Vector2(300, 99), Vector2(170, 25), _buy_tonic)
-    checkpoint_button = _stage_button(layer, "SECURE CHECKPOINT", Vector2(300, 128), Vector2(170, 25), _activate_checkpoint)
-    vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 157), Vector2(170, 25), _upgrade_vitality)
-    edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 186), Vector2(170, 25), _upgrade_edge)
+    shop_brass_button = _stage_button(layer, "BUY BRASS ROUNDS · 5", Vector2(300, 52), Vector2(170, 23), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "BUY TONIC · 6", Vector2(300, 78), Vector2(170, 23), _buy_tonic)
+    checkpoint_button = _stage_button(layer, "SECURE CHECKPOINT", Vector2(300, 104), Vector2(170, 23), _activate_checkpoint)
+    vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 130), Vector2(170, 23), _upgrade_vitality)
+    edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 156), Vector2(170, 23), _upgrade_edge)
     _refresh_run_ui()
 
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
