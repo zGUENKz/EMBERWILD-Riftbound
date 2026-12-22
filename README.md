@@ -6,14 +6,14 @@ Explore a connected chain of districts, fight through escalating encounters, bui
 
 ## Current direction (revised pre-1.0 design)
 
-The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2.md). The game is moving to a Dead Cells-inspired stage-based roguelite structure with connected combat rooms, checkpoint save/upgrade hubs, randomized in-stage merchants, run currency, weapon/power pickups and permanent checkpoint progression. Hades is a camera/composition/HUD readability reference; Halls of Torment informs combat readability, build variety and performance discipline. The game remains an original BioShock-trilogy-inspired pixel-art world with a real 3D orthographic 3/4 camera. These are references only; no protected game assets or content are copied.
+The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2.md). The game is a Dead Cells-inspired stage roguelite with a semi-open district overworld and portal-loaded interior/encounter scenes. SAFE checkpoints and the post-boss Rift Sanctum are the only Continue save points. Quitting resumes the exact saved zone and progression; death wipes the entire campaign, including banked currency, upgrades, bosses and later-stage progress, and restarts at Cloudreach. Hades is a camera/composition/HUD reference; Halls of Torment informs combat readability, build variety and performance discipline. The original BioShock-trilogy-inspired pixel-art world retains its real 3D orthographic 3/4 camera.
 
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - The main menu's **CLOUDREACH RUN** launches the new 3D Cloudreach roguelite vertical slice. The legacy camp/extraction campaign remains available as a fallback while the new campaign replaces it.
-- Cloudreach currently has eight traversal/encounter regions plus a post-boss Rift Sanctum. Each run randomizes destructible container positions, urn/crate types and assigned drops; weapon and power drops are guaranteed within the container pool but no fixed first crate/cache grants them. The checkpoint uses Souls-like rest rules: bank/save, heal, respawn ordinary enemies and restore containers/drops; a defeated boss stays dead.
-- The current layout is an early connected-district prototype, not yet the final continuous semi-open world. Encounter regions are soft triggers: they do not seal the player into arenas or require room-clear locks.
-- Automated Godot 4.8 validation covers the stage graph, economy, checkpoint persistence, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
+- Cloudreach's current prototype has eight traversal/encounter regions plus a post-boss Rift Sanctum. Each new run randomizes destructible container positions, urn/crate types, assigned drops and merchant placement. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
+- The current layout is still an early prototype. The approved next architecture is a semi-open district scene with visible portal doors that load dedicated interior/encounter scenes, then a district-exit portal that loads the next stage.
+- Automated Godot 4.8 validation covers the stage graph, economy, explicit save-point validation, full-campaign death reset, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
 - Offline-first: no accounts, backend, analytics, ads, paid APIs or runtime internet requirement.
 
