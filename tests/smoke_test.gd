@@ -44,7 +44,7 @@ func _run() -> void:
         _expect(int(legacy_profile_model.get("banked_currency")) == 0 and not bool(legacy_profile_model.get("checkpoint_activated")), "Legacy profile reset clears stale checkpoint and pre-1.0 progression")
         legacy_profile_model.set("banked_currency", 500)
         legacy_profile_model.get("permanent_upgrades")["edge"] = 3
-        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 3, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
+        legacy_profile_model.call("load_checkpoint_data", {"profile_version": 4, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
         legacy_profile_model.call("collect_run_currency", 7)
         legacy_profile_model.call("die_and_reset_run")
@@ -79,7 +79,7 @@ func _run() -> void:
         run_model.call("add_run_item", "volt_surge")
         var checkpoint_data: Dictionary = run_model.call("checkpoint_save_data")
         _expect(checkpoint_data.get("run_items", []).has("rift_pistol") and checkpoint_data.get("run_items", []).has("volt_surge"), "SAFE snapshot includes the acquired weapon and power loadout")
-        _expect(int(checkpoint_data.get("profile_version", 0)) == 3 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v3 records the explicit save point")
+        _expect(int(checkpoint_data.get("profile_version", 0)) == 4 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v4 records the explicit save point")
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 3, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
         run_model.call("add_run_item", "temporary_blade")
