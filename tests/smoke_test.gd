@@ -39,7 +39,7 @@ func _run() -> void:
     if run_model_script != null:
         var run_model: RefCounted = run_model_script.new()
         run_model.call("begin_run", 424242, 0)
-        _expect(run_model.get("rooms").size() == 8, "Roguelite stage graph creates eight connected authored room nodes")
+        _expect(run_model.get("rooms").size() == 9, "Roguelite stage graph creates eight traversal regions plus the post-boss sanctum")
         var first_shop: String = str(run_model.get("merchant_room_id"))
         _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a valid branch socket")
         var first_graph: Array = run_model.get("rooms").duplicate(true)
@@ -60,9 +60,11 @@ func _run() -> void:
         _expect(run_model.call("travel_to", "checkpoint"), "Elite route reconnects to the checkpoint")
         _expect(run_model.call("activate_checkpoint"), "Checkpoint banks run currency")
         _expect(int(run_model.get("banked_currency")) == 13 and int(run_model.get("run_currency")) == 0, "Checkpoint converts temporary currency into banked currency")
-        _expect(run_model.call("purchase_permanent_upgrade", "vitality", 10), "Checkpoint permits permanent upgrade purchase")
-        _expect(int(run_model.get("permanent_upgrades").get("vitality")) == 1, "Permanent upgrade level increments")
+        _expect(run_model.call("purchase_permanent_upgrade", "vitality", 10), "Checkpoint permits baseline vitality upgrade")
+        _expect(int(run_model.get("permanent_upgrades").get("vitality")) == 1, "Permanent vitality upgrade level increments")
+        _expect(not run_model.call("purchase_permanent_upgrade", "voltage", 10), "Checkpoint cannot purchase special skill mastery")
         var checkpoint_data: Dictionary = run_model.call("checkpoint_save_data")
+        _expect(int(checkpoint_data.get("profile_version", 0)) == 2 and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v2 records explicit safe activation")
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 3, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
         run_model.call("add_run_item", "temporary_blade")
@@ -77,7 +79,13 @@ func _run() -> void:
         run_model.call("travel_to", "elite")
         run_model.call("travel_to", "checkpoint")
         run_model.call("travel_to", "guardian")
-        _expect(run_model.call("complete_stage"), "Defeating the guardian unlocks the next district")
+        _expect(not run_model.call("travel_to", "rift_sanctum"), "Post-boss skill sanctum remains locked while the guardian lives")
+        run_model.call("secure_boss_rewards")
+        _expect(bool(run_model.get("boss_defeated")), "Boss defeat becomes a persistent world-state flag")
+        _expect(run_model.call("travel_to", "rift_sanctum"), "Defeating the guardian opens the dedicated skill sanctum")
+        _expect(run_model.call("purchase_special_upgrade", "voltage", 3), "Special ability mastery can be purchased in the post-boss sanctum")
+        _expect(not run_model.call("purchase_permanent_upgrade", "vitality", 1), "Baseline stats cannot be purchased in the special skill sanctum")
+        _expect(run_model.call("complete_stage"), "Completing the post-boss sanctum unlocks the next district")
         _expect(int(run_model.get("stage_index")) == 1 and str(run_model.get("current_room_id")) == "entrance", "Stage transition enters Gilded Ward at its entrance")
 
     var layout_loader_script: GDScript = load("res://scripts/ldtk_layout_loader.gd")
@@ -126,7 +134,7 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
         _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
-        _expect(roguelite.get("room_gate_areas").size() >= 7, "Cloudreach builds non-blocking exploration region sensors")
+        _expect(roguelite.get("room_gate_areas").size() >= 8, "Cloudreach builds non-blocking exploration sensors including the locked post-boss sanctum")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld") is Node3D, "Cloudreach builds a stationary 3D stage world")
         _expect(roguelite.get("active_room_id") == "entrance", "New run starts in the safe entrance room")
         _expect(roguelite.get("run_hud") is Label, "Roguelite HUD displays stage and two-currency state")
@@ -138,23 +146,24 @@ func _run() -> void:
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
         _expect(roguelite.get("breakable_props").size() >= 10, "Cloudreach places destructible urns and supply crates along the route")
-        _expect(roguelite.get("run_drops").size() == 2, "Each seeded run places a guaranteed firearm and power pickup")
+        _expect(roguelite.get("run_drops").is_empty(), "New runs do not place a fixed weapon cache at the entrance")
         var loot_rng: RandomNumberGenerator = roguelite.get("stage_rng")
         var loot_seed := int(roguelite.get("run_model").get("seed_value"))
-        _expect(loot_rng.seed == loot_seed, "Stage loot randomization uses the reproducible run seed")
+        var container_records: Array = roguelite.get("stage_container_records")
+        _expect(container_records.size() == 14 and roguelite.get("breakable_props").size() == 14, "Every run generates fourteen randomized destructible containers")
+        var seen_drops: Array[String] = []
+        for record in container_records:
+            seen_drops.append(str(record.get("drop_kind")))
+        _expect(seen_drops.has("firearm") and seen_drops.has("volt"), "Weapon and power drops are guaranteed but assigned to randomized containers")
+        var first_record: Dictionary = container_records[0]
         loot_rng.seed = loot_seed
-        roguelite.call("_reset_stage_loot")
-        var first_seeded_cache: Vector3 = (roguelite.get("run_drops")[0] as Node3D).position
-        loot_rng.seed = loot_seed
-        roguelite.call("_reset_stage_loot")
-        var second_seeded_cache: Vector3 = (roguelite.get("run_drops")[0] as Node3D).position
-        _expect(first_seeded_cache.is_equal_approx(second_seeded_cache), "Identical run seeds reproduce ground weapon and power cache placement")
-        _expect(roguelite.get("breakable_props").size() == 14 and roguelite.get("run_drops").size() == 2, "Stage loot reset restores destructibles and guaranteed pickups")
-        var collected_cache: Node3D = roguelite.get("run_drops")[0]
-        roguelite.call("_on_run_drop_collected", collected_cache)
-        _expect(roguelite.get("run_drops").size() == 1, "Collected pickups are removed from the active drop registry")
-        roguelite.call("_reset_stage_loot")
-        _expect(roguelite.get("run_drops").size() == 2, "Stage reset recreates the two tracked ground caches")
+        roguelite.call("_populate_stage_loot")
+        var repeat_record: Dictionary = roguelite.get("stage_container_records")[0]
+        _expect(first_record.get("position").is_equal_approx(repeat_record.get("position")) and str(first_record.get("drop_kind")) == str(repeat_record.get("drop_kind")), "Identical run seeds reproduce randomized container positions and contents")
+        loot_rng.seed = loot_seed + 1
+        roguelite.call("_populate_stage_loot")
+        var alternate_record: Dictionary = roguelite.get("stage_container_records")[0]
+        _expect(not first_record.get("position").is_equal_approx(alternate_record.get("position")) or str(first_record.get("drop_kind")) != str(alternate_record.get("drop_kind")), "Different run seeds randomize container positions and contents")
         var boss_test: CharacterBody3D = CharacterBody3D.new()
         boss_test.set_script(load("res://scripts/enemy_3d.gd"))
         boss_test.is_boss = true
@@ -207,7 +216,13 @@ func _run() -> void:
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and not roguelite.get("vitality_button").visible, "Safe-zone upgrade menu stays closed until interaction")
         roguelite.call("_interact")
-        _expect(roguelite.get("vitality_button").visible and roguelite.get("edge_button").visible, "Safe-zone upgrade menu opens only after explicit interaction")
+        _expect(roguelite.get("vitality_button").visible and roguelite.get("edge_button").visible and roguelite.get("ward_button").visible, "Safe-zone menu exposes baseline character stats only")
+        _expect(not roguelite.get("voltage_button").visible and not roguelite.get("mastery_button").visible, "Special skill upgrades are hidden at an in-stage checkpoint")
+        _expect(roguelite.get("enemies").is_empty(), "Resting at a checkpoint resets all ordinary enemies")
+        _expect(roguelite.get("breakable_props").size() == 14, "Resting at a checkpoint restores every destroyed urn and crate")
+        _expect(roguelite.get("room_cleared").is_empty(), "Resting at a checkpoint resets ordinary encounter clear states")
+        roguelite.call("_enter_room", "combat_01", true)
+        _expect(roguelite.get("enemies").size() == 3, "Ordinary enemies respawn when revisiting a region after resting")
         var test_pickup_script: GDScript = load("res://scripts/roguelite_item_pickup_3d.gd")
         _expect(test_pickup_script != null, "Ground weapon and power pickup script parses")
         roguelite.free()
