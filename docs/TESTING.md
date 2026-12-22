@@ -14,7 +14,7 @@ The Android release workflow:
 The APK is named `EMBERWILD-Riftbound-vX.Y.Z.apk`. The root `VERSION` file controls the version for builds from `main`. The workflow keeps a stable test signing key in GitHub Actions cache so successive test APKs can update the same installed app.
 
 ## Automated coverage scope
-The smoke suite currently checks script parsing, scene startup, camp upgrade, crafting, district unlock, guardian route advancement, final guardian completion, potion use, projectile cleanup, defeat resource loss and local save round-trip. It does not replace combat balance tests, touch-device tests, long-session soak tests, visual review or Android lifecycle testing.
+The smoke suite checks script parsing, title-menu construction, LDtk manifest loading, 3D slice creation, orthographic camera, stationary world geometry, analog joystick direction changes without release, 3D player movement, scene startup, camp upgrade, crafting, district unlock, guardian route advancement, final guardian completion, potion use, projectile cleanup, defeat resource loss and local save round-trip. It does not replace combat balance tests, touch-device tests, long-session soak tests, visual review or Android lifecycle testing.
 
 ## Manual Android device checklist
 - [ ] APK installs successfully on the target Android device.
