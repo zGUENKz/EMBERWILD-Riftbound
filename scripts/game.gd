@@ -203,7 +203,9 @@ func _build_ui() -> void:
     potion_button.pressed.connect(use_potion)
     potion_button.visible = false
 
-    # Audio controls are intentionally omitted while the user reviews a new sound direction.\n\n    inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
+    # Audio controls are intentionally omitted while the user reviews a new sound direction.
+
+    inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
     inventory_button.pressed.connect(_toggle_inventory)
 
     inventory_panel = Panel.new()
