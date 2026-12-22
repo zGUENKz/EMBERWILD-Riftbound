@@ -32,20 +32,36 @@ func load_layout(path: String) -> bool:
         layer_root.name = str(layer_data.get("name", "Layer"))
         add_child(layer_root)
         var cell_size := maxf(1.0, float(layer_data.get("grid_size", 16)))
+        var layer_name := str(layer_data.get("name", ""))
         for tile_data in layer_data.get("tiles", []):
             if not tile_data is Dictionary:
                 continue
-            var tile := MeshInstance3D.new()
-            var plane := PlaneMesh.new()
-            plane.size = Vector2(cell_size, cell_size) / PIXELS_PER_METRE
-            tile.mesh = plane
-            tile.position = Vector3(
+            var tile_position := Vector3(
                 (float(tile_data.get("x", 0)) + cell_size * 0.5 - width * 0.5) / PIXELS_PER_METRE,
                 0.0,
                 (float(tile_data.get("y", 0)) + cell_size * 0.5 - height * 0.5) / PIXELS_PER_METRE
             )
-            tile.material_override = _layer_material(str(layer_data.get("name", "")))
-            layer_root.add_child(tile)
+            var tile_parent: Node3D = layer_root
+            var is_collision := layer_name.to_lower() == "collision"
+            if is_collision:
+                var blocker := StaticBody3D.new()
+                blocker.name = "CollisionCell_%d_%d" % [int(tile_data.get("x", 0)), int(tile_data.get("y", 0))]
+                blocker.position = tile_position
+                var blocker_shape := CollisionShape3D.new()
+                var box_shape := BoxShape3D.new()
+                box_shape.size = Vector3(cell_size / PIXELS_PER_METRE, 1.5, cell_size / PIXELS_PER_METRE)
+                blocker_shape.shape = box_shape
+                blocker_shape.position.y = 0.75
+                blocker.add_child(blocker_shape)
+                layer_root.add_child(blocker)
+                tile_parent = blocker
+            var tile := MeshInstance3D.new()
+            var plane := PlaneMesh.new()
+            plane.size = Vector2(cell_size, cell_size) / PIXELS_PER_METRE
+            tile.mesh = plane
+            tile.position = Vector3.ZERO if is_collision else tile_position
+            tile.material_override = _layer_material(layer_name)
+            tile_parent.add_child(tile)
         for entity_data in layer_data.get("entities", []):
             if not entity_data is Dictionary:
                 continue
