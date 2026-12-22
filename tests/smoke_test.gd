@@ -137,6 +137,16 @@ func _run() -> void:
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
         _expect(roguelite.get("breakable_props").size() >= 10, "Cloudreach places destructible urns and supply crates along the route")
+        var boss_test: CharacterBody3D = CharacterBody3D.new()
+        boss_test.set_script(load("res://scripts/enemy_3d.gd"))
+        boss_test.is_boss = true
+        boss_test.game = roguelite
+        boss_test.target = stage_player
+        boss_test.position = Vector3(0, 0, -150)
+        roguelite.add_child(boss_test)
+        await process_frame
+        _expect(boss_test.get_node_or_null("Warden helm") is MeshInstance3D and boss_test.get_node_or_null("Left pauldron") is MeshInstance3D and boss_test.get_node_or_null("Rift heart") is MeshInstance3D and boss_test.get_node_or_null("Warden cleaver blade") is MeshInstance3D, "Rift Warden uses a distinct armored boss silhouette")
+        boss_test.queue_free()
         _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")
         var test_prop: Node = roguelite.get("breakable_props")[0]
