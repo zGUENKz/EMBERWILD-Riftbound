@@ -858,7 +858,7 @@ func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
     var stage: Dictionary = run_model.call("get_stage")
-    run_hud.text = "%s  HP %d/%d  SALT %d/%d  SHIELD %d  RUN %d  BANK %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
+    run_hud.text = "%s  HP %d/%d  SALT %d/%d  SHIELD %d/%d  RUN %d  BANK %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), shield_charges, int(run_model.get("permanent_upgrades").get("shield", 0)), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
         var firearm: Dictionary = Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
