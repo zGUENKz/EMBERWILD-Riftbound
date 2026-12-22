@@ -265,7 +265,21 @@ func _build_mobile_ui() -> void:
     _action_button(layer, "MELEE", Vector2(-245, -78), Callable(self, "perform_melee"))
     _action_button(layer, "FIRE", Vector2(-165, -78), Callable(self, "fire_weapon"))
     _action_button(layer, "VOLT", Vector2(-85, -78), Callable(self, "cast_volt"))
-    _action_button(layer, "TITLE", Vector2(-88, -14), Callable(self, "_return_to_title"))
+    var title_button := Button.new()
+    title_button.text = "TITLE"
+    title_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    title_button.position = Vector2(-88, 12)
+    title_button.size = Vector2(76, 30)
+    title_button.add_theme_font_size_override("font_size", 9)
+    title_button.add_theme_color_override("font_color", Color("#fff0ce"))
+    var title_style := StyleBoxFlat.new()
+    title_style.bg_color = Color("#142c36")
+    title_style.border_color = Color("#c9a264")
+    title_style.set_border_width_all(2)
+    title_style.set_corner_radius_all(5)
+    title_button.add_theme_stylebox_override("normal", title_style)
+    title_button.pressed.connect(_return_to_title)
+    layer.add_child(title_button)
 
 func _action_button(parent: Node, caption: String, offset: Vector2, action: Callable) -> void:
     var button := Button.new()
