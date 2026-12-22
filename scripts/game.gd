@@ -140,9 +140,6 @@ func _build_ui() -> void:
 
     main_button = _button(layer, "START EXPEDITION", Vector2(332, 10), Vector2(138, 28))
     main_button.pressed.connect(start_expedition)
-    attack_button.visible = false
-    fire_button.visible = false
-    volt_button.visible = false
 
     upgrade_button = _button(layer, "UPGRADE CAMP", Vector2(332, 42), Vector2(138, 25))
     upgrade_button.pressed.connect(upgrade_camp)
@@ -159,6 +156,9 @@ func _build_ui() -> void:
     fire_button.pressed.connect(fire_weapon)
     volt_button = _button(layer, "VOLT", Vector2(414, 210), Vector2(54, 46))
     volt_button.pressed.connect(cast_volt)
+    attack_button.visible = false
+    fire_button.visible = false
+    volt_button.visible = false
 
     var up_button := _button(layer, "▲", Vector2(48, 166), Vector2(34, 28))
     var down_button := _button(layer, "▼", Vector2(48, 226), Vector2(34, 28))
