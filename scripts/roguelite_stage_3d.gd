@@ -43,6 +43,12 @@ var checkpoint_button: Button
 var vitality_button: Button
 var edge_button: Button
 var room_notice: Label
+var interact_button: Button
+var close_interaction_button: Button
+var interaction_panel: Panel
+var interaction_title: Label
+var interaction_target := ""
+var interaction_open := false
 var death_handled := false
 var victory := false
 var profile_saved := false
@@ -195,9 +201,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     elif room_id == "junction":
         count = 1
     if room_id == "checkpoint":
-        run_model.call("activate_checkpoint")
-        _save_profile()
-        _show_notice("CHECKPOINT SECURED — RUN CURRENCY BANKED")
+        _show_notice("SANCTUARY — PRESS INTERACT TO BANK & UPGRADE")
     elif room_id == "guardian":
         _show_notice("RIFT WARDEN — DEFEAT THE GUARDIAN")
     elif bool(run_model.call("get_room", room_id).get("has_merchant", false)):
@@ -294,11 +298,33 @@ func _build_roguelite_ui() -> void:
     layer.add_child(room_notice)
     room_notice.text = pending_notice
 
-    shop_brass_button = _stage_button(layer, "BUY VOLT AMPLIFIER · 5", Vector2(300, 52), Vector2(170, 23), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "BUY VITAL TONIC · 6", Vector2(300, 78), Vector2(170, 23), _buy_tonic)
-    checkpoint_button = _stage_button(layer, "SECURE CHECKPOINT", Vector2(300, 104), Vector2(170, 23), _activate_checkpoint)
-    vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 130), Vector2(170, 23), _upgrade_vitality)
-    edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 156), Vector2(170, 23), _upgrade_edge)
+    interaction_panel = Panel.new()
+    interaction_panel.position = Vector2(292, 38)
+    interaction_panel.size = Vector2(180, 166)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("#102630")
+    panel_style.border_color = Color("#c9a264")
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(4)
+    interaction_panel.add_theme_stylebox_override("panel", panel_style)
+    layer.add_child(interaction_panel)
+    interaction_panel.visible = false
+
+    interaction_title = Label.new()
+    interaction_title.position = Vector2(301, 43)
+    interaction_title.size = Vector2(162, 20)
+    interaction_title.add_theme_font_size_override("font_size", 10)
+    interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
+    layer.add_child(interaction_title)
+
+    shop_brass_button = _stage_button(layer, "VOLT AMPLIFIER · 5", Vector2(300, 67), Vector2(164, 24), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 94), Vector2(164, 24), _buy_tonic)
+    checkpoint_button = _stage_button(layer, "BANK & SAVE", Vector2(300, 67), Vector2(164, 24), _activate_checkpoint)
+    vitality_button = _stage_button(layer, "VITALITY UPGRADE · 10", Vector2(300, 94), Vector2(164, 24), _upgrade_vitality)
+    edge_button = _stage_button(layer, "EDGE UPGRADE · 10", Vector2(300, 121), Vector2(164, 24), _upgrade_edge)
+    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 163), Vector2(164, 24), _close_interaction)
+    interact_button = _stage_button(layer, "INTERACT", Vector2(180, 184), Vector2(120, 30), _interact)
+    interact_button.visible = false
     var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
     var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
     if fire_button != null:
@@ -383,14 +409,68 @@ func _refresh_run_ui() -> void:
         return
     var stage: Dictionary = run_model.call("get_stage")
     run_hud.text = "%s   HP %d   RUN %d   BANK %d   %s" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, int(run_model.get("run_currency")), int(run_model.get("banked_currency")), current_weapon.to_upper()]
+    var merchant_menu := interaction_open and interaction_target == "merchant"
+    var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
+    if is_instance_valid(interaction_panel):
+        interaction_panel.visible = interaction_open
+        interaction_title.text = "THE WAYFARER" if merchant_menu else "CLOUDREACH SANCTUARY"
     if is_instance_valid(shop_brass_button):
-        shop_brass_button.visible = _is_merchant_room()
-        shop_tonic_button.visible = _is_merchant_room()
-    var at_checkpoint := active_room_id == "checkpoint"
-    if is_instance_valid(checkpoint_button):
-        checkpoint_button.visible = at_checkpoint
-        vitality_button.visible = at_checkpoint
-        edge_button.visible = at_checkpoint
+        shop_brass_button.visible = merchant_menu
+        shop_tonic_button.visible = merchant_menu
+        checkpoint_button.visible = checkpoint_menu
+        vitality_button.visible = checkpoint_menu
+        edge_button.visible = checkpoint_menu
+        close_interaction_button.visible = interaction_open
+
+func _update_interaction_target() -> void:
+    var next_target := ""
+    if _is_merchant_room():
+        var merchant_position: Vector3 = ROOM_CENTERS[active_room_id] + Vector3(0, 0, -5.8)
+        if player.global_position.distance_to(merchant_position) <= 5.4:
+            next_target = "merchant"
+    if next_target.is_empty() and active_room_id == "checkpoint":
+        if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
+            next_target = "checkpoint"
+    if next_target != interaction_target:
+        if interaction_open:
+            _close_interaction()
+        interaction_target = next_target
+    if is_instance_valid(interact_button):
+        interact_button.visible = not interaction_target.is_empty() and not interaction_open
+        if interaction_target == "merchant":
+            interact_button.text = "INTERACT · SHOP"
+        elif interaction_target == "checkpoint":
+            interact_button.text = "INTERACT · SAFE"
+
+func _interact() -> void:
+    if interaction_target.is_empty() or interaction_open:
+        return
+    if interaction_target == "checkpoint":
+        if not run_model.call("activate_checkpoint"):
+            _show_notice("CHECKPOINT COULD NOT BE SECURED")
+            return
+        _save_profile()
+        _show_notice("CHECKPOINT SECURED — RUN CURRENCY BANKED")
+    elif interaction_target == "merchant":
+        _show_notice("THE WAYFARER — SELECT YOUR SUPPLIES")
+    interaction_open = true
+    _refresh_run_ui()
+
+func _close_interaction() -> void:
+    interaction_open = false
+    if is_instance_valid(interaction_panel):
+        interaction_panel.visible = false
+    if is_instance_valid(interact_button):
+        interact_button.visible = not interaction_target.is_empty()
+    _refresh_run_ui()
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+        if interaction_open:
+            _close_interaction()
+        else:
+            _interact()
+        get_viewport().set_input_as_handled()
 
 func _show_notice(message: String) -> void:
     if is_instance_valid(room_notice):
@@ -402,6 +482,8 @@ func _show_notice(message: String) -> void:
 func _physics_process(delta: float) -> void:
     super._physics_process(delta)
     gate_lock = maxf(0.0, gate_lock - delta)
+    if player_health > 0:
+        _update_interaction_target()
     if player_health <= 0 and not death_handled:
         death_handled = true
         run_model.call("die_and_reset_run")
@@ -460,7 +542,7 @@ func perform_melee() -> void:
             continue
         var offset: Vector3 = prop.global_position - player.global_position
         offset.y = 0.0
-        if offset.length() <= 2.35 and player_facing.dot(offset.normalized()) > -0.25:
+        if offset.length() <= 2.55 and player_facing.dot(offset.normalized()) > -0.3:
             prop.call("take_hit", 1)
 
 func fire_weapon() -> void:
@@ -535,6 +617,11 @@ func _spawn_ground_pickup(at: Vector3, kind: String) -> void:
     world_root.add_child(pickup)
 
 func _on_breakable_destroyed(at: Vector3) -> void:
+    for prop in breakable_props.duplicate():
+        if not is_instance_valid(prop):
+            breakable_props.erase(prop)
+        elif prop.global_position.distance_to(at) < 0.05:
+            breakable_props.erase(prop)
     var roll := stage_rng.randf()
     if roll < 0.32:
         _spawn_ground_pickup(at, "health")
