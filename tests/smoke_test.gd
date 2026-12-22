@@ -179,7 +179,7 @@ func _run() -> void:
         roguelite.call("_build_archive_portal")
         var post_boss_portal: Node3D = roguelite.get("world_root").find_child("PostBossSanctumPortal", true, false)
         _expect(post_boss_portal != null, "Defeating the first boss creates the Sanctum portal at the boss arena")
-        var portal_pier: Node3D = roguelite.get("world_root").get_node_or_null("Archive portal left pier")
+        var portal_pier: Node3D = roguelite.get("world_root").find_child("Archive portal left pier", true, false)
         var portal_mesh_visible := false
         if portal_pier != null:
             for portal_child in portal_pier.get_children():
