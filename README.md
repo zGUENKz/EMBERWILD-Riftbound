@@ -8,16 +8,11 @@ Explore a connected chain of districts, fight through escalating encounters, bui
 
 The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2.md). The game is moving to a Dead Cells-inspired stage-based roguelite structure with connected combat rooms, checkpoint save/upgrade hubs, randomized in-stage merchants, run currency, weapon/power pickups and permanent checkpoint progression. Hades is a camera/composition/HUD readability reference; Halls of Torment informs combat readability, build variety and performance discipline. The game remains an original BioShock-trilogy-inspired pixel-art world with a real 3D orthographic 3/4 camera. These are references only; no protected game assets or content are copied.
 
-## Previous prototype (not the final design)
+## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
-- Original hybrid art direction: floating-city grandeur above, submerged industrial dread below.
-- Target presentation: real 3D orthographic 3/4 camera with pixel-art-inspired silhouettes, textures and UI. The production scene remains legacy 2D while the new 3D slice is validated separately.
-- **Semi-open-world structure:** handcrafted connected districts, with Rift Gates linking the route.
-- **Action roguelite combat:** melee, directional firearms, Volt burst and temporary mutations.
-- **Boss-gated route progression:** defeating a district guardian opens the next region in the same expedition.
-- **Run escalation:** enemies and guardians become tougher as the expedition descends.
-- **Exploration foundation:** fixed world landmarks and district identity, with procedural encounter variation planned for the next content pass.
-- Local saves, camp upgrades, weapon progression and resource extraction.
+- The legacy camp/extraction campaign is still the current launch scene and is being replaced incrementally; it is not represented as the finished new roguelite.
+- A deterministic stage-graph/economy model now defines eight connected Cloudreach room nodes, seeded merchant placement, run currency, checkpoint banking, permanent upgrades and death reset rules. This model is under automated validation before it is wired into the live campaign.
+- The separate 3D visual slice and Add-on Lab remain technical prototypes, not the main playable campaign.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
 - Offline-first: no accounts, backend, analytics, ads, paid APIs or runtime internet requirement.
 
