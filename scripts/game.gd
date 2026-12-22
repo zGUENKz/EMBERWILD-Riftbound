@@ -423,6 +423,8 @@ func _refresh_ui() -> void:
     var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
     hud.text = "EMBERWILD | %s  HP %d/%d" % [phase_name, player.health, player.max_health]
     inventory_label.text = "%s | Essence %d (+%d) Wood %d Potions %d Camp %d Blade %d" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
+    if inventory_panel.visible:
+        inventory_details.text = "FIELD INVENTORY\\nBiome: %s\\nEssence: %d (+%d)\\nWood: %d   Potions: %d\\nCamp Lv.%d   Blade Lv.%d\\n\\nPotion: 3 essence + 2 wood" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
     notice_label.text = notice if notice_time > 0.0 else "Move: WASD / touch pad   Attack: Space / button"
     
 func _draw() -> void:
