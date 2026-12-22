@@ -309,11 +309,11 @@ func _end_expedition(survived: bool) -> void:
     banked_essence += run_essence
     player.position = Vector2.ZERO
     player.health = player.max_health
-    for enemy in enemies.duplicate():
+    for enemy: Node2D in enemies.duplicate():
         if is_instance_valid(enemy):
             enemy.queue_free()
     enemies.clear()
-    for pickup in pickups.duplicate():
+    for pickup: Node2D in pickups.duplicate():
         if is_instance_valid(pickup):
             pickup.queue_free()
     pickups.clear()
