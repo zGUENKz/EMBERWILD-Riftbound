@@ -4,6 +4,7 @@ var target: Variant
 var game: Variant
 var health := 36
 var move_speed := 29.0
+var is_boss := false
 var attack_cooldown := 0.0
 var flash_time := 0.0
 
@@ -16,7 +17,7 @@ func _process(delta: float) -> void:
     if offset.length() > 19.0:
         global_position += offset.normalized() * move_speed * delta
     elif attack_cooldown <= 0.0:
-        target.take_damage(8)
+        target.take_damage(15 if is_boss else 8)
         attack_cooldown = 1.15
     queue_redraw()
 
@@ -28,9 +29,11 @@ func take_damage(amount: int) -> void:
         queue_free()
 
 func _draw() -> void:
-    var body := Color("#f0edcf") if flash_time > 0.0 else Color("#a75e58")
+    var body := Color("#f0edcf") if flash_time > 0.0 else (Color("#9b6bc4") if is_boss else Color("#a75e58"))
+    var scale := 1.8 if is_boss else 1.0
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2(scale, scale))
     draw_rect(Rect2(Vector2(-7, -5), Vector2(14, 12)), body)
-    draw_rect(Rect2(Vector2(-5, -9), Vector2(10, 5)), Color("#7d494b"))
+    draw_rect(Rect2(Vector2(-5, -9), Vector2(10, 5)), Color("#49375e") if is_boss else Color("#7d494b"))
     draw_rect(Rect2(Vector2(-5, -1), Vector2(2, 2)), Color("#f8d87c"))
     draw_rect(Rect2(Vector2(3, -1), Vector2(2, 2)), Color("#f8d87c"))
     draw_rect(Rect2(Vector2(-6, 7), Vector2(4, 3)), Color("#593e3a"))
