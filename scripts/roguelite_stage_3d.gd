@@ -178,6 +178,8 @@ func _seeded_shuffle(values: Array) -> void:
         values[swap_index] = temporary
 
 func _restore_stage_loot() -> void:
+    # Rebuild from the current run's immutable seeded records. A bonfire rest
+    # restores breakables but does not reroll their contents; a new run does.
     for drop in run_drops.duplicate():
         if is_instance_valid(drop):
             drop.queue_free()
