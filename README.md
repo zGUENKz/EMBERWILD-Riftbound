@@ -11,7 +11,7 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - The main menu's **CLOUDREACH RUN** launches the new 3D Cloudreach roguelite vertical slice. The legacy camp/extraction campaign remains available as a fallback while the new campaign replaces it.
-- Cloudreach currently has eight authored traversal/encounter regions joined by walkable corridors, a seeded merchant branch, guaranteed ground weapon/power caches, destructible containers, run currency, an explicit-interact checkpoint, permanent upgrades and a multi-part Rift Warden boss.
+- Cloudreach currently has eight traversal/encounter regions plus a post-boss Rift Sanctum. Each run randomizes destructible container positions, urn/crate types and assigned drops; weapon and power drops are guaranteed within the container pool but no fixed first crate/cache grants them. The checkpoint uses Souls-like rest rules: bank/save, heal, respawn ordinary enemies and restore containers/drops; a defeated boss stays dead.
 - The current layout is an early connected-district prototype, not yet the final continuous semi-open world. Encounter regions are soft triggers: they do not seal the player into arenas or require room-clear locks.
 - Automated Godot 4.8 validation covers the stage graph, economy, checkpoint persistence, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
@@ -24,9 +24,9 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 **Cloudreach Run**
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
-- Interact: contextual SHOP / SAFE button / E (merchant and checkpoint).
+- Interact: contextual SHOP / SAFE / SKILLS button / E (merchant, checkpoint and post-boss sanctum).
 - Firearm: unlocked by finding a Rift Pistol pickup; FIRE / F.
-- Special ability: unlocked by finding a Volt pickup; VOLT / Q.
+- Special ability: unlocked by finding a Volt pickup; VOLT / Q. Permanent ability mastery is only available in the Rift Sanctum after the stage boss.
 
 **Legacy fallback campaign**
 - Potion: POTION button.
