@@ -82,6 +82,10 @@ func _run() -> void:
     game.call("enemy_defeated", route_boss)
     _expect(int(game.get("route_stage")) == 1, "Defeating a guardian advances the expedition route")
     _expect(str(game.get("biome_name")) == "Gilded Ward", "First Rift Gate opens the Gilded Ward")
+    player.set("health", 10)
+    game.call("use_potion")
+    _expect(int(player.get("health")) == 40, "Potion restores 30 health")
+    _expect(int(game.get("potions")) == initial_potions, "Potion use consumes one potion")
     var projectile: Node2D = Node2D.new()
     projectile.set_script(load("res://scripts/projectile.gd"))
     projectile.game = game
@@ -105,11 +109,6 @@ func _run() -> void:
     game.call("enemy_defeated", final_boss)
     _expect(int(game.get("phase")) == 0, "Defeating the final guardian ends the expedition")
     _expect(bool(game.get("expedition_completed")), "Final guardian marks the expedition complete")
-    player.set("health", 10)
-    game.call("use_potion")
-    _expect(int(player.get("health")) == 40, "Potion restores 30 health")
-    _expect(int(game.get("potions")) == initial_potions, "Potion use consumes one potion")
-
     if int(game.get("phase")) == 1:
         game.call("return_to_camp")
     _expect(int(game.get("phase")) == 0, "Expedition can return to camp")
