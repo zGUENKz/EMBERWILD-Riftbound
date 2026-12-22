@@ -9,6 +9,7 @@ This is an isolated, playable 3D proof-of-direction. It does not replace the pro
 - Player uses CharacterBody3D with a capsule collider and camera-relative movement.
 - Three 3D hostile combatants use CharacterBody3D chase behavior, attack cooldowns, damage flash and health.
 - The slice has directional melee, a moving firearm projectile and an area Volt burst, plus a player health/hostile-count HUD.
+- Original OGG ambience and menu/impact/fire/Rift cues are loaded through the shared AudioManager.
 - Mobile controls include a continuous-drag analog joystick and three large action buttons; desktop bindings use WASD, Space, F and Q.
 - Mobile analog joystick tracks a held finger and continuously updates direction while dragging; releasing resets the stick.
 - Lighting uses a directional sun with shadows and warm local street lamps.
