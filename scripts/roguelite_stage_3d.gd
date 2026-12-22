@@ -1095,7 +1095,7 @@ func perform_melee() -> void:
         var offset: Vector3 = enemy.global_position - player.global_position
         offset.y = 0.0
         if offset.length() <= float(Arsenal.MELEE["sky_hook"]["range"]) and player_facing.dot(offset.normalized()) > -0.12:
-            enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus + int(run_model.get("permanent_upgrades").get("edge")) * 5)
+            enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)
@@ -1106,16 +1106,15 @@ func perform_melee() -> void:
             prop.call("take_hit", 1)
 
 func fire_weapon() -> void:
-    if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked:
+    if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked or reload_in_progress:
         return
-    var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
-    var base_magazine := int(firearm.get("magazine", 8))
     var upgrade_level := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
-    var magazine_size := base_magazine + upgrade_level * 2
+    var firearm := Arsenal.firearm_upgraded(current_firearm_id, upgrade_level)
+    var magazine_size := int(firearm.get("magazine", 8))
     var current_magazine := int(magazine_ammo.get(current_firearm_id, magazine_size))
     if current_magazine <= 0:
         if reload_firearm():
-            _show_notice("RELOADED")
+            _show_notice("RELOADING")
         else:
             _show_notice("EMPTY — FIND %s" % Arsenal.ammo_name(str(firearm.get("ammo_type", "pistol"))).to_upper())
         return
@@ -1123,7 +1122,7 @@ func fire_weapon() -> void:
     fire_cooldown = float(firearm.get("cooldown", 0.4))
     var pellet_count := int(firearm.get("pellets", 1))
     var spread := float(firearm.get("spread", 0.0))
-    var damage := int(round(float(firearm.get("damage", 20)) * (1.0 + 0.12 * float(upgrade_level)))) + run_damage_bonus
+    var damage := int(firearm.get("damage", 20)) + run_damage_bonus
     for pellet in range(pellet_count):
         var projectile: Node3D = Node3D.new()
         projectile.set_script(load("res://scripts/projectile_3d.gd"))
@@ -1136,23 +1135,35 @@ func fire_weapon() -> void:
     _refresh_run_ui()
 
 func reload_firearm() -> bool:
-    if not fire_unlocked:
+    if not fire_unlocked or reload_in_progress:
         return false
-    var firearm: Dictionary = Arsenal.firearm(current_firearm_id)
+    var firearm := Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
     var ammo_type := str(firearm.get("ammo_type", "pistol"))
-    var upgrade_level := int(run_model.get("weapon_upgrades").get(current_firearm_id, 0))
-    var magazine_size := int(firearm.get("magazine", 8)) + upgrade_level * 2
+    var magazine_size := int(firearm.get("magazine", 8))
     var current_magazine := int(magazine_ammo.get(current_firearm_id, magazine_size))
-    var needed := maxi(0, magazine_size - current_magazine)
-    var available := int(ammo_reserves.get(ammo_type, 0))
-    var loaded := mini(needed, available)
-    if loaded <= 0:
+    if current_magazine >= magazine_size or int(ammo_reserves.get(ammo_type, 0)) <= 0:
         _refresh_run_ui()
         return false
+    reload_in_progress = true
+    reload_time_remaining = float(firearm.get("reload_time", 1.5))
+    _show_notice("RELOADING %s" % current_weapon.to_upper())
+    return true
+
+func _finish_reload() -> void:
+    if not reload_in_progress:
+        return
+    var firearm := Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
+    var ammo_type := str(firearm.get("ammo_type", "pistol"))
+    var magazine_size := int(firearm.get("magazine", 8))
+    var current_magazine := int(magazine_ammo.get(current_firearm_id, magazine_size))
+    var available := int(ammo_reserves.get(ammo_type, 0))
+    var loaded := mini(maxi(0, magazine_size - current_magazine), available)
     magazine_ammo[current_firearm_id] = current_magazine + loaded
     ammo_reserves[ammo_type] = available - loaded
+    reload_in_progress = false
+    reload_time_remaining = 0.0
+    _show_notice("RELOAD COMPLETE · %d ROUNDS" % loaded)
     _refresh_run_ui()
-    return true
 
 func _ammo_reserve_cap(ammo_type: String) -> int:
     return int(Arsenal.AMMO_TYPES.get(ammo_type, {"max": 60}).get("max", 60))
@@ -1161,9 +1172,9 @@ func _ensure_ammo_for_unlocked_weapons(fill_magazine: bool = true) -> void:
     for ammo_type in ammo_reserves.keys():
         ammo_reserves[ammo_type] = clampi(int(ammo_reserves[ammo_type]), 0, _ammo_reserve_cap(str(ammo_type)))
     for firearm_id in unlocked_firearms:
-        var firearm: Dictionary = Arsenal.firearm(firearm_id)
+        var firearm: Dictionary = Arsenal.firearm_upgraded(firearm_id, int(run_model.get("weapon_upgrades").get(firearm_id, 0)))
         var ammo_type := str(firearm.get("ammo_type", "pistol"))
-        var magazine_size := int(firearm.get("magazine", 8)) + int(run_model.get("weapon_upgrades").get(firearm_id, 0)) * 2
+        var magazine_size := int(firearm.get("magazine", 8))
         if not magazine_ammo.has(firearm_id):
             magazine_ammo[firearm_id] = magazine_size if fill_magazine else 0
         if not ammo_reserves.has(ammo_type):
