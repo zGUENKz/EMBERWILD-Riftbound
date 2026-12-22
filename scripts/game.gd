@@ -404,7 +404,7 @@ func _toggle_music() -> void:
 func _toggle_inventory() -> void:
     inventory_panel.visible = not inventory_panel.visible
     if inventory_panel.visible:
-        inventory_details.text = "FIELD INVENTORY\\nBiome: %s\\nEssence: %d (+%d)\\nWood: %d   Potions: %d\\nCamp Lv.%d   Blade Lv.%d\\n\\nPotion: 3 essence + 2 wood" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
+        inventory_details.text = "FIELD INVENTORY\nBiome: %s\nEssence: %d (+%d)\nWood: %d   Potions: %d\nCamp Lv.%d   Blade Lv.%d\n\nPotion: 3 essence + 2 wood" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
 
 func _toggle_sfx() -> void:
     var enabled: bool = not audio_manager.sfx_enabled
