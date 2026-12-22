@@ -20,6 +20,10 @@ func _ready() -> void:
         _build_boss()
     else:
         _build_regular()
+        if is_miniboss:
+            _build_miniboss_details()
+        elif is_ranged:
+            _add_box("Ranged weapon stock", Vector3(0.46, 1.0, -0.1), Vector3(0.8, 0.18, 0.22), Color("#b58b53"), 0.45)
 
 func _build_regular() -> void:
     var collider := CollisionShape3D.new()
