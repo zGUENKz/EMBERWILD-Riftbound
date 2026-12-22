@@ -1,0 +1,57 @@
+extends Node3D
+## First authored Cloudreach interior zone. Kept independent from the district
+## overworld so it can be loaded/unloaded without replacing the player or HUD.
+
+func _ready() -> void:
+    name = "CloudreachArchiveInterior"
+    _build_architecture()
+    _build_archive_keeper()
+
+func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.metallic = metallic
+    material.roughness = 0.72
+    return material
+
+func _block(parent: Node3D, node_name: String, at: Vector3, size: Vector3, color: Color, metallic: float = 0.0) -> MeshInstance3D:
+    var mesh_node := MeshInstance3D.new()
+    mesh_node.name = node_name
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    mesh_node.mesh = mesh
+    mesh_node.position = at
+    mesh_node.material_override = _mat(color, metallic)
+    parent.add_child(mesh_node)
+    return mesh_node
+
+func _build_architecture() -> void:
+    _block(self, "ZoneFloor", Vector3(0, -0.35, 0), Vector3(18, 0.7, 20), Color("#b9ad96"))
+    _block(self, "BackWall", Vector3(0, 3.2, -9.8), Vector3(18, 6.4, 0.5), Color("#33434a"))
+    _block(self, "LeftWall", Vector3(-8.8, 3.2, 0), Vector3(0.5, 6.4, 20), Color("#45545a"))
+    _block(self, "RightWall", Vector3(8.8, 3.2, 0), Vector3(0.5, 6.4, 20), Color("#45545a"))
+    _block(self, "CeilingRib", Vector3(0, 6.0, -1.5), Vector3(17, 0.35, 0.55), Color("#b18a50"), 0.65)
+    for x in [-6.0, 6.0]:
+        _block(self, "BrassColumn", Vector3(x, 2.8, -6.8), Vector3(0.65, 5.6, 0.65), Color("#a7804a"), 0.72)
+    _block(self, "ArchiveDesk", Vector3(0, 0.75, -5.4), Vector3(4.2, 1.5, 1.2), Color("#4c3830"))
+    _block(self, "DeskBrassEdge", Vector3(0, 1.52, -5.4), Vector3(4.25, 0.12, 1.24), Color("#c49a5b"), 0.78)
+    _block(self, "ArchiveWindowFrame", Vector3(0, 3.1, -9.48), Vector3(5.0, 3.4, 0.16), Color("#c49a5b"), 0.7)
+    _block(self, "ArchiveWindowGlass", Vector3(0, 3.1, -9.36), Vector3(4.55, 2.95, 0.08), Color("#315f70"), 0.25)
+    _block(self, "ExitPortalFrame", Vector3(0, 2.2, 8.9), Vector3(3.2, 4.4, 0.4), Color("#bd965c"), 0.65)
+    _block(self, "ExitPortalLight", Vector3(0, 2.2, 8.65), Vector3(2.35, 3.45, 0.08), Color("#9465c4"), 0.15)
+    var light := OmniLight3D.new()
+    light.name = "ArchiveWarmLight"
+    light.position = Vector3(0, 4.8, -2.0)
+    light.light_color = Color("#e5c58c")
+    light.light_energy = 1.15
+    light.omni_range = 15.0
+    add_child(light)
+
+func _build_archive_keeper() -> void:
+    var keeper := Node3D.new()
+    keeper.name = "ArchiveKeeper"
+    keeper.position = Vector3(0, 0, -3.8)
+    add_child(keeper)
+    _block(keeper, "KeeperCoat", Vector3(0, 1.15, 0), Vector3(0.85, 1.65, 0.48), Color("#243c45"))
+    _block(keeper, "KeeperHead", Vector3(0, 2.15, 0), Vector3(0.62, 0.68, 0.58), Color("#c5a887"))
+    _block(keeper, "KeeperBrassMask", Vector3(0, 2.18, -0.31), Vector3(0.52, 0.24, 0.08), Color("#c49a5b"), 0.8)
