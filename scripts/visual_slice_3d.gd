@@ -187,7 +187,7 @@ func _spawn_enemy(at: Vector3) -> void:
     enemy.set_script(load("res://scripts/enemy_3d.gd"))
     enemy.game = self
     enemy.target = player
-    enemy.global_position = at
+    enemy.position = at
     add_child(enemy)
     enemies.append(enemy)
 
