@@ -97,8 +97,8 @@ func _load_progress() -> void:
     camp_level = maxi(1, int(data.get("camp_level", 1)))
     weapon_level = maxi(1, int(data.get("weapon_level", 1)))
     potions = maxi(0, int(data.get("potions", 0)))
-    music_setting = bool(data.get("music_enabled", true))
-    sfx_setting = bool(data.get("sfx_enabled", true))
+    music_setting = false
+    sfx_setting = false
 
 func _save_progress() -> void:
     var data := {
@@ -203,17 +203,7 @@ func _build_ui() -> void:
     potion_button.pressed.connect(use_potion)
     potion_button.visible = false
 
-    music_button = _button(layer, "MUSIC: ON", Vector2(332, 120), Vector2(138, 22))
-    music_button.pressed.connect(_toggle_music)
-    music_button.text = "AUDIO PAUSED"
-    music_button.visible = false
-
-    sfx_button = _button(layer, "SFX: ON", Vector2(332, 146), Vector2(138, 22))
-    sfx_button.pressed.connect(_toggle_sfx)
-    sfx_button.text = "AUDIO PAUSED"
-    sfx_button.visible = false
-
-    inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
+    # Audio controls are intentionally omitted while the user reviews a new sound direction.\n\n    inventory_button = _button(layer, "BAG", Vector2(202, 220), Vector2(68, 28))
     inventory_button.pressed.connect(_toggle_inventory)
 
     inventory_panel = Panel.new()
@@ -354,12 +344,14 @@ func _build_title_menu() -> void:
     settings_title.add_theme_font_size_override("font_size", 15)
     settings_title.add_theme_color_override("font_color", Color("#f0d69c"))
     settings_panel.add_child(settings_title)
-    settings_music_button = _button(settings_panel, "MUSIC: ON", Vector2(17, 55), Vector2(141, 28))
-    settings_music_button.text = "AUDIO PAUSED"
-    settings_music_button.disabled = true
-    settings_sfx_button = _button(settings_panel, "SFX: ON", Vector2(17, 89), Vector2(141, 28))
-    settings_sfx_button.text = "AUDIO PAUSED"
-    settings_sfx_button.disabled = true
+    var audio_notice := Label.new()
+    audio_notice.text = "AUDIO DESIGN\nPAUSED FOR REVIEW"
+    audio_notice.position = Vector2(12, 58)
+    audio_notice.size = Vector2(151, 44)
+    audio_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    audio_notice.add_theme_font_size_override("font_size", 10)
+    audio_notice.add_theme_color_override("font_color", Color("#d9bd87"))
+    settings_panel.add_child(audio_notice)
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_settings)
     settings_panel.visible = false
