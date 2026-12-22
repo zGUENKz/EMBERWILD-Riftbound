@@ -1,17 +1,20 @@
 # EMBERWILD: Riftbound
 
-**An Android-first, offline pixel-art roguelike action game set in a drowned Art Deco city.**
+**An Android-first, offline pixel-art roguelike action game set between a floating metropolis and the abyss beneath it.**
 
-Descend through the flooded districts of a lost underwater metropolis. Fight splicers and mutated wardens with firearms, close-quarters weapons, and unstable gene powers. Extract with resources, strengthen your loadout, and return to the depths.
+Ascend through a radiant sky-city built above a buried world. Its gilded avenues, cloud bridges and civic monuments hide a broken society and a reality splitting at the seams. Fight enforcers, clockwork sentinels and Rift-born horrors with firearms, close-quarters weapons and unstable powers.
 
-## Current direction (v0.4.0)
+## Current direction (v0.5.0)
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
-- Underwater Art Deco visual direction: deep navy, oxidized teal, brass, stained glass and neon signage.
+- Original hybrid art direction: bright floating-city grandeur above, submerged industrial dread below.
+- Palette: limestone, ivory, sky blue, oxidized brass, muted rose, deep teal and Rift violet.
+- Isometric-inspired 2.5D top-down presentation with readable pixel silhouettes and modern lighting effects.
 - Top-down action foundation with mobile touch controls.
 - Melee attacks, directional firearm projectiles, and an area Volt burst ability.
 - Run mutations granted during an expedition to build a temporary roguelike power profile.
 - Enemy pressure, elite Rift Warden encounter, resource drops and extraction loop.
 - Local save data, camp upgrades and weapon progression.
+- Biome progression: Cloudreach, Gilded Ward, The Undertow and The Rift Scar.
 - Offline-first: no accounts, backend, analytics, ads, paid APIs or runtime internet requirement.
 
 ## Android test build
@@ -26,10 +29,10 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 - Extract: RETURN button.
 
 ## Audio
-Audio playback is currently held off on Android while investigating a native AudioTrack callback crash. Music and sound effects remain part of the project direction; the next audio pass will use imported, device-tested OGG assets rather than the previous procedural stream generator.
+Audio playback remains temporarily disabled on Android after a native AudioTrack callback crash. Music and sound effects are still required; the next audio pass will use imported OGG assets and device testing before playback is re-enabled.
 
 ## Development principles
 - Offline-first and local saves only.
 - Original characters, environments, weapons and sound design.
-- Visual inspiration from underwater Art Deco dystopia and retro-futurist horror; no copied game assets.
+- High-level inspiration from floating-city adventure, underwater dystopia and retro-futurist horror; no copied characters, locations, logos or game assets.
 - Free tools and no mandatory network services.
