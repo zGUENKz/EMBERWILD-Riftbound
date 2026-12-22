@@ -164,7 +164,7 @@ func permanent_upgrade_cost(upgrade_id: String) -> int:
     if upgrade_id in ["vitality", "salt_capacity"]:
         if level >= 10:
             return -1
-        return int(ceil(100.0 * pow(1.6, float(level)))
+        return int(ceil(100.0 * pow(1.6, float(level))))
     if upgrade_id == "shield":
         if level >= 5:
             return -1
