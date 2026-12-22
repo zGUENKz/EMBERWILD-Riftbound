@@ -3,7 +3,7 @@ extends StaticBody3D
 
 var game: Node
 var prop_kind := "urn"
-var health := 2
+var health := 1
 var hit_flash := 0.0
 var body_mesh: MeshInstance3D
 
@@ -65,8 +65,6 @@ func take_hit(amount: int) -> void:
     if health <= 0:
         return
     health -= amount
-    if body_mesh != null:
-        body_mesh.scale = Vector3.ONE * (0.88 if health == 1 else 0.72)
     if health <= 0:
         if is_instance_valid(game):
             game.call("_on_breakable_destroyed", global_position)
