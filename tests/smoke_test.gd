@@ -6,6 +6,27 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    var script_paths: Array[String] = [
+        "res://scripts/game.gd",
+        "res://scripts/player.gd",
+        "res://scripts/enemy.gd",
+        "res://scripts/pickup.gd",
+        "res://scripts/audio_manager.gd",
+        "res://scripts/save_system.gd"
+    ]
+    for script_path: String in script_paths:
+        var script_resource: GDScript = load(script_path)
+        if script_resource == null:
+            _expect(false, "Script loads: " + script_path)
+            continue
+        var parse_result: Error = script_resource.reload()
+        _expect(parse_result == OK, "Script parses: " + script_path)
+    if not failures.is_empty():
+        for failure: String in failures:
+            push_error(failure)
+        quit(1)
+        return
+
     var packed_scene: PackedScene = load("res://scenes/main.tscn")
     _expect(packed_scene != null, "Main scene can be loaded")
     if packed_scene == null:
