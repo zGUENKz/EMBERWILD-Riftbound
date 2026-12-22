@@ -30,6 +30,7 @@ var camp_level := 1
 var weapon_level := 1
 var potions := 0
 var biome_name := "Cloudreach"
+var route_stage := 0
 var boss_spawned := false
 var music_setting := true
 var sfx_setting := true
@@ -247,7 +248,7 @@ func _build_title_menu() -> void:
     title.add_theme_color_override("font_color", Color("#f0d69c"))
     panel.add_child(title)
     var subtitle := Label.new()
-    subtitle.text = "R I F T B O U N D   //   THE DROWNED CITY"
+    subtitle.text = "R I F T B O U N D   //   A WORLD BETWEEN WORLDS"
     subtitle.position = Vector2(0, 52)
     subtitle.size = Vector2(290, 20)
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -349,10 +350,10 @@ func _spawn_enemy() -> void:
     enemy.set_script(EnemyScript)
     enemy.target = player
     enemy.game = self
-    enemy.health = 36 + (camp_level - 1) * 12
+    enemy.health = 36 + (camp_level - 1) * 12 + route_stage * 10
     enemy.max_health = enemy.health
     enemy.archetype = randi_range(0, 2)
-    enemy.move_speed = 29.0 + float(camp_level - 1) * 1.2
+    enemy.move_speed = 29.0 + float(camp_level - 1) * 1.2 + float(route_stage) * 2.0
     var angle := randf() * TAU
     enemy.position = player.position + Vector2.RIGHT.rotated(angle) * randf_range(145.0, 210.0)
     add_child(enemy)
@@ -364,7 +365,7 @@ func _spawn_boss() -> void:
     boss.target = player
     boss.game = self
     boss.is_boss = true
-    boss.health = 190 + camp_level * 35
+    boss.health = 190 + camp_level * 35 + route_stage * 45
     boss.max_health = boss.health
     boss.move_speed = 20.0 + float(camp_level) * 0.8
     boss.position = player.position + Vector2(0, -190)
@@ -393,8 +394,12 @@ func enemy_defeated(enemy: Variant) -> void:
     if enemy.is_boss:
         spawn_pickup(enemy.position, "essence", 8 + camp_level * 2)
         spawn_pickup(enemy.position + Vector2(12, 0), "wood", 5)
-        notice = "RIFT WARDEN DEFEATED — rare resources recovered!"
-        notice_time = 4.0
+        route_stage = mini(route_stage + 1, 3)
+        biome_name = _route_biome_name(route_stage)
+        run_kills = 0
+        boss_spawned = false
+        notice = "RIFT GATE OPEN — entered %s. The route continues." % biome_name
+        notice_time = 5.0
     elif randf() < 0.9:
         spawn_pickup(enemy.position, "essence", randi_range(1, 2))
     if not enemy.is_boss and randf() < 0.5:
@@ -417,6 +422,7 @@ func start_expedition() -> void:
         return
     phase = Phase.EXPEDITION
     run_kills = 0
+    route_stage = 0
     run_essence = 0
     run_damage_bonus = 0
     run_fire_bonus = 0
@@ -474,6 +480,10 @@ func _end_expedition(survived: bool) -> void:
     audio_manager.play_sfx("death" if not survived else "camp")
     audio_manager.set_music_mode("camp")
     _save_progress()
+
+func _route_biome_name(stage: int) -> String:
+    var route := ["Cloudreach", "Gilded Ward", "The Undertow", "The Rift Scar"]
+    return route[clampi(stage, 0, route.size() - 1)]
 
 func _update_biome() -> void:
     if camp_level >= 7:
@@ -626,7 +636,7 @@ func _refresh_ui() -> void:
     if not is_instance_valid(hud):
         return
     var phase_name := "CAMP" if phase == Phase.CAMP else "EXPEDITION"
-    hud.text = "RIFTBOUND  |  %s  |  HP %d/%d" % [phase_name, player.health, player.max_health]
+    hud.text = "RIFTBOUND  |  %s  |  HP %d/%d  |  ROUTE %d/4" % [phase_name, player.health, player.max_health, route_stage + 1]
     inventory_label.text = "%s | Essence %d (+%d) Wood %d Potions %d Camp %d Blade %d" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
     if inventory_panel.visible:
         inventory_details.text = "FIELD INVENTORY\nBiome: %s\nEssence: %d (+%d)\nWood: %d   Potions: %d\nCamp Lv.%d   Blade Lv.%d\n\nPotion: 3 essence + 2 wood" % [biome_name, banked_essence, run_essence, wood, potions, camp_level, weapon_level]
