@@ -100,6 +100,7 @@ func _ready() -> void:
     # The UI builder hides locked actions by default; apply persisted unlocks
     # only after those controls exist and their default visibility is set.
     _restore_run_loadout()
+    salts = clampi(int(profile.get("salts", Arsenal.STARTING_SALTS)), 0, Arsenal.MAX_SALTS)
     if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         _enter_archive_zone()
     _refresh_run_ui()
@@ -619,6 +620,7 @@ func _rest_at_checkpoint() -> void:
     else:
         _restore_stage_loot()
     player_health = 100 + int(run_model.get("permanent_upgrades").get("vitality")) * 10
+    salts = Arsenal.MAX_SALTS
     player.velocity = Vector3.ZERO
     interaction_open = false
     _show_notice("SANCTUARY RESTED — HP RESTORED")
@@ -1029,6 +1031,7 @@ func _save_profile() -> void:
         push_warning("Save rejected: current zone is not an approved safe point.")
         return
     var save_data: Dictionary = run_model.call("checkpoint_save_data")
+    save_data["salts"] = salts
     if save_data.is_empty():
         push_warning("Save rejected: no valid safe-point snapshot.")
         return
