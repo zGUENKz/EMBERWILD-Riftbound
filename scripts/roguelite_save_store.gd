@@ -79,8 +79,12 @@ static func _read_valid_profile(path: String, expected_version: int) -> Dictiona
     var file := FileAccess.open(path, FileAccess.READ)
     if file == null:
         return {}
-    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    var parser := JSON.new()
+    var parse_result := parser.parse(file.get_as_text())
     file.close()
+    if parse_result != OK:
+        return {}
+    var parsed: Variant = parser.data
     if not parsed is Dictionary:
         return {}
     if int(parsed.get("profile_version", 0)) != expected_version:
