@@ -39,6 +39,8 @@ var room_cleared: Dictionary = {}
 var room_gate_areas: Array[Area3D] = []
 var breakable_props: Array[Node3D] = []
 var run_drops: Array[Node3D] = []
+var nearby_equipment_pickups: Array[Area3D] = []
+var pending_equipment_pickup: Area3D
 var stage_container_records: Array[Dictionary] = []
 var stage_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
@@ -93,6 +95,9 @@ var firearm_cycle_button: Button
 var vigor_cycle_button: Button
 var room_notice: Label
 var interact_button: Button
+var pickup_slot_one_button: Button
+var pickup_slot_two_button: Button
+var pickup_cancel_button: Button
 var close_interaction_button: Button
 var interaction_panel: Panel
 var interaction_title: Label
@@ -652,6 +657,9 @@ func _build_roguelite_ui() -> void:
     vigor_cycle_button = _stage_button(layer, "SWAP VIGOR", Vector2(408, 207), Vector2(66, 18), _cycle_vigor)
     interact_button = _stage_button(layer, "INTERACT", Vector2(208, 184), Vector2(94, 30), _interact)
     interact_button.visible = false
+    pickup_slot_one_button = _stage_button(layer, "SWAP SLOT 1", Vector2(300, 61), Vector2(164, 24), func(): _confirm_equipment_pickup(0))
+    pickup_slot_two_button = _stage_button(layer, "SWAP SLOT 2", Vector2(300, 89), Vector2(164, 24), func(): _confirm_equipment_pickup(1))
+    pickup_cancel_button = _stage_button(layer, "CANCEL", Vector2(300, 117), Vector2(164, 24), _close_interaction)
     var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
     var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
     if fire_button != null:
@@ -1004,13 +1012,18 @@ func _refresh_run_ui() -> void:
         ammo_hud.text = "%s  %d/%d  RESERVE %d" % [current_weapon.to_upper(), int(magazine_ammo.get(current_firearm_id, int(firearm.get("magazine", 8)))), int(firearm.get("magazine", 8)), int(ammo_reserves.get(ammo_type, 0))]
     else:
         ammo_hud.text = "SKY-HOOK  ·  MELEE ONLY"
+    var pickup_menu := interaction_open and interaction_target == "pickup"
     var merchant_menu := interaction_open and interaction_target == "merchant"
     var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
     var sanctum_menu := interaction_open and interaction_target == "sanctum"
     var armory_menu := interaction_open and interaction_target == "armory"
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = interaction_open
-        if merchant_menu:
+        if pickup_menu and is_instance_valid(pending_equipment_pickup):
+            var pickup_kind := str(pending_equipment_pickup.get("item_kind"))
+            var pickup_id := str(pending_equipment_pickup.get("item_id"))
+            interaction_title.text = (Arsenal.firearm_name(pickup_id) if pickup_kind == "firearm" else Arsenal.vigor_name(pickup_id)).to_upper()
+        elif merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
             interaction_title.text = "RIFT SANCTUM · %d SIGILS" % int(run_model.get("boss_skill_points"))
@@ -1090,7 +1103,17 @@ func _refresh_run_ui() -> void:
         vitality_button.disabled = hp_cost < 0
         salt_capacity_button.disabled = salt_cost < 0
         shield_button.disabled = shield_cost < 0
-        close_interaction_button.visible = interaction_open
+        pickup_slot_one_button.visible = pickup_menu and (equipped_firearms.size() >= 2 if str(pending_equipment_pickup.get("item_kind")) == "firearm" else equipped_vigors.size() >= 2)
+        pickup_slot_two_button.visible = pickup_slot_one_button.visible
+        pickup_cancel_button.visible = pickup_menu and pickup_slot_one_button.visible
+        if pickup_menu and pickup_slot_one_button.visible:
+            var pickup_kind_for_slots := str(pending_equipment_pickup.get("item_kind"))
+            var slot_one_name := Arsenal.firearm_name(equipped_firearms[0]) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(equipped_vigors[0])
+            var slot_two_name := Arsenal.firearm_name(equipped_firearms[1]) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(equipped_vigors[1])
+            var new_item_name := Arsenal.firearm_name(str(pending_equipment_pickup.get("item_id"))) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(str(pending_equipment_pickup.get("item_id")))
+            pickup_slot_one_button.text = "SLOT 1: %s → %s" % [slot_one_name.to_upper().substr(0, 7), new_item_name.to_upper().substr(0, 7)]
+            pickup_slot_two_button.text = "SLOT 2: %s → %s" % [slot_two_name.to_upper().substr(0, 7), new_item_name.to_upper().substr(0, 7)]
+        close_interaction_button.visible = interaction_open and not pickup_menu
 func _update_interaction_target() -> void:
     var next_target := ""
     if in_archive_zone:
@@ -1111,13 +1134,17 @@ func _update_interaction_target() -> void:
     if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
         if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
+    if next_target.is_empty() and is_instance_valid(pending_equipment_pickup) and player.global_position.distance_to(pending_equipment_pickup.global_position) <= 2.4:
+        next_target = "pickup"
     if next_target != interaction_target:
         if interaction_open:
             _close_interaction()
         interaction_target = next_target
     if is_instance_valid(interact_button):
         interact_button.visible = not interaction_target.is_empty() and not interaction_open
-        if interaction_target == "merchant":
+        if interaction_target == "pickup":
+            interact_button.text = "PICK UP"
+        elif interaction_target == "merchant":
             interact_button.text = "SHOP"
         elif interaction_target == "checkpoint":
             interact_button.text = "SAFE"
@@ -1132,6 +1159,9 @@ func _update_interaction_target() -> void:
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
+        return
+    if interaction_target == "pickup":
+        _open_equipment_pickup()
         return
     if interaction_target == "archive_portal":
         _enter_archive_zone()
@@ -1156,6 +1186,54 @@ func _interact() -> void:
         _show_notice("RIFT SANCTUM — SAFE POINT SECURED")
     interaction_open = true
     _refresh_run_ui()
+
+func _open_equipment_pickup() -> void:
+    if not is_instance_valid(pending_equipment_pickup):
+        return
+    var pickup_kind := str(pending_equipment_pickup.get("item_kind"))
+    var pickup_id := str(pending_equipment_pickup.get("item_id"))
+    if (pickup_kind == "firearm" and unlocked_firearms.has(pickup_id)) or (pickup_kind == "vigor" and unlocked_vigors.has(pickup_id)):
+        _confirm_equipment_pickup(-1)
+        return
+    var equipped_count := equipped_firearms.size() if pickup_kind == "firearm" else equipped_vigors.size()
+    if equipped_count < 2:
+        _confirm_equipment_pickup(-1)
+        return
+    interaction_open = true
+    _refresh_run_ui()
+
+func _confirm_equipment_pickup(slot_index: int) -> void:
+    if not is_instance_valid(pending_equipment_pickup):
+        _close_interaction()
+        return
+    var pickup := pending_equipment_pickup
+    var kind := str(pickup.get("item_kind"))
+    var item_id := str(pickup.get("item_id"))
+    collect_item_pickup(kind, item_id, int(pickup.get("amount")), slot_index)
+    _on_run_drop_collected(pickup)
+    pending_equipment_pickup = null
+    interaction_target = ""
+    interaction_open = false
+    _refresh_run_ui()
+
+func _on_equipment_pickup_entered(pickup: Area3D) -> void:
+    if not is_instance_valid(pickup):
+        return
+    if not nearby_equipment_pickups.has(pickup):
+        nearby_equipment_pickups.append(pickup)
+    if not is_instance_valid(pending_equipment_pickup):
+        pending_equipment_pickup = pickup
+
+func _on_equipment_pickup_exited(pickup: Area3D) -> void:
+    nearby_equipment_pickups.erase(pickup)
+    if pending_equipment_pickup == pickup:
+        pending_equipment_pickup = null
+        for candidate in nearby_equipment_pickups:
+            if is_instance_valid(candidate):
+                pending_equipment_pickup = candidate
+                break
+        if interaction_open and interaction_target == "pickup":
+            _close_interaction()
 
 func _close_interaction() -> void:
     interaction_open = false
@@ -1581,7 +1659,7 @@ func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
         _spawn_ground_pickup(at, "ammo", ammo_type, ammo_amount)
     else:
         _spawn_ground_pickup(at, drop_kind)
-func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) -> void:
+func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, replace_slot: int = -1) -> void:
     match kind:
         "health":
             player_health = mini(_max_player_health(), player_health + 28)
@@ -1598,8 +1676,8 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 _show_notice("DUPLICATE WEAPON — AMMO RECOVERED")
             elif run_model.call("add_run_item", item_id):
                 unlocked_firearms.append(item_id)
-                var replace_slot := equipped_firearms.find(current_firearm_id) if equipped_firearms.size() >= 2 else -1
-                run_model.call("equip_firearm", item_id, replace_slot)
+                var firearm_slot := replace_slot if replace_slot >= 0 else (equipped_firearms.find(current_firearm_id) if equipped_firearms.size() >= 2 else -1)
+                run_model.call("equip_firearm", item_id, firearm_slot)
                 equipped_firearms = run_model.get("equipped_firearms").duplicate()
                 _ensure_ammo_for_unlocked_weapons()
                 fire_unlocked = not equipped_firearms.is_empty()
@@ -1621,12 +1699,12 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 unlocked_vigors.append(item_id)
                 # Miniboss Vigor rewards are immediately combat-ready. Fill an
                 # empty slot, otherwise replace the currently selected Vigor.
-                var replace_slot := -1
-                if equipped_vigors.size() >= 2:
-                    replace_slot = equipped_vigors.find(current_vigor_id)
-                    if replace_slot < 0:
-                        replace_slot = 0
-                run_model.call("equip_vigor_from_pickup", item_id, replace_slot)
+                var vigor_slot := replace_slot
+                if vigor_slot < 0 and equipped_vigors.size() >= 2:
+                    vigor_slot = equipped_vigors.find(current_vigor_id)
+                    if vigor_slot < 0:
+                        vigor_slot = 0
+                run_model.call("equip_vigor_from_pickup", item_id, vigor_slot)
                 equipped_vigors = run_model.get("equipped_vigors").duplicate()
                 current_vigor_id = item_id
                 volt_unlocked = not equipped_vigors.is_empty()
