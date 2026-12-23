@@ -1068,8 +1068,11 @@ func _physics_process(delta: float) -> void:
         current_vigor_id = "shock_jockey"
         unlocked_firearms.clear()
         unlocked_vigors.clear()
+        equipped_firearms.clear()
+        equipped_vigors.clear()
         salts = Arsenal.STARTING_SALTS
-        shield_charges = 0
+        shield_value = _max_shield()
+        shield_regen_delay_remaining = 0.0
         reload_in_progress = false
         reload_time_remaining = 0.0
         ammo_reserves.clear()
@@ -1106,6 +1109,37 @@ func _process(delta: float) -> void:
     if is_instance_valid(room_notice):
         room_notice.visible = room_notice.text != "" and not victory
     _refresh_run_ui()
+
+func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
+    if player_health <= 0:
+        return
+    var offset := player.global_position - source_position
+    offset.y = 0.0
+    var distance := offset.length()
+    var radius := float(Arsenal.vigor(vigor_id).get("radius", 5.0)) + 1.5
+    if distance > radius:
+        return
+    var damage := 10
+    match vigor_id:
+        "possession":
+            damage = 8
+            player.velocity += -offset.normalized() * 3.0
+        "devils_kiss":
+            damage = 18
+        "murder_of_crows":
+            damage = 12
+            player.velocity = Vector3.ZERO
+        "bucking_bronco":
+            damage = 12
+            player.velocity.y = maxf(player.velocity.y, 7.0)
+        "shock_jockey":
+            damage = 16
+        "undertow":
+            damage = 11
+            if distance > 0.1:
+                player.global_position = source_position + offset.normalized() * 2.0
+    take_player_damage(damage)
+    _show_notice("MINIBOSS CAST %s" % Arsenal.vigor_name(vigor_id).to_upper())
 
 func take_player_damage(amount: int) -> void:
     var remaining_damage := amount
@@ -1244,7 +1278,8 @@ func _cycle_vigor() -> void:
 func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
-    var vigor: Dictionary = Arsenal.vigor(current_vigor_id)
+    var vigor_rank := int(run_model.get("vigor_upgrades").get(current_vigor_id, 0))
+    var vigor: Dictionary = Arsenal.vigor_upgraded(current_vigor_id, vigor_rank)
     var upgrades: Dictionary = run_model.get("permanent_upgrades")
     var possession_target: Node3D
     if current_vigor_id == "possession":
@@ -1272,7 +1307,7 @@ func cast_volt() -> void:
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage", 0)) * 4 + mastery * 6
     if current_vigor_id == "possession":
-        possession_target.call("apply_possession", 4.0)
+        possession_target.call("apply_possession", 4.0 + float(vigor.get("control_duration", 1.0)))
     else:
         for enemy in enemies.duplicate():
             if not is_instance_valid(enemy):
@@ -1286,18 +1321,25 @@ func cast_volt() -> void:
                     enemy.call("apply_burning", 3.4)
                     enemy.take_damage(maxi(1, damage / 2))
                 "murder_of_crows":
-                    enemy.call("apply_stun", 1.55)
+                    enemy.call("apply_stun", 1.55 + float(vigor.get("control_duration", 1.0)))
                     enemy.take_damage(damage)
                 "bucking_bronco":
-                    enemy.call("apply_launch", 6.5)
+                    enemy.call("apply_launch", 6.5 + float(vigor.get("control_duration", 1.0)))
                     enemy.take_damage(damage)
                 "shock_jockey":
-                    enemy.call("apply_stun", 0.85)
+                    enemy.call("apply_stun", 0.85 + float(vigor.get("control_duration", 1.0)))
                     enemy.take_damage(damage)
                 "undertow":
                     enemy.take_damage(damage)
                     if offset.length() > 0.1:
-                        enemy.global_position = player.global_position + offset.normalized() * 1.2
+                        enemy.global_position = player.global_position + offset.normalized() * maxf(0.8, 1.2 - 0.1 * float(vigor_rank))
+        if bool(vigor.get("trap_variant", false)):
+            for enemy in enemies:
+                if is_instance_valid(enemy):
+                    var trap_offset: Vector3 = enemy.global_position - player.global_position
+                    trap_offset.y = 0.0
+                    if trap_offset.length() <= radius * 0.75:
+                        enemy.call("apply_stun", 1.0 + float(vigor_rank) * 0.5)
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
 func _build_merchant_stall(center: Vector3) -> void:
