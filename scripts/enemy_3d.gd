@@ -277,8 +277,6 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
 func _build_attack_telegraph() -> void:
-    attack_telegraph = MeshInstance3D.new()
-    attack_telegraph.name = "AttackTelegraph"
     var marker_material := StandardMaterial3D.new()
     marker_material.albedo_color = Color(1.0, 0.58, 0.20, 0.48)
     marker_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -289,6 +287,8 @@ func _build_attack_telegraph() -> void:
     marker_material.no_depth_test = true
     attack_telegraph_material = marker_material
     if is_ranged and not is_miniboss and not is_boss:
+        attack_telegraph = MeshInstance3D.new()
+        attack_telegraph.name = "AttackTelegraph"
         var line_mesh := BoxMesh.new()
         line_mesh.size = Vector3(0.18, 0.035, 1.0)
         attack_telegraph.mesh = line_mesh
