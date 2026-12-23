@@ -205,7 +205,7 @@ func get_zone_firearm_pool() -> Array[String]:
     match stage_index:
         0: return ["broadsider_pistol"]
         1: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun"]
-        2: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater"]
+        2: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater"]
         _: return Arsenal.firearm_ids()
 
 func get_zone_vigor_pool() -> Array[String]:
