@@ -484,6 +484,9 @@ func _on_region_body_entered(body: Node3D, room_id: String) -> void:
 
 func _enter_room(room_id: String, initial: bool = false) -> void:
     active_room_id = room_id
+    # Each room has an independent encounter stream, so revisiting or continuing
+    # cannot change its enemy composition based on how many earlier rooms were rolled.
+    encounter_rng.seed = int(run_model.get("seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729) ^ 0xE11E5
     var count := 0
     if room_id == "combat_01":
         count = 3
