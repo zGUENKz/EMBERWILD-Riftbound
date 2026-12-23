@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -235,6 +236,14 @@ func _run() -> void:
         _expect(roguelite.get("run_hud") is Label, "Roguelite HUD displays stage and two-currency state")
         _expect(roguelite.get("shop_brass_button") is Button, "Roguelite shop controls are available for merchant rooms")
         _expect(roguelite.get("audio_manager").get("sfx_players").is_empty(), "Playable roguelite stage keeps all audio playback disabled")
+        var stage_camera: Camera3D = roguelite.get("camera")
+        roguelite.set("current_firearm_id", "birdseye_sniper")
+        roguelite.call("_process", 1.0)
+        _expect(stage_camera != null and is_equal_approx(stage_camera.size, float(Arsenal.firearm("birdseye_sniper").get("camera_view_size", 17.0))), "Bird's Eye Sniper expands orthographic battlefield visibility")
+        _expect(is_equal_approx(float(Arsenal.firearm("birdseye_sniper").get("projectile_lifetime", 0.0)), 3.2), "Bird's Eye Sniper projectile has extended long-range travel time")
+        roguelite.set("current_firearm_id", "broadsider_pistol")
+        roguelite.call("_process", 1.0)
+        _expect(stage_camera != null and is_equal_approx(stage_camera.size, 17.0), "Camera smoothly returns to standard framing after leaving the sniper")
         var archive_scene: PackedScene = load("res://scenes/cloudreach_archive_zone.tscn")
         _expect(archive_scene != null, "Post-boss central refuge is a dedicated loadable PackedScene")
         var stage_player: CharacterBody3D = roguelite.get("player")
