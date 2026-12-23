@@ -1591,7 +1591,7 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
     var radius := float(Arsenal.vigor(vigor_id).get("radius", 5.0)) + 1.5
     if distance > radius:
         return
-    var damage := int(round(10.0 * float(run_model.call("get_zone_difficulty_scale"))))
+    var damage := 10
     match vigor_id:
         "possession":
             var nearest_hostile: Node3D
@@ -1624,7 +1624,7 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
             damage = 11
             if distance > 0.1:
                 player.global_position = source_position + offset.normalized() * 2.0
-    take_player_damage(damage)
+    take_player_damage(int(round(float(damage) * float(run_model.call("get_zone_difficulty_scale")))))
     _show_notice("MINIBOSS CAST %s" % Arsenal.vigor_name(vigor_id).to_upper())
 
 func take_player_damage(amount: int) -> void:
