@@ -45,6 +45,10 @@ func _ready() -> void:
             _add_box("Ranged weapon stock", Vector3(0.46, 1.0, -0.1), Vector3(0.8, 0.18, 0.22), Color("#b58b53"), 0.45)
     _build_attack_telegraph()
 
+func _exit_tree() -> void:
+    if is_instance_valid(melee_threat_indicator):
+        melee_threat_indicator.queue_free()
+
 func _build_regular() -> void:
     var collider := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
