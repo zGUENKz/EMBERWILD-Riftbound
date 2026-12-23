@@ -14,6 +14,7 @@ var seed_value: int = 0
 var stage_index: int = 0
 var rooms: Array[Dictionary] = []
 var room_centers: Dictionary = {}
+var room_sizes: Dictionary = {}
 var corridor_links: Array = []
 var layout_variant: int = 0
 var current_room_id: String = "entrance"
@@ -138,6 +139,13 @@ func _build_stage_graph() -> void:
         "guardian": Vector3(-lateral_shift * 0.25, 0, -depth_step * 6.0),
         "rift_sanctum": Vector3(0, 0, -depth_step * 7.0)
     }
+    room_sizes.clear()
+    for room_id in ROOM_IDS:
+        var size_rng := RandomNumberGenerator.new()
+        size_rng.seed = seed_value ^ room_id.hash() ^ (stage_index * 65537) ^ 0x61B9
+        var width := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
+        var depth := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
+        room_sizes[room_id] = Vector2(width, depth)
     corridor_links.clear()
     rooms.clear()
     for room_id in ROOM_IDS:
