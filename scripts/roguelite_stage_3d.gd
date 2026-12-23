@@ -699,15 +699,8 @@ func _build_roguelite_ui() -> void:
     pickup_slot_one_button = _stage_button(layer, "SWAP SLOT 1", Vector2(300, 61), Vector2(164, 24), func(): _confirm_equipment_pickup(0))
     pickup_slot_two_button = _stage_button(layer, "SWAP SLOT 2", Vector2(300, 89), Vector2(164, 24), func(): _confirm_equipment_pickup(1))
     pickup_cancel_button = _stage_button(layer, "CANCEL", Vector2(300, 117), Vector2(164, 24), _close_interaction)
-    var fire_button := combat_touch_layer.get_node_or_null("Touch_fire")
-    var volt_button := combat_touch_layer.get_node_or_null("Touch_volt")
-    if fire_button != null:
-        fire_button.visible = false
-    if volt_button != null:
-        volt_button.visible = false
-    for child in combat_touch_layer.get_children():
-        if child is Label and (child.text == "FIRE" or child.text == "VOLT"):
-            child.visible = false
+    # FIRE and VOLT are real combat actions. Keep their touch controls in the
+    # mobile HUD; _restore_run_loadout() gates each one by its unlock state.
     _refresh_run_ui()
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
     var button := Button.new()
@@ -1071,12 +1064,17 @@ func _refresh_run_ui() -> void:
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
-        firearm_cycle_button.visible = fire_unlocked and equipped_firearms.size() > 1 and not interaction_open
-        vigor_cycle_button.visible = volt_unlocked and equipped_vigors.size() > 1 and not interaction_open
-        reload_button.visible = fire_unlocked and not interaction_open
-        reload_button.text = "RELOADING" if reload_in_progress else "RELOAD"
-        firearm_cycle_button.text = "GUN: " + current_weapon.to_upper().substr(0, 7)
-        vigor_cycle_button.text = "VIGOR: " + Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 6)
+        # Keep the action dock stable on mobile. Unavailable actions remain
+        # visible but disabled, instead of disappearing as the loadout changes.
+        firearm_cycle_button.visible = not interaction_open
+        firearm_cycle_button.disabled = equipped_firearms.size() < 2
+        vigor_cycle_button.visible = not interaction_open
+        vigor_cycle_button.disabled = equipped_vigors.size() < 2
+        reload_button.visible = not interaction_open
+        reload_button.disabled = not fire_unlocked
+        reload_button.text = ("RELOADING" if reload_in_progress else "RELOAD") if fire_unlocked else "RELOAD · LOCKED"
+        firearm_cycle_button.text = "GUN: " + (current_weapon.to_upper().substr(0, 7) if fire_unlocked else "LOCKED")
+        vigor_cycle_button.text = "VIGOR: " + (Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 6) if volt_unlocked else "LOCKED")
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
@@ -1176,8 +1174,13 @@ func _update_interaction_target() -> void:
             _close_interaction()
         interaction_target = next_target
     if is_instance_valid(interact_button):
-        interact_button.visible = not interaction_target.is_empty() and not interaction_open
-        if interaction_target == "pickup":
+        # Persistent contextual Interact button: disabled outside a valid
+        # interaction radius, enabled and relabelled when a target is nearby.
+        interact_button.visible = true
+        interact_button.disabled = interaction_target.is_empty() or interaction_open
+        if interaction_target.is_empty():
+            interact_button.text = "INTERACT"
+        elif interaction_target == "pickup":
             interact_button.text = "SWAP"
         elif interaction_target == "merchant":
             interact_button.text = "SHOP"
@@ -1273,7 +1276,8 @@ func _close_interaction() -> void:
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = false
     if is_instance_valid(interact_button):
-        interact_button.visible = not interaction_target.is_empty()
+        interact_button.visible = true
+        interact_button.disabled = interaction_target.is_empty()
     _refresh_run_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
