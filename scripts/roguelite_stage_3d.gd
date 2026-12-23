@@ -681,15 +681,15 @@ func _build_roguelite_ui() -> void:
     hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(300, 219), Vector2(164, 16), _cycle_hub_vigor_selection)
     hub_vigor_upgrade_button = _stage_button(layer, "UPGRADE VIGOR", Vector2(300, 235), Vector2(164, 16), _upgrade_selected_hub_vigor)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 253), Vector2(164, 16), _close_interaction)
-    reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(58, 20), reload_firearm)
+    reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button = _stage_button(layer, "GUN: LOCKED", Vector2.ZERO, Vector2(88, 34), _cycle_firearm)
+    firearm_cycle_button = _stage_button(layer, "GUN", Vector2.ZERO, Vector2(64, 22), _cycle_firearm)
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button = _stage_button(layer, "VIGOR: LOCKED", Vector2.ZERO, Vector2(88, 34), _cycle_vigor)
+    vigor_cycle_button = _stage_button(layer, "VIGOR", Vector2.ZERO, Vector2(64, 22), _cycle_vigor)
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    interact_button = _stage_button(layer, "INTERACT", Vector2.ZERO, Vector2(120, 40), _interact)
+    interact_button = _stage_button(layer, "INTERACT", Vector2.ZERO, Vector2(104, 34), _interact)
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-    interact_button.visible = true
+    interact_button.visible = false
     pickup_slot_one_button = _stage_button(layer, "SWAP SLOT 1", Vector2(300, 61), Vector2(164, 24), func(): _confirm_equipment_pickup(0))
     pickup_slot_two_button = _stage_button(layer, "SWAP SLOT 2", Vector2(300, 89), Vector2(164, 24), func(): _confirm_equipment_pickup(1))
     pickup_cancel_button = _stage_button(layer, "CANCEL", Vector2(300, 117), Vector2(164, 24), _close_interaction)
@@ -730,27 +730,28 @@ func _layout_mobile_action_controls() -> void:
                 touch_label.position = touch_layout[action_name] - Vector2(26.0, 9.0)
                 touch_label.size = Vector2(52.0, 20.0)
                 touch_label.visible = true
+    # Compact utility controls stacked in the upper-right corner.
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.offset_left = -194.0
+    reload_button.offset_left = -72.0
     reload_button.offset_top = 38.0
-    reload_button.offset_right = -106.0
-    reload_button.offset_bottom = 72.0
+    reload_button.offset_right = -8.0
+    reload_button.offset_bottom = 60.0
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.offset_left = -194.0
-    firearm_cycle_button.offset_top = 78.0
-    firearm_cycle_button.offset_right = -106.0
-    firearm_cycle_button.offset_bottom = 112.0
+    firearm_cycle_button.offset_left = -72.0
+    firearm_cycle_button.offset_top = 64.0
+    firearm_cycle_button.offset_right = -8.0
+    firearm_cycle_button.offset_bottom = 86.0
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.offset_left = -100.0
-    vigor_cycle_button.offset_top = 78.0
-    vigor_cycle_button.offset_right = -12.0
+    vigor_cycle_button.offset_left = -72.0
+    vigor_cycle_button.offset_top = 90.0
+    vigor_cycle_button.offset_right = -8.0
     vigor_cycle_button.offset_bottom = 112.0
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-    interact_button.offset_left = -66.0
-    # Place Interact above the bottom-right action row so it never covers VOLT.
-    interact_button.offset_top = -112.0
-    interact_button.offset_right = 66.0
-    interact_button.offset_bottom = -68.0
+    interact_button.offset_left = -52.0
+    # Contextual Interact appears only while a valid nearby target exists.
+    interact_button.offset_top = -72.0
+    interact_button.offset_right = 52.0
+    interact_button.offset_bottom = -38.0
     # Keep every contextual control above the inherited touch pad and world UI.
     for control in [reload_button, firearm_cycle_button, vigor_cycle_button, interact_button]:
         control.z_index = 50
@@ -1125,17 +1126,23 @@ func _refresh_run_ui() -> void:
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
-        # Keep the action dock stable on mobile. Unavailable actions remain
-        # visible but disabled, instead of disappearing as the loadout changes.
-        firearm_cycle_button.visible = not interaction_open
-        firearm_cycle_button.disabled = equipped_firearms.size() < 2
-        vigor_cycle_button.visible = not interaction_open
-        vigor_cycle_button.disabled = equipped_vigors.size() < 2
-        reload_button.visible = not interaction_open
-        reload_button.disabled = not fire_unlocked
-        reload_button.text = ("RELOADING" if reload_in_progress else "RELOAD") if fire_unlocked else "RELOAD · LOCKED"
-        firearm_cycle_button.text = "GUN: " + (current_weapon.to_upper().substr(0, 7) if fire_unlocked else "LOCKED")
-        vigor_cycle_button.text = "VIGOR: " + (Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 6) if volt_unlocked else "LOCKED")
+        # Utility controls are contextual: hide unavailable actions entirely.
+        firearm_cycle_button.visible = not interaction_open and equipped_firearms.size() >= 2
+        firearm_cycle_button.disabled = false
+        vigor_cycle_button.visible = not interaction_open and equipped_vigors.size() >= 2
+        vigor_cycle_button.disabled = false
+        var can_reload := false
+        if fire_unlocked:
+            var active_firearm := Arsenal.firearm_upgraded(current_firearm_id, int(run_model.get("weapon_upgrades").get(current_firearm_id, 0)))
+            var ammo_type := str(active_firearm.get("ammo_type", "pistol"))
+            var magazine_size := int(active_firearm.get("magazine", 8))
+            var loaded_ammo := int(magazine_ammo.get(current_firearm_id, magazine_size))
+            can_reload = loaded_ammo < magazine_size and int(ammo_reserves.get(ammo_type, 0)) > 0
+        reload_button.visible = not interaction_open and (can_reload or reload_in_progress)
+        reload_button.disabled = reload_in_progress or not can_reload
+        reload_button.text = "LOADING" if reload_in_progress else "RELOAD"
+        firearm_cycle_button.text = "GUN · " + current_weapon.to_upper().substr(0, 5)
+        vigor_cycle_button.text = "VIGOR · " + Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 5)
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
@@ -1235,10 +1242,9 @@ func _update_interaction_target() -> void:
             _close_interaction()
         interaction_target = next_target
     if is_instance_valid(interact_button):
-        # Persistent contextual Interact button: disabled outside a valid
-        # interaction radius, enabled and relabelled when a target is nearby.
-        interact_button.visible = true
-        interact_button.disabled = interaction_target.is_empty() or interaction_open
+        # Show only when a usable target is inside interaction range.
+        interact_button.visible = not interaction_target.is_empty() and not interaction_open
+        interact_button.disabled = not interact_button.visible
         if interaction_target.is_empty():
             interact_button.text = "INTERACT"
         elif interaction_target == "pickup":
