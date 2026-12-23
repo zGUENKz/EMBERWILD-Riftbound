@@ -804,7 +804,11 @@ func _run() -> void:
             var player_threat_root := combat_player.get_node_or_null("MeleeThreatIndicators") as Node3D
             var melee_threat_indicator := combat_enemy.get("melee_threat_indicator") as MeshInstance3D
             _expect(float(combat_enemy.get("attack_windup")) > 0.0 and is_instance_valid(melee_threat_indicator) and melee_threat_indicator.visible, "Melee windup shows a Spider-Sense direction indicator on the player")
-            _expect(player_threat_root != null and melee_threat_indicator.position.z < 0.0, "Melee threat indicator points toward the attacking enemy")
+            var expected_threat_direction: Vector3 = combat_enemy.global_position - combat_player.global_position
+            expected_threat_direction.y = 0.0
+            var actual_threat_direction: Vector3 = player_threat_root.to_global(melee_threat_indicator.position) - combat_player.global_position if player_threat_root != null else Vector3.ZERO
+            actual_threat_direction.y = 0.0
+            _expect(player_threat_root != null and actual_threat_direction.length_squared() > 0.001 and actual_threat_direction.normalized().dot(expected_threat_direction.normalized()) > 0.98, "Melee threat indicator points toward the attacking enemy")
             _expect(combat_enemy.get("attack_telegraph") == null or not (combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Melee windup no longer displays a ground marker beneath the enemy")
             _expect(int(visual_slice.get("player_health")) == health_before_telegraph, "Melee windup does not damage the player before its telegraph completes")
             combat_enemy.call("_resolve_pending_attack")
@@ -815,7 +819,7 @@ func _run() -> void:
             ranged_test_enemy.set("game", visual_slice)
             ranged_test_enemy.set("target", combat_player)
             ranged_test_enemy.set("is_ranged", true)
-            ranged_test_enemy.global_position = combat_player.global_position + Vector3(4.0, 0.0, 0.0)
+            ranged_test_enemy.position = combat_player.global_position + Vector3(4.0, 0.0, 0.0)
             visual_slice.add_child(ranged_test_enemy)
             await process_frame
             ranged_test_enemy.call("_begin_attack_windup", "ranged", 0.48, Vector3(1.0, 0.0, 0.0))
