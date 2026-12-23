@@ -144,19 +144,30 @@ func _run() -> void:
 
         var run_model: RefCounted = run_model_script.new()
         run_model.call("begin_run", 424242, 0)
-        _expect(StageData.ROOM_IDS.size() == 9 and StageData.ROOM_CENTERS.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Central stage data defines one center and visual tint for every room")
-        _expect(StageData.ROOM_LINKS.size() == StageData.ROOM_IDS.size() and StageData.CORRIDOR_LINKS.size() == 7, "Stage graph and physical corridor links are maintained in one data catalog")
-        for room_id in StageData.ROOM_IDS:
-            _expect(StageData.ROOM_LINKS.has(room_id) and StageData.ROOM_CENTERS.has(room_id) and StageData.ROOM_TINTS.has(room_id), "Stage room %s has graph, position and visual data" % room_id)
-        for corridor in StageData.CORRIDOR_LINKS:
-            _expect(str(corridor[1]) in StageData.ROOM_LINKS[str(corridor[0])], "Physical corridor %s to %s matches a traversable graph edge" % [corridor[0], corridor[1]])
-        _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size(), "Roguelite run graph uses the shared stage room catalog")
-        var first_shop: String = str(run_model.get("merchant_room_id"))
-        _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a valid branch socket")
         var first_graph: Array = run_model.get("rooms").duplicate(true)
-        var first_miniboss_room := str(run_model.get("miniboss_room_id"))
+        var first_centers: Dictionary = run_model.get("room_centers").duplicate(true)
+        var first_corridors: Array = run_model.call("get_corridor_links")
+        _expect(StageData.ROOM_IDS.size() == 9 and first_centers.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Generated stage defines a coordinate and visual tint for every room")
+        _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size() and first_corridors.size() >= 7, "Procedural graph contains every room and a connected corridor network")
+        var graph_lookup: Dictionary = {}
+        for room in first_graph:
+            graph_lookup[str(room.get("id"))] = room.get("links", []).duplicate()
+        for room_id in StageData.ROOM_IDS:
+            _expect(graph_lookup.has(room_id) and first_centers.has(room_id) and StageData.ROOM_TINTS.has(room_id), "Generated room %s has graph, position and visual data" % room_id)
+            for neighbor in graph_lookup.get(room_id, []):
+                _expect(graph_lookup.get(str(neighbor), []).has(room_id), "Generated graph edge %s to %s is bidirectional" % [room_id, neighbor])
+        _expect(run_model.call("_has_route", graph_lookup, "entrance", "rift_sanctum"), "Every generated stage has a guaranteed entrance-to-boss route")
+        var first_shop: String = str(run_model.get("merchant_room_id"))
+        _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a reachable branch socket")
+        run_model.call("begin_run", 424242, 0)
+        _expect(run_model.get("rooms") == first_graph and run_model.get("room_centers") == first_centers and run_model.call("get_corridor_links") == first_corridors, "Same seed exactly reproduces graph, layout and corridors")
+        run_model.call("begin_run", 424243, 0)
+        _expect(run_model.get("room_centers") != first_centers or run_model.get("rooms") != first_graph, "Different seeds produce a different stage layout or topology")
+        _expect(run_model.call("get_zone_firearm_pool") == ["broadsider_pistol"], "Zone 1 Early Game restricts firearm drops to the Broadsider Pistol")
+        _expect(run_model.call("get_zone_vigor_pool").size() == 2 and "devils_kiss" in run_model.call("get_zone_vigor_pool") and "possession" in run_model.call("get_zone_vigor_pool"), "Zone 1 Early Game restricts Vigor drops to Devil's Kiss and Possession")
         run_model.call("begin_run", 424242, 0)
         _expect(str(run_model.get("merchant_room_id")) == first_shop, "Same run seed reproduces merchant placement")
+        var first_miniboss_room := str(run_model.get("miniboss_room_id"))
         var miniboss_reward_model: RefCounted = run_model_script.new()
         miniboss_reward_model.call("begin_run", 424243, 0)
         miniboss_reward_model.set("current_room_id", "elite")
