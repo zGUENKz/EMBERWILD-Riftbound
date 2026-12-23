@@ -119,7 +119,7 @@ func _run() -> void:
         run_model.call("equip_firearm", "broadsider_pistol")
         run_model.call("equip_vigor", "shock_jockey")
         var checkpoint_data: Dictionary = run_model.call("checkpoint_save_data")
-        _expect(checkpoint_data.get("run_items", []).has("rift_pistol") and checkpoint_data.get("run_items", []).has("volt_surge"), "SAFE snapshot includes the acquired weapon and power loadout")
+        _expect(checkpoint_data.get("run_items", []).has("broadsider_pistol") and checkpoint_data.get("run_items", []).has("shock_jockey"), "SAFE snapshot includes the acquired weapon and power loadout")
         _expect(int(checkpoint_data.get("profile_version", 0)) == 8 and str(checkpoint_data.get("save_point_id")) == "checkpoint" and bool(checkpoint_data.get("checkpoint_activated")), "Checkpoint profile v8 records the explicit save point and separate two-slot loadouts")
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 13, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
