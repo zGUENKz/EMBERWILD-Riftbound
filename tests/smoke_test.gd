@@ -532,6 +532,7 @@ func _run() -> void:
         for record in container_records:
             seen_drops.append(str(record.get("drop_kind")))
         _expect(not seen_drops.has("firearm") and seen_drops.has("salts") and seen_drops.any(func(kind: String) -> bool: return kind.begins_with("ammo_")) and not seen_drops.has("vigor") and not seen_drops.has("volt"), "Containers drop typed ammo, Salts and supplies but never firearms or Vigors")
+        _expect(not seen_drops.has("ammo_light") and not seen_drops.has("ammo_shells") and not seen_drops.has("ammo_rifle") and not seen_drops.has("ammo_heavy") and not seen_drops.has("ammo_explosive"), "Zone 1 containers cannot drop ammunition for firearms that have not entered progression")
         # Compare two fresh generations from the same explicit RNG seed. The
         # initial scene setup may already have consumed RNG values before this test.
         loot_rng.seed = loot_seed
