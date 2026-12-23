@@ -613,7 +613,8 @@ func collect_run_currency(amount: int) -> void:
 
 func _build_roguelite_ui() -> void:
     var layer := CanvasLayer.new()
-    layer.layer = 5
+    # Keep gameplay controls above the 3D world and all scene-level canvases.
+    layer.layer = 20
     add_child(layer)
     run_hud = Label.new()
     run_hud.position = Vector2(10, 20)
@@ -682,39 +683,60 @@ func _build_roguelite_ui() -> void:
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 253), Vector2(164, 16), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(58, 20), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.position = Vector2(-116, 38)
-    reload_button.size = Vector2(58, 20)
-    firearm_cycle_button = _stage_button(layer, "GUN", Vector2.ZERO, Vector2(48, 18), _cycle_firearm)
+    firearm_cycle_button = _stage_button(layer, "GUN: LOCKED", Vector2.ZERO, Vector2(88, 34), _cycle_firearm)
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.position = Vector2(-116, 62)
-    firearm_cycle_button.size = Vector2(48, 18)
-    vigor_cycle_button = _stage_button(layer, "VIGOR", Vector2.ZERO, Vector2(48, 18), _cycle_vigor)
+    vigor_cycle_button = _stage_button(layer, "VIGOR: LOCKED", Vector2.ZERO, Vector2(88, 34), _cycle_vigor)
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.position = Vector2(-62, 62)
-    vigor_cycle_button.size = Vector2(48, 18)
-    interact_button = _stage_button(layer, "INTERACT", Vector2.ZERO, Vector2(82, 24), _interact)
+    interact_button = _stage_button(layer, "INTERACT", Vector2.ZERO, Vector2(120, 40), _interact)
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-    interact_button.position = Vector2(-41, -30)
-    interact_button.visible = false
+    interact_button.visible = true
     pickup_slot_one_button = _stage_button(layer, "SWAP SLOT 1", Vector2(300, 61), Vector2(164, 24), func(): _confirm_equipment_pickup(0))
     pickup_slot_two_button = _stage_button(layer, "SWAP SLOT 2", Vector2(300, 89), Vector2(164, 24), func(): _confirm_equipment_pickup(1))
     pickup_cancel_button = _stage_button(layer, "CANCEL", Vector2(300, 117), Vector2(164, 24), _close_interaction)
-    # FIRE and VOLT are real combat actions. Keep their touch controls in the
-    # mobile HUD; _restore_run_loadout() gates each one by its unlock state.
+    # Reflow the action dock against the live logical viewport. This avoids
+    # relying on fixed pixel coordinates across tablet aspect ratios.
+    if not get_viewport().size_changed.is_connected(_layout_mobile_action_controls):
+        get_viewport().size_changed.connect(_layout_mobile_action_controls)
+    _layout_mobile_action_controls()
+    # FIRE and VOLT remain visible while locked and become active on unlock.
     _refresh_run_ui()
+
+func _layout_mobile_action_controls() -> void:
+    if not is_instance_valid(reload_button):
+        return
+    reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    reload_button.position = Vector2(-194, 38)
+    reload_button.size = Vector2(88, 34)
+    firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    firearm_cycle_button.position = Vector2(-194, 76)
+    firearm_cycle_button.size = Vector2(88, 34)
+    vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    vigor_cycle_button.position = Vector2(-100, 76)
+    vigor_cycle_button.size = Vector2(88, 34)
+    interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+    interact_button.position = Vector2(-60, -52)
+    interact_button.size = Vector2(120, 40)
+
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
     var button := Button.new()
     button.text = caption
     button.position = at
     button.size = dimensions
-    button.add_theme_font_size_override("font_size", 7)
+    button.custom_minimum_size = dimensions
+    button.add_theme_font_size_override("font_size", 9)
     button.add_theme_color_override("font_color", Color("#fff0ce"))
+    button.add_theme_color_override("font_disabled_color", Color("#d8c7a2"))
+    button.focus_mode = Control.FOCUS_NONE
+    button.z_index = 30
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#142c36")
     style.border_color = Color("#c9a264")
     style.set_border_width_all(2)
-    style.set_corner_radius_all(0)
+    style.set_corner_radius_all(4)
     button.add_theme_stylebox_override("normal", style)
+    button.add_theme_stylebox_override("hover", style)
+    button.add_theme_stylebox_override("pressed", style)
+    button.add_theme_stylebox_override("disabled", style)
     button.pressed.connect(action)
     parent.add_child(button)
     return button
@@ -1783,9 +1805,14 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     var button := combat_touch_layer.get_node_or_null("Touch_" + action_name)
     if button != null:
         button.visible = unlocked
-    for child in combat_touch_layer.get_children():
-        if child is Label and child.text == action_name.to_upper():
-            child.visible = unlocked
+    if button != null:
+        button.visible = true
+        button.modulate = Color(1, 1, 1, 1) if unlocked else Color(0.58, 0.58, 0.58, 0.9)
+    var action_label := combat_touch_layer.get_node_or_null("Label_" + action_name)
+    if action_label is Label:
+        action_label.visible = true
+        action_label.text = action_name.to_upper() if unlocked else action_name.to_upper() + " · LOCK"
+        action_label.add_theme_color_override("font_color", Color("#fff0ce") if unlocked else Color("#c5b99f"))
 
 func _read_profile() -> Dictionary:
     if not FileAccess.file_exists(PROFILE_PATH):
