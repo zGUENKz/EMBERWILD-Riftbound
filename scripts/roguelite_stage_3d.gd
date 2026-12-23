@@ -8,7 +8,7 @@ const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
-const ROOM_CENTERS := StageData.ROOM_CENTERS
+var room_centers: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
 
 var run_model: RefCounted
@@ -102,9 +102,10 @@ func _ready() -> void:
     else:
         run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
+    room_centers = run_model.get("room_centers").duplicate(true)
     # A loaded checkpoint starts a fresh temporary run; its seed drives every
     # stage-side random decision, including merchant stock and ground loot.
-    stage_rng.seed = int(run_model.get("seed_value"))
+    stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
     super._ready()
     # A Sanctum Continue must rebuild the return portal in the detached
     # overworld so the player can leave and later re-enter the Hub.
@@ -116,7 +117,7 @@ func _ready() -> void:
     player_health = _max_player_health()
     run_damage_bonus = 0
     shield_value = _max_shield()
-    player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
+    player.global_position = room_centers[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
     _build_room_gates()
     _enter_room(active_room_id, true)
@@ -192,7 +193,7 @@ func _build_world() -> void:
         _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
         _room_landmark(room_id, center)
 
-    for link in StageData.CORRIDOR_LINKS:
+    for link in run_model.call("get_corridor_links"):
         var from_center: Vector3 = ROOM_CENTERS[link[0]]
         var to_center: Vector3 = ROOM_CENTERS[link[1]]
         var offset := to_center - from_center
@@ -216,19 +217,38 @@ func _build_world() -> void:
         corridor.add_child(collision)
         _box("Corridor brass inlay", midpoint + Vector3(0, 0.035, 0), Vector3(0.18, 0.06, length), Color("#c49a5b"), false)
 
-    # Large architectural arch and a visible Rift aperture at the far end.
-    _box("Cloudreach monumental arch left", Vector3(-3.0, 2.6, -139.0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
-    _box("Cloudreach monumental arch right", Vector3(3.0, 2.6, -139.0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
-    _box("Cloudreach monumental arch crown", Vector3(0, 5.2, -139.0), Vector3(6.8, 0.8, 1.0), Color("#bd965c"), true)
-    _box("Rift portal", Vector3(0, 2.4, -139.55), Vector3(3.8, 4.2, 0.08), Color("#9465c4"), false)
+    # The Rift aperture follows the generated Guardian room instead of a fixed world coordinate.
+    var rift_center: Vector3 = room_centers["guardian"] + Vector3(0, 0, -8.0)
+    _box("Cloudreach monumental arch left", rift_center + Vector3(-3.0, 2.6, 0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
+    _box("Cloudreach monumental arch right", rift_center + Vector3(3.0, 2.6, 0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
+    _box("Cloudreach monumental arch crown", rift_center + Vector3(0, 5.2, 0), Vector3(6.8, 0.8, 1.0), Color("#bd965c"), true)
+    _box("Rift portal", rift_center + Vector3(0, 2.4, -0.55), Vector3(3.8, 4.2, 0.08), Color("#9465c4"), false)
     var rift_light := OmniLight3D.new()
-    rift_light.position = Vector3(0, 2.0, -139.0)
+    rift_light.position = rift_center + Vector3(0, 2.0, 0)
     rift_light.light_color = Color("#9465c4")
     rift_light.light_energy = 1.6
     rift_light.omni_range = 7.0
     world_root.add_child(rift_light)
 
+    _populate_procedural_room_cover()
     _populate_stage_loot()
+
+func _populate_procedural_room_cover() -> void:
+    # Per-room RNG streams keep cover placement independent from loot and enemy rolls.
+    for room_id in StageData.ROOM_IDS:
+        if room_id in ["entrance", "checkpoint", "rift_sanctum"]:
+            continue
+        var room_rng := RandomNumberGenerator.new()
+        room_rng.seed = int(run_model.get("seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
+        var center: Vector3 = room_centers[room_id]
+        var cover_count := room_rng.randi_range(1, 3)
+        for cover_index in range(cover_count):
+            var offset := Vector3(room_rng.randf_range(-7.0, 7.0), 0.75, room_rng.randf_range(-7.0, 7.0))
+            if absf(offset.x) < 3.2 and absf(offset.z) < 3.2:
+                offset.x = 6.0 if offset.x >= 0.0 else -6.0
+            var size := Vector3(room_rng.randf_range(1.8, 2.8), room_rng.randf_range(1.1, 1.7), room_rng.randf_range(1.3, 2.2))
+            var cover_tint: Color = ROOM_TINTS[room_id].darkened(0.18 + room_rng.randf_range(0.0, 0.12))
+            _box("Procedural cover %s %d" % [room_id, cover_index], center + offset, size, cover_tint, true)
 
 func _populate_stage_loot() -> void:
     stage_container_records.clear()
