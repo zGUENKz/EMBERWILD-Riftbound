@@ -95,14 +95,15 @@ var firearm_cycle_button: Button
 var vigor_cycle_button: Button
 var room_notice: Label
 var interact_button: Button
-var pickup_slot_one_button: Button
-var pickup_slot_two_button: Button
-var pickup_cancel_button: Button
 var close_interaction_button: Button
 var interaction_panel: Panel
 var interaction_title: Label
 var interaction_target := ""
 var interaction_open := false
+var firearm_hold_timer: Timer
+var vigor_hold_timer: Timer
+var firearm_hold_consumed := false
+var vigor_hold_consumed := false
 var death_handled := false
 var victory := false
 var profile_saved := false
@@ -683,16 +684,29 @@ func _build_roguelite_ui() -> void:
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 253), Vector2(164, 16), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button = _stage_button(layer, "GUN", Vector2.ZERO, Vector2(64, 22), _cycle_firearm)
+    firearm_cycle_button = _stage_button(layer, "GUN", Vector2.ZERO, Vector2(64, 22), _on_firearm_cycle_button_pressed)
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button = _stage_button(layer, "VIGOR", Vector2.ZERO, Vector2(64, 22), _cycle_vigor)
+    firearm_cycle_button.button_down.connect(_on_firearm_cycle_button_down)
+    firearm_cycle_button.button_up.connect(_on_firearm_cycle_button_up)
+    vigor_cycle_button = _stage_button(layer, "VIGOR", Vector2.ZERO, Vector2(64, 22), _on_vigor_cycle_button_pressed)
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    vigor_cycle_button.button_down.connect(_on_vigor_cycle_button_down)
+    vigor_cycle_button.button_up.connect(_on_vigor_cycle_button_up)
+    firearm_hold_timer = Timer.new()
+    firearm_hold_timer.name = "FirearmPickupHoldTimer"
+    firearm_hold_timer.one_shot = true
+    firearm_hold_timer.wait_time = 0.48
+    add_child(firearm_hold_timer)
+    firearm_hold_timer.timeout.connect(_on_firearm_hold_timeout)
+    vigor_hold_timer = Timer.new()
+    vigor_hold_timer.name = "VigorPickupHoldTimer"
+    vigor_hold_timer.one_shot = true
+    vigor_hold_timer.wait_time = 0.48
+    add_child(vigor_hold_timer)
+    vigor_hold_timer.timeout.connect(_on_vigor_hold_timeout)
     interact_button = _stage_button(layer, "INTERACT", Vector2.ZERO, Vector2(104, 34), _interact)
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
     interact_button.visible = false
-    pickup_slot_one_button = _stage_button(layer, "SWAP SLOT 1", Vector2(300, 61), Vector2(164, 24), func(): _confirm_equipment_pickup(0))
-    pickup_slot_two_button = _stage_button(layer, "SWAP SLOT 2", Vector2(300, 89), Vector2(164, 24), func(): _confirm_equipment_pickup(1))
-    pickup_cancel_button = _stage_button(layer, "CANCEL", Vector2(300, 117), Vector2(164, 24), _close_interaction)
     # Reflow the action dock against the live logical viewport. This avoids
     # relying on fixed pixel coordinates across tablet aspect ratios.
     if not get_viewport().size_changed.is_connected(_layout_mobile_action_controls):
@@ -1106,18 +1120,13 @@ func _refresh_run_ui() -> void:
         ammo_hud.text = "%s  %d/%d  RESERVE %d" % [current_weapon.to_upper(), int(magazine_ammo.get(current_firearm_id, int(firearm.get("magazine", 8)))), int(firearm.get("magazine", 8)), int(ammo_reserves.get(ammo_type, 0))]
     else:
         ammo_hud.text = "SKY-HOOK  ·  MELEE ONLY"
-    var pickup_menu := interaction_open and interaction_target == "pickup"
     var merchant_menu := interaction_open and interaction_target == "merchant"
     var checkpoint_menu := interaction_open and interaction_target == "checkpoint"
     var sanctum_menu := interaction_open and interaction_target == "sanctum"
     var armory_menu := interaction_open and interaction_target == "armory"
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = interaction_open
-        if pickup_menu and is_instance_valid(pending_equipment_pickup):
-            var pickup_kind := str(pending_equipment_pickup.get("item_kind"))
-            var pickup_id := str(pending_equipment_pickup.get("item_id"))
-            interaction_title.text = (Arsenal.firearm_name(pickup_id) if pickup_kind == "firearm" else Arsenal.vigor_name(pickup_id)).to_upper()
-        elif merchant_menu:
+        if merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
             interaction_title.text = "RIFT SANCTUM · %d SIGILS" % int(run_model.get("boss_skill_points"))
@@ -1141,8 +1150,8 @@ func _refresh_run_ui() -> void:
         reload_button.visible = not interaction_open and (can_reload or reload_in_progress)
         reload_button.disabled = reload_in_progress or not can_reload
         reload_button.text = "LOADING" if reload_in_progress else "RELOAD"
-        firearm_cycle_button.text = "GUN"
-        vigor_cycle_button.text = "VIGOR"
+        firearm_cycle_button.text = "HOLD GUN" if _has_pending_full_equipment_pickup("firearm") else "GUN"
+        vigor_cycle_button.text = "HOLD VIGOR" if _has_pending_full_equipment_pickup("vigor") else "VIGOR"
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
@@ -1208,13 +1217,7 @@ func _refresh_run_ui() -> void:
         vitality_button.disabled = hp_cost < 0
         salt_capacity_button.disabled = salt_cost < 0
         shield_button.disabled = shield_cost < 0
-        var has_pending_pickup := pickup_menu and is_instance_valid(pending_equipment_pickup)
-        var pickup_is_firearm := has_pending_pickup and str(pending_equipment_pickup.get("item_kind")) == "firearm"
-        var pickup_slots_full := equipped_firearms.size() >= 2 if pickup_is_firearm else equipped_vigors.size() >= 2
-        pickup_slot_one_button.visible = false
-        pickup_slot_two_button.visible = false
-        pickup_cancel_button.visible = false
-        close_interaction_button.visible = interaction_open and not pickup_menu
+        close_interaction_button.visible = interaction_open
 func _update_interaction_target() -> void:
     var next_target := ""
     if in_archive_zone:
@@ -1235,8 +1238,6 @@ func _update_interaction_target() -> void:
     if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
         if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
-    if next_target.is_empty() and is_instance_valid(pending_equipment_pickup) and player.global_position.distance_to(pending_equipment_pickup.global_position) <= 2.4:
-        next_target = "pickup"
     if next_target != interaction_target:
         if interaction_open:
             _close_interaction()
@@ -1247,8 +1248,6 @@ func _update_interaction_target() -> void:
         interact_button.disabled = not interact_button.visible
         if interaction_target.is_empty():
             interact_button.text = "INTERACT"
-        elif interaction_target == "pickup":
-            interact_button.text = "SWAP"
         elif interaction_target == "merchant":
             interact_button.text = "SHOP"
         elif interaction_target == "checkpoint":
@@ -1264,9 +1263,6 @@ func _update_interaction_target() -> void:
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
-        return
-    if interaction_target == "pickup":
-        _confirm_equipment_pickup(-1)
         return
     if interaction_target == "archive_portal":
         _enter_archive_zone()
@@ -1296,18 +1292,78 @@ func _open_equipment_pickup() -> void:
     # Kept as a compatibility entry point: a full loadout swaps the currently selected slot.
     _confirm_equipment_pickup(-1)
 
-func _confirm_equipment_pickup(slot_index: int) -> void:
+func _has_pending_full_equipment_pickup(kind: String) -> bool:
     if not is_instance_valid(pending_equipment_pickup):
-        _close_interaction()
+        return false
+    if str(pending_equipment_pickup.get("item_kind")) != kind:
+        return false
+    if not is_instance_valid(player) or player.global_position.distance_to(pending_equipment_pickup.global_position) > 2.4:
+        return false
+    var item_id := str(pending_equipment_pickup.get("item_id"))
+    if kind == "firearm":
+        return equipped_firearms.size() >= 2 and not unlocked_firearms.has(item_id)
+    if kind == "vigor":
+        return equipped_vigors.size() >= 2 and not unlocked_vigors.has(item_id)
+    return false
+
+func _on_firearm_cycle_button_down() -> void:
+    firearm_hold_consumed = false
+    if _has_pending_full_equipment_pickup("firearm") and is_instance_valid(firearm_hold_timer):
+        firearm_hold_timer.start()
+
+func _on_firearm_cycle_button_up() -> void:
+    if is_instance_valid(firearm_hold_timer):
+        firearm_hold_timer.stop()
+
+func _on_firearm_cycle_button_pressed() -> void:
+    if firearm_hold_consumed:
+        firearm_hold_consumed = false
+        return
+    _on_firearm_cycle_button_up()
+    _cycle_firearm()
+
+func _on_firearm_hold_timeout() -> void:
+    if _has_pending_full_equipment_pickup("firearm"):
+        firearm_hold_consumed = true
+        _confirm_equipment_pickup(-1)
+
+func _on_vigor_cycle_button_down() -> void:
+    vigor_hold_consumed = false
+    if _has_pending_full_equipment_pickup("vigor") and is_instance_valid(vigor_hold_timer):
+        vigor_hold_timer.start()
+
+func _on_vigor_cycle_button_up() -> void:
+    if is_instance_valid(vigor_hold_timer):
+        vigor_hold_timer.stop()
+
+func _on_vigor_cycle_button_pressed() -> void:
+    if vigor_hold_consumed:
+        vigor_hold_consumed = false
+        return
+    _on_vigor_cycle_button_up()
+    _cycle_vigor()
+
+func _on_vigor_hold_timeout() -> void:
+    if _has_pending_full_equipment_pickup("vigor"):
+        vigor_hold_consumed = true
+        _confirm_equipment_pickup(-1)
+
+func _confirm_equipment_pickup(slot_index: int = -1) -> void:
+    if not is_instance_valid(pending_equipment_pickup):
         return
     var pickup := pending_equipment_pickup
     var kind := str(pickup.get("item_kind"))
-    var item_id := str(pickup.get("item_id"))
-    collect_item_pickup(kind, item_id, int(pickup.get("amount")), slot_index)
+    if not _has_pending_full_equipment_pickup(kind):
+        return
+    collect_item_pickup(kind, str(pickup.get("item_id")), int(pickup.get("amount")), slot_index)
+    nearby_equipment_pickups.erase(pickup)
     _on_run_drop_collected(pickup)
     pending_equipment_pickup = null
-    interaction_target = ""
-    interaction_open = false
+    pickup.queue_free()
+    for candidate in nearby_equipment_pickups:
+        if is_instance_valid(candidate) and _has_pending_full_equipment_pickup(str(candidate.get("item_kind"))):
+            pending_equipment_pickup = candidate
+            break
     _refresh_run_ui()
 
 func _on_equipment_pickup_entered(pickup: Area3D) -> void:
@@ -1320,12 +1376,15 @@ func _on_equipment_pickup_entered(pickup: Area3D) -> void:
     var already_owned := unlocked_firearms.has(pickup_id) if pickup_kind == "firearm" else unlocked_vigors.has(pickup_id)
     var equipped_count := equipped_firearms.size() if pickup_kind == "firearm" else equipped_vigors.size()
     if already_owned or equipped_count < 2:
-        pending_equipment_pickup = pickup
-        _confirm_equipment_pickup(-1)
+        collect_item_pickup(pickup_kind, pickup_id, int(pickup.get("amount")))
+        nearby_equipment_pickups.erase(pickup)
+        _on_run_drop_collected(pickup)
         pickup.queue_free()
+        _refresh_run_ui()
         return
     if not is_instance_valid(pending_equipment_pickup):
         pending_equipment_pickup = pickup
+    _refresh_run_ui()
 
 func _on_equipment_pickup_exited(pickup: Area3D) -> void:
     nearby_equipment_pickups.erase(pickup)
@@ -1333,10 +1392,11 @@ func _on_equipment_pickup_exited(pickup: Area3D) -> void:
         pending_equipment_pickup = null
         for candidate in nearby_equipment_pickups:
             if is_instance_valid(candidate):
-                pending_equipment_pickup = candidate
-                break
-        if interaction_open and interaction_target == "pickup":
-            _close_interaction()
+                var candidate_kind := str(candidate.get("item_kind"))
+                if _has_pending_full_equipment_pickup(candidate_kind):
+                    pending_equipment_pickup = candidate
+                    break
+        _refresh_run_ui()
 
 func _close_interaction() -> void:
     interaction_open = false
