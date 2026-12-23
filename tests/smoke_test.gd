@@ -252,6 +252,18 @@ func _run() -> void:
         var archive_scene: PackedScene = load("res://scenes/cloudreach_archive_zone.tscn")
         _expect(archive_scene != null, "Post-boss central refuge is a dedicated loadable PackedScene")
         var stage_player: CharacterBody3D = roguelite.get("player")
+        var feedback_enemy: CharacterBody3D = CharacterBody3D.new()
+        feedback_enemy.set_script(load("res://scripts/enemy_3d.gd"))
+        feedback_enemy.set("game", roguelite)
+        feedback_enemy.set("target", stage_player)
+        roguelite.add_child(feedback_enemy)
+        await process_frame
+        feedback_enemy.call("take_damage", 13)
+        var damage_feedback: Label3D = feedback_enemy.get("last_damage_feedback")
+        _expect(damage_feedback is Label3D and damage_feedback.text == "-13", "Enemy hits create readable floating damage feedback")
+        _expect(damage_feedback != null and damage_feedback.billboard == BaseMaterial3D.BILLBOARD_ENABLED and damage_feedback.no_depth_test, "Damage feedback faces the camera and stays legible over combat geometry")
+        feedback_enemy.queue_free()
+        await process_frame
         _expect(roguelite.get("run_model").get("run_items").is_empty() and not bool(roguelite.get("fire_unlocked")) and not bool(roguelite.get("volt_unlocked")), "A fresh campaign starts with no weapons or special powers")
         _expect(float(roguelite.call("_max_shield")) == 0.0 and float(roguelite.get("shield_value")) == 0.0, "A fresh campaign starts with no Shield capacity or Shield pool")
         roguelite.get("run_model").set("current_room_id", "checkpoint")

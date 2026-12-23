@@ -20,6 +20,10 @@ var vigor_cast_windup := 0.0
 var vigor_cast_pending := false
 var flash_time := 0.0
 var body_material: StandardMaterial3D
+var last_damage_feedback: Label3D
+
+static func damage_feedback_text(amount: int) -> String:
+    return "-%d" % maxi(0, amount)
 var base_body_color := Color('#76504a')
 
 func _ready() -> void:
@@ -294,11 +298,36 @@ func _fire_ranged_attack(offset: Vector3) -> void:
     projectile.direction = offset.normalized()
     game.add_child(projectile)
     projectile.global_position = global_position + Vector3(0, 1.0, 0) + projectile.direction * 0.65
+func _spawn_damage_feedback(amount: int) -> void:
+    var feedback := Label3D.new()
+    feedback.name = "DamageNumber"
+    feedback.text = damage_feedback_text(amount)
+    feedback.font_size = 42 if not is_boss else 54
+    feedback.outline_size = 9
+    feedback.outline_modulate = Color("#17232a")
+    feedback.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    feedback.no_depth_test = true
+    feedback.fixed_size = true
+    feedback.pixel_size = 0.012
+    feedback.modulate = Color("#f2d18a") if not is_boss and not is_miniboss else Color("#d7a5f0")
+    if is_boss:
+        feedback.modulate = Color("#ffbd83")
+    var float_height := 3.45 if is_boss else (2.75 if is_miniboss else 2.05)
+    game.add_child(feedback)
+    feedback.global_position = global_position + Vector3(0, float_height, 0)
+    last_damage_feedback = feedback
+    var tween := game.create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(feedback, "global_position:y", feedback.global_position.y + 0.8, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(feedback, "modulate:a", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+    tween.chain().tween_callback(feedback.queue_free)
+
 func take_damage(amount: int) -> void:
     if health <= 0 or not is_instance_valid(game):
         return
     health -= amount
     flash_time = 0.14
+    _spawn_damage_feedback(amount)
     if health <= 0:
         game.enemy_defeated(self)
         queue_free()
