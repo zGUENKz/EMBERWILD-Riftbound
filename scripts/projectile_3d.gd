@@ -50,11 +50,12 @@ func _physics_process(delta: float) -> void:
             enemy.take_damage(damage)
             queue_free()
             return
-    for prop in game.breakable_props.duplicate():
+    var breakable_props: Array[Node3D] = game.call("get_breakable_props")
+    for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
-            game.breakable_props.erase(prop)
+            breakable_props.erase(prop)
             continue
-        var prop_offset: Vector3 = prop.global_position - global_position
+        var prop_offset := prop.global_position - global_position
         var vertical_gap := absf((prop.global_position.y + 0.55) - global_position.y)
         prop_offset.y = 0.0
         if prop_offset.length() <= hit_radius + 0.22 and vertical_gap <= 1.1:
