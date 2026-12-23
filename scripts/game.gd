@@ -72,22 +72,18 @@ var return_button: Button
 var button_style: StyleBoxFlat
 
 func _ready() -> void:
-    randomize()
-    _load_progress()
-    _update_biome()
+    # The legacy 2D expedition is retired. Cloudreach is the only gameplay entry.
+    # Keep this lightweight root solely as the title/settings launcher.
+    button_style = StyleBoxFlat.new()
+    button_style.bg_color = Color("#142c36")
+    button_style.border_color = Color("#d2aa69")
+    button_style.set_border_width_all(2)
+    button_style.set_corner_radius_all(0)
     audio_manager = AudioManager.new()
     add_child(audio_manager)
-    audio_manager.set_music_enabled(music_setting)
-    audio_manager.set_sfx_enabled(sfx_setting)
-    visual_world = Node2D.new()
-    visual_world.set_script(VisualWorld)
-    visual_world.game = self
-    add_child(visual_world)
-    _spawn_player()
-    _build_ui()
+    audio_manager.set_music_enabled(false)
+    audio_manager.set_sfx_enabled(false)
     _build_title_menu()
-    gameplay_layer.visible = false
-    _refresh_ui()
 
 func _load_progress() -> void:
     var data: Dictionary = SaveSystem.load_game()
@@ -306,14 +302,12 @@ func _build_title_menu() -> void:
     menu_heading.add_theme_color_override("font_color", Color("#d9bd87"))
     panel.add_child(menu_heading)
 
-    menu_start_button = _button(panel, "CONTINUE" if has_save_data else "BEGIN JOURNEY", Vector2(17, 42), Vector2(141, 32))
+    menu_start_button = _button(panel, "ENTER CLOUDREACH", Vector2(17, 48), Vector2(141, 38))
     menu_start_button.add_theme_font_size_override("font_size", 10)
-    menu_start_button.pressed.connect(_enter_game)
-    preview_button = _button(panel, "CLOUDREACH RUN", Vector2(17, 80), Vector2(141, 32))
-    preview_button.pressed.connect(_open_3d_preview)
-    var settings := _button(panel, "SETTINGS", Vector2(17, 118), Vector2(141, 30))
+    menu_start_button.pressed.connect(_open_3d_preview)
+    var settings := _button(panel, "SETTINGS", Vector2(17, 96), Vector2(141, 30))
     settings.pressed.connect(_open_settings)
-    addon_lab_button = _button(panel, "ADD-ON LAB", Vector2(17, 154), Vector2(141, 28))
+    addon_lab_button = _button(panel, "ADD-ON LAB", Vector2(17, 134), Vector2(141, 28))
     addon_lab_button.pressed.connect(_open_addon_lab)
 
     var offline := Label.new()
@@ -357,7 +351,6 @@ func _build_title_menu() -> void:
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_settings)
     settings_panel.visible = false
-    audio_manager.play_sfx("menu")
 
 func _open_3d_preview() -> void:
     get_tree().change_scene_to_file("res://scenes/roguelite_stage_3d.tscn")
