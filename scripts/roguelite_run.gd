@@ -203,7 +203,7 @@ func set_firearm_loadout(slot_one: String, slot_two: String) -> bool:
     equipped_firearms = requested
     return true
 
-func equip_vigor_from_pickup(vigor_id: String) -> bool:
+func equip_vigor_from_pickup(vigor_id: String, replace_slot: int = 0) -> bool:
     if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
         return false
     if equipped_vigors.has(vigor_id):
@@ -211,8 +211,7 @@ func equip_vigor_from_pickup(vigor_id: String) -> bool:
     if equipped_vigors.size() < 2:
         equipped_vigors.append(vigor_id)
         return true
-    var replace_slot := equipped_vigors.find(equipped_vigors[0])
-    if replace_slot < 0:
+    if replace_slot < 0 or replace_slot >= equipped_vigors.size():
         replace_slot = 0
     equipped_vigors[replace_slot] = vigor_id
     return true
