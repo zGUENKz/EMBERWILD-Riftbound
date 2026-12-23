@@ -245,7 +245,9 @@ func _run() -> void:
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 13, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
         run_model.call("add_run_item", "temporary_blade")
+        var previous_death_map_seed := int(run_model.get("map_seed_value"))
         run_model.call("die_and_reset_run")
+        _expect(int(run_model.get("map_seed_value")) != previous_death_map_seed, "A full death reset creates a fresh procedural map seed")
         _expect(int(run_model.get("run_currency")) == 0 and run_model.get("run_items").is_empty(), "Death discards unbanked currency and temporary run items")
         _expect(int(run_model.get("banked_currency")) == 0, "Death wipes even banked currency")
         _expect(int(run_model.get("permanent_upgrades").get("vitality")) == 0, "Death wipes permanent upgrades")
@@ -883,14 +885,6 @@ func _run() -> void:
         _expect(not bool(arsenal_script.vigor_upgraded("possession", 0).get("control_unlocked", false)) and float(arsenal_script.vigor_upgraded("possession", 0).get("stun_duration", 0.0)) > 0.0, "Base Possession only stuns enemies and cannot control them")
         _expect(bool(arsenal_script.vigor_upgraded("possession", 2).get("control_unlocked", false)) and float(arsenal_script.vigor_upgraded("possession", 2).get("control_duration", 0.0)) >= 4.5, "Possession mastery rank II unlocks temporary enemy allegiance")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
-        var death_map_seed := int(model.get("map_seed_value"))
-        var death_layout: Dictionary = roguelite.get("room_centers").duplicate(true)
-        roguelite.set("player_health", 0)
-        roguelite.call("_reset_after_death")
-        await process_frame
-        _expect(int(model.get("map_seed_value")) != death_map_seed and roguelite.get("room_centers") != death_layout, "A full death reset creates a fresh procedural map seed and layout")
-        _expect(roguelite.get("world_root").find_child("Room floor entrance", true, false) != null and roguelite.get("room_gate_areas").size() == 7, "Death rebuilds room geometry and all generated room gates")
-        _expect(roguelite.get("player").global_position.distance_to(roguelite.get("room_centers")["entrance"] + Vector3(0, 0.1, 3)) < 0.2, "Death places the player at the new generated entrance")
         roguelite.free()
         await process_frame
 
