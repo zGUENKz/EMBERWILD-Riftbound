@@ -237,19 +237,39 @@ func _build_world() -> void:
     _populate_stage_loot()
 
 func _populate_procedural_room_cover() -> void:
-    # Per-room RNG streams keep cover placement independent from loot and enemy rolls.
+    # Stable per-room streams keep obstacle placement independent from loot/enemy RNG.
+    # A Continue after SAFE rest rebuilds exactly the same cover from map_seed_value.
     for room_id in StageData.ROOM_IDS:
-        if room_id in ["entrance", "checkpoint", "rift_sanctum"]:
+        if room_id in ["entrance", "checkpoint", "guardian", "rift_sanctum"]:
             continue
         var room_rng := RandomNumberGenerator.new()
-        room_rng.seed = int(run_model.get("seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
+        room_rng.seed = int(run_model.get("map_seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
         var center: Vector3 = room_centers[room_id]
         var cover_count := room_rng.randi_range(1, 3)
+        var placed_offsets: Array[Vector3] = []
         for cover_index in range(cover_count):
-            var offset := Vector3(room_rng.randf_range(-7.0, 7.0), 0.75, room_rng.randf_range(-7.0, 7.0))
-            if absf(offset.x) < 3.2 and absf(offset.z) < 3.2:
-                offset.x = 6.0 if offset.x >= 0.0 else -6.0
             var size := Vector3(room_rng.randf_range(1.8, 2.8), room_rng.randf_range(1.1, 1.7), room_rng.randf_range(1.3, 2.2))
+            var offset := Vector3.ZERO
+            var accepted := false
+            for attempt in range(40):
+                var candidate := Vector3(room_rng.randf_range(-7.0, 7.0), 0.75, room_rng.randf_range(-7.0, 7.0))
+                if absf(candidate.x) < 3.2 and absf(candidate.z) < 3.2:
+                    continue
+                if room_id == str(run_model.get("merchant_room_id")) and candidate.distance_to(Vector3(0, 0.75, -5.8)) < 5.5:
+                    continue
+                var overlaps := false
+                for previous in placed_offsets:
+                    if Vector2(candidate.x, candidate.z).distance_to(Vector2(previous.x, previous.z)) < 3.4:
+                        overlaps = true
+                        break
+                if overlaps:
+                    continue
+                offset = candidate
+                accepted = true
+                break
+            if not accepted:
+                continue
+            placed_offsets.append(offset)
             var cover_tint: Color = ROOM_TINTS[room_id].darkened(0.18 + room_rng.randf_range(0.0, 0.12))
             _box("Procedural cover %s %d" % [room_id, cover_index], center + offset, size, cover_tint, true)
 
