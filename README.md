@@ -6,12 +6,12 @@ Explore a connected chain of districts, fight through escalating encounters, bui
 
 ## Current direction (revised pre-1.0 design)
 
-The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2.md). The game is a Dead Cells-inspired stage roguelite with a semi-open district overworld and portal-loaded interior/encounter scenes. SAFE checkpoints and the post-boss Rift Sanctum are the only Continue save points. Quitting resumes the exact saved zone and progression; death wipes the entire campaign, including banked currency, upgrades, bosses and later-stage progress, and restarts at Cloudreach. Hades is a camera/composition/HUD reference; Halls of Torment informs combat readability, build variety and performance discipline. The original BioShock-trilogy-inspired pixel-art world retains its real 3D orthographic 3/4 camera.
+The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2.md). Save profile schema v8 separates the full campaign collection from two equipped firearm slots and two equipped Vigor slots. The game is a Dead Cells-inspired stage roguelite with a semi-open district overworld and portal-loaded interior/encounter scenes. SAFE checkpoints and the post-boss Rift Sanctum are the only Continue save points. Quitting resumes the exact saved zone and progression; death wipes the entire campaign, including banked currency, upgrades, bosses and later-stage progress, and restarts at Cloudreach. Hades is a camera/composition/HUD reference; Halls of Torment informs combat readability, build variety and performance discipline. The original BioShock-trilogy-inspired pixel-art world retains its real 3D orthographic 3/4 camera.
 
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - The main menu's **CLOUDREACH RUN** launches the new 3D Cloudreach roguelite vertical slice. The legacy camp/extraction campaign remains available as a fallback while the new campaign replaces it.
-- Cloudreach's current prototype has seven overworld traversal/encounter regions. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops and moves the travelling merchant to another valid socket. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
+- Cloudreach's current prototype has seven overworld traversal/encounter regions. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops, moves the travelling merchant and relocates the roaming miniboss to a different valid room in the same district. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
 - The current layout is still an early prototype. The first post-boss Portal now opens the central Rift Sanctum Hub; it is not a walkable overworld room. The Hub is unavailable until the first boss is defeated and is the post-boss save point.
 - Automated Godot 4.8 validation covers the stage graph, economy, explicit save-point validation, full-campaign death reset, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
@@ -25,12 +25,12 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
 - Interact: contextual SHOP / SAFE / SANCTUM / ARMORY / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss Hub and portal).
-- Firearm: unlocked by finding a firearm pickup; FIRE / F. Carry up to two firearms, dropped only by ranged enemies. Each has a finite magazine and a typed reserve; reload with RELOAD / R. Ammo drops from containers and ranged enemies using that ammo type. Travelling merchants sell ammo and Salt vials.
-- Firearm upgrades: only in the post-boss Sanctum Hub armory; use banked currency to improve each owned gun up to three ranks.
-- Miniboss: one appears in each district elite route; defeating it is the only way to obtain a Vigor.
-- Vigor: obtained only from miniboss drops; cast with VOLT / Q using Salts.
-- SAFEZONE: banked currency upgrades only HP (+20), Salt capacity (+20) and Shield (+1 charge); costs escalate by rank, with Shield starting at double the basic stat price.
-- Sanctum Hub: Boss Sigils buy special masteries; banked currency upgrades owned firearms. Each weapon has a distinct upgrade profile for magazine, damage, fire rate and reload speed.
+- Firearm: unlocked by finding a ranged-enemy firearm pickup; FIRE / F. Carry two equipped firearms at a time. A newly collected firearm can replace either equipped slot even when both are full; previously collected firearms remain in the campaign collection and can be re-equipped at SAFEZONE or the Hub. Each has a finite magazine and typed reserve; reload with RELOAD / R. Ammo drops from containers and ranged enemies using that ammo type. Travelling merchants sell ammo and Salt vials, never Shield upgrades.
+- Firearm upgrades: only in the post-boss Sanctum Hub armory; use banked currency to improve every firearm collected during the campaign up to three ranks, whether currently equipped or not.
+- Miniboss: each district has one roaming miniboss. It attacks with the Vigor it wields; defeating it drops that exact Vigor. After a SAFE rest, it relocates to a different random valid room in the same district.
+- Vigor: obtained only from miniboss drops; carry/equip at most two Vigors, just like firearms. Only equipped Vigors can be cast with VOLT / Q using Salts. Newly collected Vigors join the campaign collection; loadout changes are available only at SAFEZONE or the Hub. All collected Vigors can be upgraded in the Hub with Boss Sigils.
+- SAFEZONE: banked currency upgrades only HP (+20), Salt capacity (+20) and regenerating Shield capacity (+20 per rank). Shield begins regenerating after three seconds without taking another hit; merchants cannot sell Shield upgrades.
+- Sanctum Hub: Boss Sigils buy special masteries and Vigor-specific upgrades; banked currency upgrades every firearm collected during the campaign. Each weapon has a distinct upgrade profile for magazine, damage, fire rate and reload speed.
 
 **Legacy fallback campaign**
 - Potion: POTION button.
