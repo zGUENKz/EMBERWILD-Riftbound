@@ -1361,9 +1361,12 @@ func _confirm_equipment_pickup(slot_index: int = -1) -> void:
     pending_equipment_pickup = null
     pickup.queue_free()
     for candidate in nearby_equipment_pickups:
-        if is_instance_valid(candidate) and _has_pending_full_equipment_pickup(str(candidate.get("item_kind"))):
-            pending_equipment_pickup = candidate
+        if not is_instance_valid(candidate):
+            continue
+        pending_equipment_pickup = candidate
+        if _has_pending_full_equipment_pickup(str(candidate.get("item_kind"))):
             break
+        pending_equipment_pickup = null
     _refresh_run_ui()
 
 func _on_equipment_pickup_entered(pickup: Area3D) -> void:
