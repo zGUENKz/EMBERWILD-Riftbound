@@ -176,8 +176,7 @@ func equip_firearm(firearm_id: String, replace_slot: int = -1) -> bool:
     return true
 
 func equip_vigor(vigor_id: String, replace_slot: int = -1) -> bool:
-    # Runtime pickup grants are allowed anywhere; manual loadout changes remain SAFE/Hub-only.
-    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum" and replace_slot == -1:
+    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum":
         return false
     if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
         return false
@@ -202,6 +201,20 @@ func set_firearm_loadout(slot_one: String, slot_two: String) -> bool:
             return false
         requested.append(firearm_id)
     equipped_firearms = requested
+    return true
+
+func equip_vigor_from_pickup(vigor_id: String) -> bool:
+    if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
+        return false
+    if equipped_vigors.has(vigor_id):
+        return true
+    if equipped_vigors.size() < 2:
+        equipped_vigors.append(vigor_id)
+        return true
+    var replace_slot := equipped_vigors.find(equipped_vigors[0])
+    if replace_slot < 0:
+        replace_slot = 0
+    equipped_vigors[replace_slot] = vigor_id
     return true
 
 func claim_miniboss_vigor_reward() -> bool:
