@@ -246,6 +246,7 @@ func _run() -> void:
         _expect(roguelite.get("firearm_cycle_button") is Button and roguelite.get("firearm_cycle_button").visible and roguelite.get("firearm_cycle_button").disabled, "Firearm cycle control remains visible while the second slot is empty")
         _expect(roguelite.get("vigor_cycle_button") is Button and roguelite.get("vigor_cycle_button").visible and roguelite.get("vigor_cycle_button").disabled, "Vigor cycle control remains visible while the second slot is empty")
         _expect(roguelite.get("interact_button").z_index >= 50 and roguelite.get("interact_button").mouse_filter == Control.MOUSE_FILTER_STOP, "Contextual Interact control is raised above touch overlays and accepts taps")
+        _expect(not roguelite.get("interact_button").get_global_rect().intersects(roguelite.get("combat_touch_layer").get_node("Label_volt").get_global_rect()), "Interact button does not cover the Vigor touch action")
         _expect(roguelite.get("combat_touch_layer").visible and roguelite.get("combat_touch_layer").get_parent() is CanvasLayer and roguelite.get("combat_touch_layer").get_parent().layer == 19, "Mobile combat pad renders on its dedicated overlay layer")
         for action_name in ["attack", "dodge", "fire", "volt"]:
             var touch_control: TouchScreenButton = roguelite.get("combat_touch_layer").get_node_or_null("Touch_" + action_name)
