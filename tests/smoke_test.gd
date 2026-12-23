@@ -10,6 +10,11 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    var smoke_watchdog := create_timer(90.0)
+    smoke_watchdog.timeout.connect(func() -> void:
+        push_error("Gameplay smoke test watchdog expired after 90 seconds")
+        quit(1)
+    )
     var script_paths: Array[String] = [
         "res://scripts/game.gd",
         "res://scripts/roguelite_run.gd",
