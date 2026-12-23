@@ -311,6 +311,10 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
+        var environmental_enemy: Node3D = roguelite.get("enemies")[0]
+        _expect(bool(environmental_enemy.get("spawn_locked")), "Room enemies enter through a short environmental reveal before combat AI")
+        _expect(environmental_enemy.has_method("begin_environmental_spawn"), "Enemy supports an authored cover-to-combat spawn animation")
+        _expect(environmental_enemy.global_position.distance_to(stage_player.global_position) > 5.0, "Environmental spawn positions keep enemies out of the player's immediate space")
         _expect(roguelite.get("breakable_props").size() >= 10, "Cloudreach places destructible urns and supply crates along the route")
         _expect(not roguelite.get("run_drops").any(func(drop: Node3D) -> bool: return is_instance_valid(drop) and str(drop.get("item_kind")) == "firearm" and drop.global_position.distance_to(Vector3.ZERO) < 10.0), "New runs do not place a fixed weapon cache at the entrance")
         var loot_rng: RandomNumberGenerator = roguelite.get("stage_rng")
