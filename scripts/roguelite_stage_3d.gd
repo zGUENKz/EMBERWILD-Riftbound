@@ -1519,11 +1519,22 @@ func _physics_process(delta: float) -> void:
         _set_action_unlocked("fire", false)
         _set_action_unlocked("volt", false)
         player_health = 100
-        var old_merchant_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
-        if old_merchant_stall != null:
-            old_merchant_stall.queue_free()
-        _build_merchant_stall(room_centers[str(run_model.get("merchant_room_id"))])
-        _populate_stage_loot()
+        # A death starts a genuinely new run, so rebuild every world-space
+        # element from the new map seed rather than retaining the previous layout.
+        for gate in room_gate_areas:
+            if is_instance_valid(gate):
+                gate.queue_free()
+        room_gate_areas.clear()
+        if is_instance_valid(world_root):
+            for collision_node in world_root.find_children("*", "CollisionObject3D", true, false):
+                if collision_node is CollisionObject3D:
+                    collision_node.collision_layer = 0
+                    collision_node.collision_mask = 0
+            world_root.queue_free()
+        room_centers = run_model.get("room_centers").duplicate(true)
+        room_sizes = run_model.get("room_sizes").duplicate(true)
+        _build_world()
+        _build_room_gates()
         player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
         player.velocity = Vector3.ZERO
         interaction_open = false
