@@ -2,17 +2,13 @@ extends RefCounted
 class_name EmberRogueliteRun
 
 # Campaign state is split into transient run state and deliberate safe-point saves.
-const ROOM_IDS := ["entrance", "combat_01", "junction", "west_gallery", "east_foundry", "elite", "checkpoint", "guardian", "rift_sanctum"]
-const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
-const MINIBOSS_ROOMS := ["combat_01", "west_gallery", "east_foundry", "elite"]
+const StageData = preload("res://scripts/roguelite_stage_data.gd")
+const ROOM_IDS := StageData.ROOM_IDS
+const SHOP_SOCKETS := StageData.SHOP_SOCKETS
+const MINIBOSS_ROOMS := StageData.MINIBOSS_ROOMS
 const SAVE_VERSION := 8
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
-const STAGE_DATA := [
-    {"id":"cloudreach", "name":"Cloudreach", "district":"Floating Civic Quarter"},
-    {"id":"gilded_ward", "name":"Gilded Ward", "district":"The Grand Promenade"},
-    {"id":"undertow", "name":"The Undertow", "district":"Pressureworks"},
-    {"id":"rift_scar", "name":"The Rift Scar", "district":"Fracture Boundary"}
-]
+const STAGE_DATA := StageData.STAGES
 
 var seed_value: int = 0
 var stage_index: int = 0
