@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Code & Game Readiness Audit
 
-**Audit target:** v0.9.3, Godot 4.8 Stable, Android GL Compatibility.
+**Audit target:** v0.9.4, Godot 4.8 Stable, Android GL Compatibility.
 **Audit refresh:** 2026-12-23.
 **Scope:** active 3D Cloudreach entry path, campaign state model, room graph/layout data, equipment collection, combat scripts, save/checkpoint logic, automated tests, Android export pipeline and project documentation.
 
@@ -11,8 +11,8 @@ The active game is an Android-first, offline 3D orthographic action roguelite pr
 ### Verified baseline
 
 - Godot 4.8 import and GDScript parsing passed.
-- Latest completed validation before this audit: 321 PASS, 0 FAIL, 0 script/parse errors.
-- APK v0.9.3 exported and signature-verified (APK Signature Scheme v2 and v3).
+- Latest completed validation for the refactor: 353 PASS, 0 FAIL, 0 script/parse errors.
+- APK v0.9.3 was previously exported and signature-verified (APK Signature Scheme v2 and v3). The v0.9.4 source changes require a fresh export/signature check.
 - User-reported physical Android smoke test: no issues found.
 - Music and SFX playback remain disabled by explicit user direction. Do not add, regenerate, remix or enable audio without a separate review and approval.
 
@@ -24,19 +24,21 @@ The active game is an Android-first, offline 3D orthographic action roguelite pr
 - Empty equipment slots auto-collect a new firearm/Vigor. When both slots are occupied, the existing GUN/VIGOR button is dual-purpose: short press cycles; hold for about 0.48 seconds collects and replaces the selected slot. No separate equipment Pickup or Swap button is used.
 - Replaced equipment remains in the campaign Collection.
 - Interact remains contextual for merchants, SAFE checkpoints, armory/Hub services and portals. Narrative/lore/mission pickup interactions are deferred.
-- Save points are explicit SAFE checkpoint and post-boss Rift Sanctum only. Death resets the entire campaign.
+- Save points are explicit SAFE checkpoint and post-boss Rift Sanctum only. Sanctum remains independently saveable even if the player has not rested at SAFE. Death resets the entire campaign.
+- Checkpoint restore validates schema, integral JSON values, stage bounds, save-point/room consistency and checkpoint state; it filters unknown/duplicate collection IDs, enforces two-slot loadouts and restores upgrades only for collected equipment.
+- Locked FIRE/VOLT touch controls and labels remain hidden until the player collects the corresponding equipment.
 
 ### Structural findings and cleanup actions
 
 - Room identifiers, room graph, stage names, shop/miniboss sockets, room centers, room tints and physical corridor links are consolidated into scripts/roguelite_stage_data.gd, with automated consistency checks.
 - scripts/roguelite_stage_3d.gd remains a large orchestration script. Avoid a risky wholesale rewrite; extract cohesive systems incrementally behind tests.
-- scripts/save_system.gd belongs to the retired legacy 2D save path. The active roguelite now routes profile I/O through scripts/roguelite_save_store.gd, which validates the schema, writes a temporary profile before replacement, retains a last-known-good backup and recovers from a corrupt primary. Further validation of semantic save invariants and lifecycle interruption remains the next persistence task.
+- scripts/save_system.gd belongs to the retired legacy 2D save path. The active roguelite now routes profile I/O through scripts/roguelite_save_store.gd, which validates the schema, writes a temporary profile before replacement, retains a last-known-good backup and recovers from a corrupt primary. The run model separately validates semantic checkpoint invariants. Further validation of semantic save invariants and lifecycle interruption remains the next persistence task.
 - README.md and the design brief previously described the obsolete Interact-to-swap equipment behavior; those descriptions are corrected to the current shared GUN/VIGOR hold behavior.
 - Keep aspirational design requirements clearly separate from implemented functionality. The current room blockout is not yet a finished handcrafted semi-open district.
 
 ## Remaining engineering risks / next gates
 
-1. **Save invariants:** validate allowed save points, stage/room consistency, seed, collection identifiers, equipped-slot membership/limits, upgrade caps, currency bounds, ammo types and current equipment before applying a profile.
+1. **Lifecycle coverage:** test save/continue across app close, background/resume and interrupted writes on Android; preserve the rule that only SAFE and post-boss Sanctum are valid save points.
 2. **Lifecycle coverage:** test save/continue across app close, background/resume and interrupted writes; preserve the rule that only SAFE and post-boss Sanctum are valid save points.
 3. **Stage architecture:** replace the current prototype's fixed room blockout with authored district data and portal-loaded zones only after the shared topology and transition contracts are stable.
 4. **Combat architecture:** gradually separate combat state, damage resolution, enemy behavior and presentation where boundaries are clear; avoid extracting code solely to reduce line count.
