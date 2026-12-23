@@ -617,7 +617,7 @@ func _build_roguelite_ui() -> void:
     checkpoint_button = _stage_button(layer, "REST & REFILL", Vector2(300, 61), Vector2(164, 22), _activate_checkpoint)
     vitality_button = _stage_button(layer, "HP +20 · 100", Vector2(300, 86), Vector2(164, 22), _upgrade_vitality)
     salt_capacity_button = _stage_button(layer, "SALT +20 · 100", Vector2(300, 111), Vector2(164, 22), _upgrade_salt_capacity)
-    shield_button = _stage_button(layer, "SHIELD +1 · 200", Vector2(300, 136), Vector2(164, 22), _upgrade_shield)
+    shield_button = _stage_button(layer, "SHIELD +20 · 200", Vector2(300, 136), Vector2(164, 22), _upgrade_shield)
     voltage_button = _stage_button(layer, "VOLTAGE MASTERY · 1", Vector2(300, 61), Vector2(164, 17), _upgrade_voltage)
     mastery_button = _stage_button(layer, "RIFT MASTERY · 1", Vector2(300, 79), Vector2(164, 17), _upgrade_rift_mastery)
     reapers_due_button = _stage_button(layer, "REAPER'S DUE · 1", Vector2(300, 97), Vector2(164, 17), _upgrade_reapers_due)
@@ -827,12 +827,19 @@ func _cycle_loadout_firearm(slot: int) -> void:
     if unlocked_firearms.is_empty():
         _show_notice("NO COLLECTED FIREARMS")
         return
-    var current_id := equipped_firearms[slot] if equipped_firearms.size() > slot else ""
-    var index := unlocked_firearms.find(current_id)
-    var next_id := unlocked_firearms[(index + 1 + unlocked_firearms.size()) % unlocked_firearms.size()]
-    if next_id == current_id and unlocked_firearms.size() == 1:
+    if slot == 1 and equipped_firearms.is_empty():
+        slot = 0
+    var other_id := equipped_firearms[1 - slot] if equipped_firearms.size() > 1 else ""
+    var available := unlocked_firearms.filter(func(id: String) -> bool: return id != other_id)
+    if available.is_empty():
         return
-    if run_model.call("equip_firearm", next_id, slot):
+    var current_id := equipped_firearms[slot] if equipped_firearms.size() > slot else ""
+    var index := available.find(current_id)
+    var next_id := available[(index + 1 + available.size()) % available.size()]
+    if next_id == current_id:
+        return
+    var replace_index := slot if equipped_firearms.size() >= 2 else -1
+    if run_model.call("equip_firearm", next_id, replace_index):
         equipped_firearms = run_model.get("equipped_firearms").duplicate()
         _ensure_ammo_for_unlocked_weapons()
         if slot == 0 or current_firearm_id not in equipped_firearms:
@@ -850,12 +857,19 @@ func _cycle_loadout_vigor(slot: int) -> void:
     if unlocked_vigors.is_empty():
         _show_notice("NO COLLECTED VIGORS")
         return
-    var current_id := equipped_vigors[slot] if equipped_vigors.size() > slot else ""
-    var index := unlocked_vigors.find(current_id)
-    var next_id := unlocked_vigors[(index + 1 + unlocked_vigors.size()) % unlocked_vigors.size()]
-    if next_id == current_id and unlocked_vigors.size() == 1:
+    if slot == 1 and equipped_vigors.is_empty():
+        slot = 0
+    var other_id := equipped_vigors[1 - slot] if equipped_vigors.size() > 1 else ""
+    var available := unlocked_vigors.filter(func(id: String) -> bool: return id != other_id)
+    if available.is_empty():
         return
-    if run_model.call("equip_vigor", next_id, slot):
+    var current_id := equipped_vigors[slot] if equipped_vigors.size() > slot else ""
+    var index := available.find(current_id)
+    var next_id := available[(index + 1 + available.size()) % available.size()]
+    if next_id == current_id:
+        return
+    var replace_index := slot if equipped_vigors.size() >= 2 else -1
+    if run_model.call("equip_vigor", next_id, replace_index):
         equipped_vigors = run_model.get("equipped_vigors").duplicate()
         if slot == 0 or current_vigor_id not in equipped_vigors:
             current_vigor_id = next_id
@@ -1255,11 +1269,11 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
 
 func take_player_damage(amount: int) -> void:
     var remaining_damage := amount
+    shield_regen_delay_remaining = SHIELD_REGEN_DELAY
     if shield_value > 0.0:
         var absorbed := minf(shield_value, float(remaining_damage))
         shield_value -= absorbed
         remaining_damage -= int(ceil(absorbed))
-        shield_regen_delay_remaining = SHIELD_REGEN_DELAY
         _show_notice("SHIELD ABSORBED %d · RECHARGING IN 3s" % int(round(absorbed)))
     if remaining_damage > 0:
         super.take_player_damage(remaining_damage)
