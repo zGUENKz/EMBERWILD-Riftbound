@@ -6,7 +6,7 @@ const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const ROOM_IDS := StageData.ROOM_IDS
 const SHOP_SOCKETS := StageData.SHOP_SOCKETS
 const MINIBOSS_ROOMS := StageData.MINIBOSS_ROOMS
-const SAVE_VERSION := 9
+const SAVE_VERSION := 8
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const STAGE_DATA := StageData.STAGES
 
@@ -110,17 +110,15 @@ func _build_stage_graph() -> void:
             _connect_rooms(graph, "west_gallery", "elite")
             _connect_rooms(graph, "east_foundry", "elite")
         1:
-            _connect_rooms(graph, "junction", branch_first)
+            _connect_rooms(graph, "junction", "west_gallery")
+            _connect_rooms(graph, "junction", "east_foundry")
             _connect_rooms(graph, branch_first, branch_second)
             _connect_rooms(graph, branch_second, "elite")
-            if graph_rng.randf() < 0.55:
-                _connect_rooms(graph, "junction", branch_second)
         2:
-            _connect_rooms(graph, "junction", branch_first)
-            _connect_rooms(graph, "junction", branch_second)
+            _connect_rooms(graph, "junction", "west_gallery")
+            _connect_rooms(graph, "junction", "east_foundry")
             _connect_rooms(graph, branch_first, "elite")
-            if graph_rng.randf() < 0.55:
-                _connect_rooms(graph, branch_second, "elite")
+            _connect_rooms(graph, branch_second, "elite")
     _connect_rooms(graph, "elite", "checkpoint")
     _connect_rooms(graph, "checkpoint", "guardian")
     _connect_rooms(graph, "guardian", "rift_sanctum")
