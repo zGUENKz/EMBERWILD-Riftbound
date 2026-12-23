@@ -536,8 +536,14 @@ func enemy_defeated(enemy: Node3D) -> void:
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
-        _spawn_ground_pickup(death_position, "vigor", enemy_vigor)
-        _show_notice("%s DEFEATED — VIGOR RECOVERED" % Arsenal.vigor_name(enemy_vigor).to_upper())
+        if run_model.call("claim_miniboss_vigor_reward"):
+            _spawn_ground_pickup(death_position, "vigor", enemy_vigor)
+            _show_notice("%s DEFEATED — VIGOR RECOVERED" % Arsenal.vigor_name(enemy_vigor).to_upper())
+        else:
+            # The roaming miniboss can return after SAFE rest, but its Vigor is a
+            # one-time district reward. Repeat defeats yield currency + Salts.
+            _spawn_ground_pickup(death_position, "salts")
+            _show_notice("MINIBOSS DEFEATED — RUN CURRENCY + SALTS")
     elif was_ranged:
         var enemy_weapon: Dictionary = Arsenal.firearm(enemy_firearm)
         var ammo_type := str(enemy_weapon.get("ammo_type", "light"))
@@ -1611,9 +1617,19 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 return
             if not unlocked_vigors.has(item_id) and run_model.call("add_run_item", item_id):
                 unlocked_vigors.append(item_id)
-                # Newly collected Vigors join the collection; equip only at SAFEZONE/Hub.
+                # Miniboss Vigor rewards are immediately combat-ready. Fill an
+                # empty slot, otherwise replace the currently selected Vigor.
+                var replace_slot := -1
+                if equipped_vigors.size() >= 2:
+                    replace_slot = equipped_vigors.find(current_vigor_id)
+                    if replace_slot < 0:
+                        replace_slot = 0
+                run_model.call("equip_vigor", item_id, replace_slot)
+                equipped_vigors = run_model.get("equipped_vigors").duplicate()
+                current_vigor_id = item_id
                 volt_unlocked = not equipped_vigors.is_empty()
-                _show_notice("%s VIGOR COLLECTED" % Arsenal.vigor_name(item_id).to_upper())
+                _set_action_unlocked("volt", volt_unlocked)
+                _show_notice("%s COLLECTED — EQUIPPED & READY" % Arsenal.vigor_name(item_id).to_upper())
             else:
                 salts = mini(_max_salts(), salts + 25)
                 _show_notice("DUPLICATE VIGOR — +25 SALTS")
