@@ -1347,7 +1347,7 @@ func _physics_process(delta: float) -> void:
     elif player_health > 0:
         death_handled = false
     if is_instance_valid(combat_hud):
-        combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d" % [active_room_id.replace("_", " ").to_upper(), enemies.size()]
+        combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d  ·  %s" % [active_room_id.replace("_", " ").to_upper(), enemies.size(), "RUN" if sprint_active else "WALK"]
     _refresh_run_ui()
 
 func _process(delta: float) -> void:
