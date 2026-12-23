@@ -122,3 +122,7 @@ The combat identity uses BioShock Infinite's named arsenal as the direct referen
 - Vigor casting consumes **Salts**, the BioShock Infinite resource equivalent to a mana pool. Base maximum is 100, base starting pool is 60; each SAFEZONE Salt upgrade adds 20 max capacity, and Salt vials are sold by travelling merchants.
 - Firearm pickups select a weapon from the arsenal and initialize a finite magazine plus a small reserve. Vigor drops are generated only by miniboss defeats; the miniboss reward is selected from the still-locked Vigor pool where possible.
 - Audio remains disabled pending user review. Weapon/Vigor models and detailed animations are intentionally not locked yet.
+
+
+## Environmental enemy entrances
+Hostiles must not pop into view without context. Cloudreach encounters use room-specific emergence points around architecture, machinery, monuments and other cover. Enemies begin concealed/low-profile, rise and move into their combat position over a short telegraphed reveal, and only then enable collision and combat AI. Boss entrances remain authored and deliberate. Spawn points must remain traversable and clear of solid geometry.
