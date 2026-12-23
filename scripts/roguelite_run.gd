@@ -60,7 +60,6 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     boss_defeated = false
     boss_skill_point_awarded = false
     save_point_id = ""
-    miniboss_room_id = MINIBOSS_ROOMS[rng.randi_range(0, MINIBOSS_ROOMS.size() - 1)]
     miniboss_vigor_claimed = false
     run_active = true
     _build_stage_graph()
@@ -86,7 +85,7 @@ func reroll_stage_content() -> void:
     merchant_room_id = eligible_sockets[reroll_rng.randi_range(0, eligible_sockets.size() - 1)]
     var miniboss_candidates: Array[String] = []
     for candidate in MINIBOSS_ROOMS:
-        if candidate != previous_miniboss_room:
+        if candidate != previous_miniboss_room and candidate != merchant_room_id:
             miniboss_candidates.append(candidate)
     miniboss_room_id = miniboss_candidates[reroll_rng.randi_range(0, miniboss_candidates.size() - 1)]
     for index in range(rooms.size()):
@@ -102,6 +101,11 @@ func _build_stage_graph() -> void:
     graph_rng.seed = map_seed_value ^ (0x51A7E5 + stage_index * 7919)
     layout_variant = graph_rng.randi_range(0, 2)
     merchant_room_id = SHOP_SOCKETS[graph_rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
+    var miniboss_candidates: Array[String] = []
+    for candidate in MINIBOSS_ROOMS:
+        if candidate != merchant_room_id:
+            miniboss_candidates.append(candidate)
+    miniboss_room_id = miniboss_candidates[graph_rng.randi_range(0, miniboss_candidates.size() - 1)]
 
     var branch_first := "west_gallery" if graph_rng.randi_range(0, 1) == 0 else "east_foundry"
     var branch_second := "east_foundry" if branch_first == "west_gallery" else "west_gallery"
@@ -429,8 +433,6 @@ func complete_stage() -> bool:
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     stage_index += 1
-    rng.seed = seed_value ^ (stage_index * 104729)
-    miniboss_room_id = MINIBOSS_ROOMS[rng.randi_range(0, MINIBOSS_ROOMS.size() - 1)]
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
     checkpoint_activated = false
