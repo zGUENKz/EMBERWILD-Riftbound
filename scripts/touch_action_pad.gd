@@ -38,7 +38,7 @@ static func add_button(parent: Node, action_name: String, caption: String, cente
     label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    label.add_theme_font_size_override("font_size", 9)
+    label.add_theme_font_size_override("font_size", 7)
     label.add_theme_color_override("font_color", Color("#fff0ce"))
     parent.add_child(label)
     return button
