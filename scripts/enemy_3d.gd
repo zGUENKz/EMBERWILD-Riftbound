@@ -23,6 +23,8 @@ var pending_attack_kind := ""
 var pending_attack_direction := Vector3.ZERO
 var attack_telegraph: MeshInstance3D
 var attack_telegraph_material: StandardMaterial3D
+var melee_threat_indicator: MeshInstance3D
+var melee_threat_material: StandardMaterial3D
 var flash_time := 0.0
 var body_material: StandardMaterial3D
 var last_damage_feedback: Label3D
@@ -290,17 +292,72 @@ func _build_attack_telegraph() -> void:
         var line_mesh := BoxMesh.new()
         line_mesh.size = Vector3(0.18, 0.035, 1.0)
         attack_telegraph.mesh = line_mesh
+        attack_telegraph.material_override = marker_material
+        attack_telegraph.visible = false
+        add_child(attack_telegraph)
+        attack_telegraph.position.y = 0.055
     else:
-        var ring_mesh := CylinderMesh.new()
-        ring_mesh.top_radius = 1.0
-        ring_mesh.bottom_radius = 1.0
-        ring_mesh.height = 0.035
-        attack_telegraph.mesh = ring_mesh
-        attack_telegraph.scale = Vector3(1.65 if not is_boss else 2.25, 1.0, 1.65 if not is_boss else 2.25)
-    attack_telegraph.material_override = marker_material
-    attack_telegraph.visible = false
-    add_child(attack_telegraph)
-    attack_telegraph.position.y = 0.055
+        # Melee warnings are displayed above the player's character, not under the attacker.
+        _build_melee_threat_indicator()
+
+func _build_melee_threat_indicator() -> void:
+    if not is_instance_valid(target):
+        return
+    var indicator_root := target.get_node_or_null("MeleeThreatIndicators") as Node3D
+    if indicator_root == null:
+        indicator_root = Node3D.new()
+        indicator_root.name = "MeleeThreatIndicators"
+        target.add_child(indicator_root)
+    var arrays: Array = []
+    arrays.resize(Mesh.ARRAY_MAX)
+    var vertices := PackedVector3Array([
+        Vector3(0.0, 0.0, 0.42),
+        Vector3(-0.24, 0.0, -0.22),
+        Vector3(0.24, 0.0, -0.22)
+    ])
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    var arrow_mesh := ArrayMesh.new()
+    arrow_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    melee_threat_indicator = MeshInstance3D.new()
+    melee_threat_indicator.name = "ThreatFrom_%s" % str(get_instance_id())
+    melee_threat_indicator.mesh = arrow_mesh
+    melee_threat_material = StandardMaterial3D.new()
+    melee_threat_material.albedo_color = Color(1.0, 0.24, 0.12, 0.95)
+    melee_threat_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    melee_threat_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    melee_threat_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    melee_threat_material.no_depth_test = true
+    melee_threat_material.emission_enabled = true
+    melee_threat_material.emission = Color("#ff351f")
+    melee_threat_material.emission_energy_multiplier = 1.8
+    melee_threat_indicator.material_override = melee_threat_material
+    melee_threat_indicator.visible = false
+    indicator_root.add_child(melee_threat_indicator)
+
+func _update_melee_threat_indicator() -> void:
+    if not is_instance_valid(melee_threat_indicator) or not is_instance_valid(target):
+        return
+    melee_threat_indicator.visible = pending_attack_kind == "melee" and attack_windup > 0.0
+    if not melee_threat_indicator.visible:
+        return
+    var direction := target.to_local(global_position)
+    direction.y = 0.0
+    if direction.length_squared() < 0.001:
+        direction = Vector3.FORWARD
+    direction = direction.normalized()
+    var threat_root := melee_threat_indicator.get_parent() as Node3D
+    var active_index := 0
+    for sibling in threat_root.get_children():
+        if sibling == melee_threat_indicator:
+            continue
+        if sibling is MeshInstance3D and sibling.visible:
+            active_index += 1
+    var radius := 0.92 + minf(float(active_index), 2.0) * 0.22
+    melee_threat_indicator.position = direction * radius + Vector3(0.0, 2.05 + minf(float(active_index), 2.0) * 0.12, 0.0)
+    melee_threat_indicator.rotation.y = atan2(direction.x, direction.z)
+    var pulse := 0.78 + 0.22 * sin(Time.get_ticks_msec() * 0.024)
+    melee_threat_material.albedo_color.a = 0.72 + 0.23 * pulse
+    melee_threat_material.emission_energy_multiplier = 1.3 + 0.8 * pulse
 
 func _begin_attack_windup(kind: String, duration: float, direction: Vector3) -> void:
     pending_attack_kind = kind
@@ -311,10 +368,10 @@ func _begin_attack_windup(kind: String, duration: float, direction: Vector3) -> 
     _update_attack_telegraph()
 
 func _update_attack_telegraph() -> void:
-    if not is_instance_valid(attack_telegraph):
-        return
-    attack_telegraph.visible = attack_windup > 0.0
-    if pending_attack_kind == "ranged" and attack_windup > 0.0:
+    _update_melee_threat_indicator()
+    if is_instance_valid(attack_telegraph):
+        attack_telegraph.visible = pending_attack_kind == "ranged" and attack_windup > 0.0
+    if pending_attack_kind == "ranged" and attack_windup > 0.0 and is_instance_valid(attack_telegraph):
         var aim := target.global_position - global_position
         aim.y = 0.0
         if aim.length() > 0.01:
@@ -327,6 +384,8 @@ func _update_attack_telegraph() -> void:
 func _hide_attack_telegraph() -> void:
     if is_instance_valid(attack_telegraph):
         attack_telegraph.visible = false
+    if is_instance_valid(melee_threat_indicator):
+        melee_threat_indicator.visible = false
     if pending_attack_kind != "":
         pending_attack_kind = ""
         attack_windup = 0.0
@@ -336,6 +395,8 @@ func _resolve_pending_attack() -> void:
     pending_attack_kind = ""
     if is_instance_valid(attack_telegraph):
         attack_telegraph.visible = false
+    if is_instance_valid(melee_threat_indicator):
+        melee_threat_indicator.visible = false
     if not is_instance_valid(target) or not is_instance_valid(game):
         return
     var offset := target.global_position - global_position
