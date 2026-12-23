@@ -189,6 +189,8 @@ func equip_vigor(vigor_id: String, replace_slot: int = -1) -> bool:
     return true
 
 func set_firearm_loadout(slot_one: String, slot_two: String) -> bool:
+    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum":
+        return false
     var requested: Array[String] = []
     for firearm_id in [slot_one, slot_two]:
         if firearm_id.is_empty():
