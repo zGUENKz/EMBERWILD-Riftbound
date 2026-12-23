@@ -1497,7 +1497,15 @@ func _physics_process(delta: float) -> void:
     if player_health > 0:
         _update_interaction_target()
     if player_health <= 0 and not death_handled:
-        death_handled = true
+        _reset_after_death()
+    elif player_health > 0:
+        death_handled = false
+    if is_instance_valid(combat_hud):
+        combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d  ·  %s" % [active_room_id.replace("_", " ").to_upper(), enemies.size(), "RUN" if sprint_active else "WALK"]
+    _refresh_run_ui()
+
+func _reset_after_death() -> void:
+    death_handled = true
         run_model.call("die_and_reset_run")
         # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
         if FileAccess.file_exists(PROFILE_PATH):
@@ -1558,12 +1566,7 @@ func _physics_process(delta: float) -> void:
         interaction_target = ""
         _enter_room("entrance", true)
         _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
-    elif player_health > 0:
-        death_handled = false
-    if is_instance_valid(combat_hud):
-        combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d  ·  %s" % [active_room_id.replace("_", " ").to_upper(), enemies.size(), "RUN" if sprint_active else "WALK"]
-    _refresh_run_ui()
-
+ 
 func _process(delta: float) -> void:
     if shield_regen_delay_remaining > 0.0:
         shield_regen_delay_remaining = maxf(0.0, shield_regen_delay_remaining - delta)
