@@ -69,20 +69,20 @@ func reroll_stage_content() -> void:
     var previous_miniboss_room := miniboss_room_id
     var previous_room := current_room_id
     var previous_seed := seed_value
-    seed_value = int(Time.get_ticks_usec()) ^ randi()
-    if seed_value == previous_seed:
-        seed_value += 1
-    rng.seed = seed_value
+    # A SAFE rest may reroll the travelling merchant and roaming miniboss,
+    # but must never mutate the map seed: Continue reconstructs this exact layout.
+    var reroll_rng := RandomNumberGenerator.new()
+    reroll_rng.seed = int(Time.get_ticks_usec()) ^ randi() ^ previous_seed
     var eligible_sockets: Array[String] = []
     for socket in SHOP_SOCKETS:
         if socket != previous_merchant:
             eligible_sockets.append(socket)
-    merchant_room_id = eligible_sockets[rng.randi_range(0, eligible_sockets.size() - 1)]
+    merchant_room_id = eligible_sockets[reroll_rng.randi_range(0, eligible_sockets.size() - 1)]
     var miniboss_candidates: Array[String] = []
     for candidate in MINIBOSS_ROOMS:
         if candidate != previous_miniboss_room:
             miniboss_candidates.append(candidate)
-    miniboss_room_id = miniboss_candidates[rng.randi_range(0, miniboss_candidates.size() - 1)]
+    miniboss_room_id = miniboss_candidates[reroll_rng.randi_range(0, miniboss_candidates.size() - 1)]
     for index in range(rooms.size()):
         var room_id := str(rooms[index].get("id", ""))
         rooms[index]["has_merchant"] = room_id == merchant_room_id
@@ -423,6 +423,8 @@ func complete_stage() -> bool:
     banked_currency = mini(999999, banked_currency + run_currency)
     run_currency = 0
     stage_index += 1
+    rng.seed = seed_value ^ (stage_index * 104729)
+    miniboss_room_id = MINIBOSS_ROOMS[rng.randi_range(0, MINIBOSS_ROOMS.size() - 1)]
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
     checkpoint_activated = false
