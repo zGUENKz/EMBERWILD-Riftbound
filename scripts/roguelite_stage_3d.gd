@@ -1535,6 +1535,8 @@ func _physics_process(delta: float) -> void:
         room_sizes = run_model.get("room_sizes").duplicate(true)
         _build_world()
         _build_room_gates()
+        nearby_equipment_pickups.clear()
+        pending_equipment_pickup = null
         player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
         player.velocity = Vector3.ZERO
         interaction_open = false
