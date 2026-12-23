@@ -146,8 +146,9 @@ func _run() -> void:
         run_model.call("begin_run", 424242, 0)
         var first_graph: Array = run_model.get("rooms").duplicate(true)
         var first_centers: Dictionary = run_model.get("room_centers").duplicate(true)
+        var first_sizes: Dictionary = run_model.get("room_sizes").duplicate(true)
         var first_corridors: Array = run_model.call("get_corridor_links")
-        _expect(StageData.ROOM_IDS.size() == 9 and first_centers.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Generated stage defines a coordinate and visual tint for every room")
+        _expect(StageData.ROOM_IDS.size() == 9 and first_centers.size() == StageData.ROOM_IDS.size() and first_sizes.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Generated stage defines a coordinate and visual tint for every room")
         _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size() and first_corridors.size() >= 7, "Procedural graph contains every room and a connected corridor network")
         var graph_lookup: Dictionary = {}
         for room in first_graph:
@@ -160,7 +161,7 @@ func _run() -> void:
         var first_shop: String = str(run_model.get("merchant_room_id"))
         _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a reachable branch socket")
         run_model.call("begin_run", 424242, 0)
-        _expect(run_model.get("rooms") == first_graph and run_model.get("room_centers") == first_centers and run_model.call("get_corridor_links") == first_corridors, "Same seed exactly reproduces graph, layout and corridors")
+        _expect(run_model.get("rooms") == first_graph and run_model.get("room_centers") == first_centers and run_model.get("room_sizes") == first_sizes and run_model.call("get_corridor_links") == first_corridors, "Same seed exactly reproduces graph, layout and corridors")
         run_model.call("begin_run", 424243, 0)
         _expect(run_model.get("room_centers") != first_centers or run_model.get("rooms") != first_graph, "Different seeds produce a different stage layout or topology")
         _expect(run_model.call("get_zone_firearm_pool") == ["broadsider_pistol"], "Zone 1 Early Game restricts firearm drops to the Broadsider Pistol")
@@ -868,6 +869,7 @@ func _run() -> void:
         resume_model.call("equip_firearm", "broadsider_pistol")
         resume_model.call("equip_vigor", "shock_jockey")
         resume_model.call("activate_checkpoint")
+        var saved_resume_centers: Dictionary = resume_model.get("room_centers").duplicate(true)
         var resume_snapshot: Dictionary = resume_model.call("checkpoint_save_data")
         var resume_file := FileAccess.open("user://emberwild_roguelite.json", FileAccess.WRITE)
         resume_file.store_string(JSON.stringify(resume_snapshot))
@@ -877,6 +879,7 @@ func _run() -> void:
         await process_frame
         var resumed_player: CharacterBody3D = resumed_stage.get("player")
         _expect(str(resumed_stage.get("active_room_id")) == "checkpoint", "Continue loads the saved SAFE zone instead of the entrance")
+        _expect(resumed_stage.get("room_centers") == saved_resume_centers, "Continue reconstructs the exact same seeded room layout without rerolling")
         var expected_checkpoint_position: Vector3 = resumed_stage.get("room_centers")["checkpoint"] + Vector3(0, 0.1, 3)
         _expect(resumed_player != null and resumed_player.global_position.distance_to(expected_checkpoint_position) < 0.2, "Continue places the player at the generated SAFE spawn point")
         _expect(bool(resumed_stage.get("fire_unlocked")) and bool(resumed_stage.get("volt_unlocked")), "Continue restores firearm and Volt power unlocks")
