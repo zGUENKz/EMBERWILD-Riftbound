@@ -239,10 +239,12 @@ func _physics_process(delta: float) -> void:
             rotation.y = atan2(offset.x, offset.z)
     elif is_ranged and not is_boss:
         if distance > 9.0:
+            _hide_attack_telegraph()
             var approach := offset.normalized()
             velocity.x = approach.x * move_speed
             velocity.z = approach.z * move_speed
         elif distance < 5.0:
+            _hide_attack_telegraph()
             var retreat := -offset.normalized()
             velocity.x = retreat.x * move_speed * 0.75
             velocity.z = retreat.z * move_speed * 0.75
@@ -316,7 +318,7 @@ func _update_attack_telegraph() -> void:
         var aim := target.global_position - global_position
         aim.y = 0.0
         if aim.length() > 0.01:
-            attack_telegraph.rotation.y = atan2(aim.x, aim.z)
+            attack_telegraph.rotation.y = 0.0
             attack_telegraph.position = Vector3(0.0, 0.055, aim.length() * 0.5)
             attack_telegraph.scale.z = aim.length()
         var pulse := 0.78 + 0.22 * sin(Time.get_ticks_msec() * 0.018)
