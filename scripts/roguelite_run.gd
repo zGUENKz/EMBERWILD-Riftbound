@@ -174,6 +174,8 @@ func equip_firearm(firearm_id: String, replace_slot: int = -1) -> bool:
     return true
 
 func equip_vigor(vigor_id: String, replace_slot: int = -1) -> bool:
+    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum":
+        return false
     if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
         return false
     if equipped_vigors.has(vigor_id):
@@ -198,6 +200,8 @@ func set_firearm_loadout(slot_one: String, slot_two: String) -> bool:
     return true
 
 func set_vigor_loadout(slot_one: String, slot_two: String) -> bool:
+    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum":
+        return false
     var requested: Array[String] = []
     for vigor_id in [slot_one, slot_two]:
         if vigor_id.is_empty():
