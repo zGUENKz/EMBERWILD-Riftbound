@@ -110,6 +110,9 @@ jobs:
       - name: Import project and parse scripts
         run: godot --headless --editor --path . --quit
 
+      - name: Run gameplay smoke tests before APK export
+        run: godot --headless --verbose --path . --script res://tests/smoke_test.gd
+
       - name: Export installable Android testing APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/emberwild-debug.keystore
