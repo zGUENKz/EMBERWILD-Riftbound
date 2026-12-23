@@ -73,7 +73,6 @@ func reroll_stage_content() -> void:
     seed_value = int(Time.get_ticks_usec()) ^ randi() ^ previous_seed
     if seed_value == previous_seed:
         seed_value += 1
-    rng.seed = seed_value
     var reroll_rng := RandomNumberGenerator.new()
     reroll_rng.seed = seed_value ^ 0x4D455243
     var eligible_sockets: Array[String] = []
@@ -143,8 +142,8 @@ func _build_stage_graph() -> void:
         "entrance": Vector3(0, 0, 0),
         "combat_01": Vector3(lateral_shift * 0.35, 0, -depth_step),
         "junction": Vector3(lateral_shift, 0, -depth_step * 2.0),
-        "west_gallery": Vector3(-graph_rng.randf_range(22.0, 29.0), 0, -depth_step * 3.0 - graph_rng.randf_range(-3.0, 3.0)),
-        "east_foundry": Vector3(graph_rng.randf_range(22.0, 29.0), 0, -depth_step * 3.0 - graph_rng.randf_range(-3.0, 3.0)),
+        "west_gallery": Vector3(-layout_rng.randf_range(22.0, 29.0), 0, -depth_step * 3.0 - layout_rng.randf_range(-3.0, 3.0)),
+        "east_foundry": Vector3(layout_rng.randf_range(22.0, 29.0), 0, -depth_step * 3.0 - layout_rng.randf_range(-3.0, 3.0)),
         "elite": Vector3(-lateral_shift * 0.5, 0, -depth_step * 4.0),
         "checkpoint": Vector3(lateral_shift * 0.25, 0, -depth_step * 5.0),
         "guardian": Vector3(-lateral_shift * 0.25, 0, -depth_step * 6.0),
@@ -635,32 +634,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     save_point_id = restored_point
     for index in range(rooms.size()):
         rooms[index]["visited"] = str(rooms[index].get("id", "")) == current_room_id
-    return true    room_sizes.clear()
-    for room_id in ROOM_IDS:
-        var size_rng := RandomNumberGenerator.new()
-        size_rng.seed = map_seed_value ^ room_id.hash() ^ (stage_index * 65537) ^ 0x61B9
-        var width := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
-        var depth := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
-        room_sizes[room_id] = Vector2(width, depth)
-    corridor_links.clear()
-    rooms.clear()
-    for room_id in ROOM_IDS:
-        var room_links: Array = graph[room_id].duplicate()
-        room_links.sort()
-        rooms.append({
-            "id": room_id,
-            "links": room_links,
-            "kind": _room_kind(room_id),
-            "has_merchant": room_id == merchant_room_id,
-            "visited": room_id == "entrance",
-            "layout_variant": layout_variant
-        })
-    # Guard against a malformed future graph edit before it reaches the scene.
-    assert(_has_route(graph, "entrance", "rift_sanctum"), "Generated stage graph must connect entrance to the Sanctum")
-    for room_id in ROOM_IDS:
-        for linked_room in graph[room_id]:
-            if room_id < str(linked_room):
-                corridor_links.append([room_id, str(linked_room)])
+    return true
 
 func _connect_rooms(graph: Dictionary, room_a: String, room_b: String) -> void:
     if not graph.has(room_a) or not graph.has(room_b):
