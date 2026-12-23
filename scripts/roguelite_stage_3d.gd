@@ -747,9 +747,10 @@ func _layout_mobile_action_controls() -> void:
     vigor_cycle_button.offset_bottom = 112.0
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
     interact_button.offset_left = -66.0
-    interact_button.offset_top = -58.0
+    # Place Interact above the bottom-right action row so it never covers VOLT.
+    interact_button.offset_top = -112.0
     interact_button.offset_right = 66.0
-    interact_button.offset_bottom = -14.0
+    interact_button.offset_bottom = -68.0
     # Keep every contextual control above the inherited touch pad and world UI.
     for control in [reload_button, firearm_cycle_button, vigor_cycle_button, interact_button]:
         control.z_index = 50
