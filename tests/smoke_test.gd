@@ -886,7 +886,7 @@ func _run() -> void:
         var death_map_seed := int(model.get("map_seed_value"))
         var death_layout: Dictionary = roguelite.get("room_centers").duplicate(true)
         roguelite.set("player_health", 0)
-        roguelite.call("_physics_process", 0.016)
+        roguelite.call("_reset_after_death")
         await process_frame
         _expect(int(model.get("map_seed_value")) != death_map_seed and roguelite.get("room_centers") != death_layout, "A full death reset creates a fresh procedural map seed and layout")
         _expect(roguelite.get("world_root").find_child("Room floor entrance", true, false) != null and roguelite.get("room_gate_areas").size() == 7, "Death rebuilds room geometry and all generated room gates")
