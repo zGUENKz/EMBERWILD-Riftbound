@@ -9,6 +9,7 @@ const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
 var room_centers: Dictionary = {}
+var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
 
 var run_model: RefCounted
@@ -103,6 +104,7 @@ func _ready() -> void:
         run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
     room_centers = run_model.get("room_centers").duplicate(true)
+    room_sizes = run_model.get("room_sizes").duplicate(true)
     # A loaded checkpoint starts a fresh temporary run; its seed drives every
     # stage-side random decision, including merchant stock and ground loot.
     stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
@@ -189,8 +191,9 @@ func _build_world() -> void:
             continue
         var center: Vector3 = room_centers[room_id]
         var tint: Color = ROOM_TINTS[room_id]
-        _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(23.5, 0.72, 23.5), tint, true)
-        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
+        var room_size: Vector2 = room_sizes[room_id]
+        _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(room_size.x, 0.72, room_size.y), tint, true)
+        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(room_size.x + 0.2, 0.07, room_size.y + 0.2), Color("#a7804a"), false)
         _room_landmark(room_id, center)
 
     for link in run_model.call("get_corridor_links"):
@@ -426,7 +429,8 @@ func _build_room_gates() -> void:
         zone.collision_mask = 1
         var collision := CollisionShape3D.new()
         var shape := BoxShape3D.new()
-        shape.size = Vector3(20.0, 3.0, 20.0)
+        var room_size: Vector2 = room_sizes[room_id]
+        shape.size = Vector3(maxf(16.0, room_size.x - 3.0), 3.0, maxf(16.0, room_size.y - 3.0))
         collision.shape = shape
         zone.add_child(collision)
         zone.body_entered.connect(_on_region_body_entered.bind(room_id))
