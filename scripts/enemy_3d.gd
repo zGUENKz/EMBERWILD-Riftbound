@@ -18,6 +18,11 @@ var move_speed := 2.25
 var attack_cooldown := 0.0
 var vigor_cast_windup := 0.0
 var vigor_cast_pending := false
+var attack_windup := 0.0
+var pending_attack_kind := ""
+var pending_attack_direction := Vector3.ZERO
+var attack_telegraph: MeshInstance3D
+var attack_telegraph_material: StandardMaterial3D
 var flash_time := 0.0
 var body_material: StandardMaterial3D
 var last_damage_feedback: Label3D
@@ -36,6 +41,7 @@ func _ready() -> void:
             _build_miniboss_details()
         elif is_ranged:
             _add_box("Ranged weapon stock", Vector3(0.46, 1.0, -0.1), Vector3(0.8, 0.18, 0.22), Color("#b58b53"), 0.45)
+    _build_attack_telegraph()
 
 func _build_regular() -> void:
     var collider := CollisionShape3D.new()
@@ -243,9 +249,8 @@ func _physics_process(delta: float) -> void:
         else:
             velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.0)
             velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.0)
-            if attack_cooldown <= 0.0:
-                _fire_ranged_attack(offset)
-                attack_cooldown = 1.85
+            if attack_cooldown <= 0.0 and attack_windup <= 0.0:
+                _begin_attack_windup("ranged", 0.48, offset)
         if distance > 0.1:
             rotation.y = atan2(offset.x, offset.z)
     elif distance > 1.35:
@@ -253,14 +258,96 @@ func _physics_process(delta: float) -> void:
         velocity.x = direction.x * move_speed
         velocity.z = direction.z * move_speed
         rotation.y = atan2(direction.x, direction.z)
+        _hide_attack_telegraph()
     else:
         velocity.x = 0.0
         velocity.z = 0.0
-        if attack_cooldown <= 0.0:
-            game.take_player_damage(8 if not is_miniboss else 12)
-            attack_cooldown = 1.15 if not is_miniboss else 1.35
+        if attack_cooldown <= 0.0 and attack_windup <= 0.0:
+            _begin_attack_windup("melee", 0.42, offset)
+    if attack_windup > 0.0:
+        attack_windup = maxf(0.0, attack_windup - delta)
+        _update_attack_telegraph()
+        if attack_windup <= 0.0:
+            _resolve_pending_attack()
     velocity.y -= 18.0 * delta
     move_and_slide()
+
+func _build_attack_telegraph() -> void:
+    attack_telegraph = MeshInstance3D.new()
+    attack_telegraph.name = "AttackTelegraph"
+    var marker_material := StandardMaterial3D.new()
+    marker_material.albedo_color = Color(1.0, 0.58, 0.20, 0.48)
+    marker_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    marker_material.emission_enabled = true
+    marker_material.emission = Color("#ff9a42")
+    marker_material.emission_energy_multiplier = 1.15
+    marker_material.no_depth_test = true
+    attack_telegraph_material = marker_material
+    if is_ranged and not is_miniboss and not is_boss:
+        var line_mesh := BoxMesh.new()
+        line_mesh.size = Vector3(0.18, 0.035, 1.0)
+        attack_telegraph.mesh = line_mesh
+    else:
+        var ring_mesh := CylinderMesh.new()
+        ring_mesh.top_radius = 1.0
+        ring_mesh.bottom_radius = 1.0
+        ring_mesh.height = 0.035
+        attack_telegraph.mesh = ring_mesh
+        attack_telegraph.scale = Vector3(1.65 if not is_boss else 2.25, 1.0, 1.65 if not is_boss else 2.25)
+    attack_telegraph.material_override = marker_material
+    attack_telegraph.visible = false
+    add_child(attack_telegraph)
+    attack_telegraph.position.y = 0.055
+
+func _begin_attack_windup(kind: String, duration: float, direction: Vector3) -> void:
+    pending_attack_kind = kind
+    pending_attack_direction = direction.normalized()
+    attack_windup = duration
+    if kind == "melee":
+        rotation.y = atan2(direction.x, direction.z)
+    _update_attack_telegraph()
+
+func _update_attack_telegraph() -> void:
+    if not is_instance_valid(attack_telegraph):
+        return
+    attack_telegraph.visible = attack_windup > 0.0
+    if pending_attack_kind == "ranged" and attack_windup > 0.0:
+        var aim := target.global_position - global_position
+        aim.y = 0.0
+        if aim.length() > 0.01:
+            attack_telegraph.rotation.y = atan2(aim.x, aim.z)
+            attack_telegraph.scale.z = maxf(1.0, aim.length())
+        var pulse := 0.78 + 0.22 * sin(Time.get_ticks_msec() * 0.018)
+        attack_telegraph_material.albedo_color.a = 0.35 + 0.3 * pulse
+
+func _hide_attack_telegraph() -> void:
+    if is_instance_valid(attack_telegraph):
+        attack_telegraph.visible = false
+    if pending_attack_kind != "":
+        pending_attack_kind = ""
+        attack_windup = 0.0
+
+func _resolve_pending_attack() -> void:
+    var attack_kind := pending_attack_kind
+    pending_attack_kind = ""
+    if is_instance_valid(attack_telegraph):
+        attack_telegraph.visible = false
+    if not is_instance_valid(target) or not is_instance_valid(game):
+        return
+    var offset := target.global_position - global_position
+    offset.y = 0.0
+    if attack_kind == "melee":
+        var reach := 1.7 if not is_boss else 2.35
+        if offset.length() <= reach:
+            game.take_player_damage(8 if not is_miniboss and not is_boss else (12 if not is_boss else 18))
+            attack_cooldown = 1.15 if not is_miniboss and not is_boss else (1.35 if not is_boss else 1.8)
+        else:
+            attack_cooldown = 0.35
+    elif attack_kind == "ranged":
+        if offset.length() <= 12.0:
+            _fire_ranged_attack(offset)
+        attack_cooldown = 1.85
 
 func _find_nearest_rival() -> Node3D:
     var nearest: Node3D
