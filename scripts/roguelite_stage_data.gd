@@ -19,40 +19,6 @@ const ROOM_IDS := [
 const SHOP_SOCKETS := ["west_gallery", "east_foundry"]
 const MINIBOSS_ROOMS := ["combat_01", "west_gallery", "east_foundry", "elite"]
 
-const ROOM_LINKS := {
-    "entrance": ["combat_01"],
-    "combat_01": ["entrance", "junction"],
-    "junction": ["combat_01", "west_gallery", "east_foundry"],
-    "west_gallery": ["junction", "elite"],
-    "east_foundry": ["junction", "elite"],
-    "elite": ["west_gallery", "east_foundry", "checkpoint"],
-    "checkpoint": ["elite", "guardian"],
-    "guardian": ["checkpoint", "rift_sanctum"],
-    "rift_sanctum": ["guardian"]
-}
-
-const CORRIDOR_LINKS := [
-    ["entrance", "combat_01"],
-    ["combat_01", "junction"],
-    ["junction", "west_gallery"],
-    ["junction", "east_foundry"],
-    ["west_gallery", "elite"],
-    ["east_foundry", "elite"],
-    ["elite", "checkpoint"]
-]
-
-const ROOM_CENTERS := {
-    "entrance": Vector3(0, 0, 0),
-    "combat_01": Vector3(0, 0, -24),
-    "junction": Vector3(0, 0, -48),
-    "west_gallery": Vector3(-24, 0, -72),
-    "east_foundry": Vector3(24, 0, -72),
-    "elite": Vector3(0, 0, -96),
-    "checkpoint": Vector3(0, 0, -120),
-    "guardian": Vector3(0, 0, -144),
-    "rift_sanctum": Vector3(0, 0, -168)
-}
-
 const ROOM_TINTS := {
     "entrance": Color("#c9bda5"),
     "combat_01": Color("#b9ad96"),
