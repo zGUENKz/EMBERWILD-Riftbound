@@ -1394,11 +1394,12 @@ func _on_equipment_pickup_exited(pickup: Area3D) -> void:
     if pending_equipment_pickup == pickup:
         pending_equipment_pickup = null
         for candidate in nearby_equipment_pickups:
-            if is_instance_valid(candidate):
-                var candidate_kind := str(candidate.get("item_kind"))
-                if _has_pending_full_equipment_pickup(candidate_kind):
-                    pending_equipment_pickup = candidate
-                    break
+            if not is_instance_valid(candidate):
+                continue
+            pending_equipment_pickup = candidate
+            if _has_pending_full_equipment_pickup(str(candidate.get("item_kind"))):
+                break
+            pending_equipment_pickup = null
         _refresh_run_ui()
 
 func _close_interaction() -> void:
