@@ -863,7 +863,7 @@ func _cycle_loadout_vigor(slot: int) -> void:
         return
     var current_id := equipped_vigors[slot] if equipped_vigors.size() > slot else ""
     var index := available.find(current_id)
-    var next_id := available[(index + 1 + available.size()) % available.size()]
+    var next_id: String = str(available[(index + 1 + available.size()) % available.size()])
     if next_id == current_id:
         return
     var replace_index := slot if equipped_vigors.size() >= 2 else -1
