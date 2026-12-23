@@ -79,3 +79,8 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Added pressure-sensitive analog movement: light joystick deflection walks at a proportional pace, while near-full deflection blends into sprint without a separate button.
 - Desktop directional movement begins at walk speed and automatically sprints after 1.2 seconds of continuous movement; releasing movement resets the timer.
 - Acceleration/deceleration are smoothed and the HUD indicates WALK or RUN. This is a minor movement refinement and remains within v0.9.2.
+
+### Cloudreach combat readability
+- Regular melee enemies and the Rift Warden now use a visible ground danger ring during a short pre-strike windup; damage is applied only when the windup completes and the player remains in reach.
+- Ranged enemies show an amber firing lane during their windup and release their projectile only after the warning period. The cue tracks the target and is cancelled when the player leaves the enemy's preferred firing band.
+- Telegraphs use unshaded, high-contrast amber materials for visibility against Cloudreach's bright architecture. Added regression tests for windup timing, delayed damage, and delayed projectile release.
