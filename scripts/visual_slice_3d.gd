@@ -27,6 +27,16 @@ var volt_cooldown := 0.0
 var dodge_remaining := 0.0
 var dodge_cooldown_remaining := 0.0
 var dodge_direction := Vector3.ZERO
+var movement_hold_time := 0.0
+var sprint_active := false
+var current_move_speed := 0.0
+const WALK_SPEED := 4.2
+const SPRINT_SPEED := 6.4
+const AUTO_SPRINT_DELAY := 1.2
+const ANALOG_SPRINT_START := 0.82
+const ANALOG_SPRINT_THRESHOLD := 0.96
+const MOVE_ACCELERATION := 18.0
+const MOVE_DECELERATION := 24.0
 const DODGE_DURATION := 0.22
 const DODGE_COOLDOWN := 0.9
 const DODGE_SPEED := 10.5
@@ -66,12 +76,27 @@ func _physics_process(delta: float) -> void:
     if Input.is_action_just_pressed("volt"):
         cast_volt()
     var input_dir := move_vector
-    if input_dir.length() < 0.08:
+    var analog_input := input_dir.length() >= 0.08
+    if not analog_input:
         input_dir = Vector2(
             Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
             Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
         )
+    var input_strength := minf(input_dir.length(), 1.0)
     input_dir = input_dir.limit_length(1.0)
+    if input_strength > 0.08:
+        if analog_input:
+            movement_hold_time = 0.0
+            sprint_active = input_strength >= ANALOG_SPRINT_THRESHOLD
+        else:
+            movement_hold_time += delta
+            sprint_active = movement_hold_time >= AUTO_SPRINT_DELAY
+    else:
+        movement_hold_time = 0.0
+        sprint_active = false
+    var target_move_speed := movement_target_speed(input_strength, analog_input, movement_hold_time)
+    var speed_change := MOVE_ACCELERATION if target_move_speed > current_move_speed else MOVE_DECELERATION
+    current_move_speed = move_toward(current_move_speed, target_move_speed, speed_change * delta)
     if Input.is_action_just_pressed("dodge"):
         begin_dodge(input_dir)
     # Camera-relative ground movement. The camera looks from the south-east.
@@ -82,15 +107,15 @@ func _physics_process(delta: float) -> void:
         player.velocity.x = dodge_direction.x * DODGE_SPEED
         player.velocity.z = dodge_direction.z * DODGE_SPEED
     else:
-        player.velocity.x = wish.x * 4.2
-        player.velocity.z = wish.z * 4.2
+        player.velocity.x = wish.x * current_move_speed
+        player.velocity.z = wish.z * current_move_speed
     player.velocity.y -= 18.0 * delta
     player.move_and_slide()
     if wish.length() > 0.05:
         player_facing = wish.normalized()
         player.rotation.y = atan2(wish.x, wish.z)
     if is_instance_valid(combat_hud):
-        combat_hud.text = "PATHFINDER  %d / 100     RIFTBOUND HOSTILES  %d     DEFEATED  %d" % [player_health, enemies.size(), defeated_count]
+        combat_hud.text = "PATHFINDER  %d / 100     RIFTBOUND HOSTILES  %d     DEFEATED  %d     %s" % [player_health, enemies.size(), defeated_count, "RUN" if sprint_active else "WALK"]
     if is_instance_valid(camera):
         camera.global_position = camera.global_position.lerp(player.global_position + Vector3(10.0, 13.0, 10.0), minf(1.0, delta * 5.0))
         camera.look_at(player.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
@@ -228,6 +253,17 @@ func enemy_defeated(enemy: Node3D) -> void:
     enemies.erase(enemy)
     defeated_count += 1
     audio_manager.call("play_sfx", "enemy_down")
+
+func movement_target_speed(input_strength: float, analog_input: bool, held_duration: float) -> float:
+    var strength := clampf(input_strength, 0.0, 1.0)
+    if strength <= 0.08:
+        return 0.0
+    if analog_input:
+        if strength < ANALOG_SPRINT_START:
+            return WALK_SPEED * strength
+        var sprint_blend := inverse_lerp(ANALOG_SPRINT_START, 1.0, strength)
+        return lerpf(WALK_SPEED, SPRINT_SPEED, sprint_blend)
+    return SPRINT_SPEED if held_duration >= AUTO_SPRINT_DELAY else WALK_SPEED
 
 func begin_dodge(input_dir: Vector2 = Vector2.ZERO) -> bool:
     if player_health <= 0 or dodge_cooldown_remaining > 0.0:
