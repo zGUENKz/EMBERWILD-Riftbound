@@ -269,6 +269,13 @@ func _run() -> void:
         roguelite.call("collect_item_pickup", "vigor", "possession")
         _expect(roguelite.get("equipped_vigors").size() == 2 and roguelite.get("equipped_vigors")[1] == "possession", "New Vigor automatically fills empty slot 2 while slot 1 stays equipped")
         _expect(roguelite.get("current_vigor_id") == "possession" and roguelite.get("unlocked_vigors").has("shock_jockey"), "New Vigor becomes active while the previous Vigor remains collected")
+        # Restore the pristine campaign before the remaining fresh-run regressions.
+        pickup_model.call("die_and_reset_run")
+        roguelite.call("_restore_run_loadout")
+        roguelite.get("ammo_reserves").clear()
+        roguelite.get("magazine_ammo").clear()
+        roguelite.set("current_firearm_id", "broadsider_pistol")
+        roguelite.set("current_vigor_id", "shock_jockey")
         _expect(roguelite.call("_pickup_equip_slot", ["broadsider_pistol"], "broadsider_pistol") == 1, "A pickup targets empty slot 2 when slot 1 is occupied")
         _expect(roguelite.call("_pickup_equip_slot", ["shock_jockey"], "shock_jockey") == 1, "A new Vigor targets empty slot 2 when slot 1 is occupied")
         _expect(roguelite.call("_pickup_equip_slot", ["broadsider_pistol", "machine_gun"], "machine_gun") == 1, "A full two-gun loadout replaces the currently selected slot only")
