@@ -827,13 +827,13 @@ func _cycle_loadout_firearm(slot: int) -> void:
         return
     if slot == 1 and equipped_firearms.is_empty():
         slot = 0
-    var other_id := equipped_firearms[1 - slot] if equipped_firearms.size() > 1 else ""
+    var other_id: String = equipped_firearms[1 - slot] if equipped_firearms.size() > 1 else (equipped_firearms[0] if slot == 1 and equipped_firearms.size() == 1 else "")
     var available := unlocked_firearms.filter(func(id: String) -> bool: return id != other_id)
     if available.is_empty():
         return
     var current_id := equipped_firearms[slot] if equipped_firearms.size() > slot else ""
     var index := available.find(current_id)
-    var next_id := available[(index + 1 + available.size()) % available.size()]
+    var next_id: String = str(available[(index + 1 + available.size()) % available.size()])
     if next_id == current_id:
         return
     var replace_index := slot if equipped_firearms.size() >= 2 else -1
@@ -857,7 +857,7 @@ func _cycle_loadout_vigor(slot: int) -> void:
         return
     if slot == 1 and equipped_vigors.is_empty():
         slot = 0
-    var other_id := equipped_vigors[1 - slot] if equipped_vigors.size() > 1 else ""
+    var other_id: String = equipped_vigors[1 - slot] if equipped_vigors.size() > 1 else (equipped_vigors[0] if slot == 1 and equipped_vigors.size() == 1 else "")
     var available := unlocked_vigors.filter(func(id: String) -> bool: return id != other_id)
     if available.is_empty():
         return
@@ -1036,6 +1036,7 @@ func _refresh_run_ui() -> void:
         vigor_efficiency_button.text = "VIGOR COST %d/3 · 1" % int(upgrades.get("vigor_efficiency", 0))
         var hub_service_menu := sanctum_menu or armory_menu
         hub_mode_button.visible = hub_service_menu
+        hub_mode_button.text = "SWITCH TO LOADOUT" if not hub_loadout_mode else "SWITCH TO UPGRADES"
         var show_loadout := checkpoint_menu or (hub_service_menu and hub_loadout_mode)
         loadout_firearm_one_button.visible = show_loadout
         loadout_firearm_two_button.visible = show_loadout
@@ -1063,13 +1064,12 @@ func _refresh_run_ui() -> void:
             hub_vigor_select_button.text = "VIGOR: " + Arsenal.vigor_name(selected_vigor).to_upper().substr(0, 13)
             hub_vigor_upgrade_button.text = "UPGRADE +%d · 1 SIGIL" % vigor_rank
             hub_vigor_upgrade_button.disabled = vigor_rank >= 3
-            hub_weapon_two_button.disabled = second_rank >= 3
         var hp_cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
         var salt_cost := int(run_model.call("permanent_upgrade_cost", "salt_capacity"))
         var shield_cost := int(run_model.call("permanent_upgrade_cost", "shield"))
         vitality_button.text = ("HP MAX" if hp_cost < 0 else "HP +20 · %d" % hp_cost)
         salt_capacity_button.text = ("SALT MAX" if salt_cost < 0 else "SALT +20 · %d" % salt_cost)
-        shield_button.text = ("SHIELD MAX" if shield_cost < 0 else "SHIELD +1 · %d" % shield_cost)
+        shield_button.text = ("SHIELD MAX" if shield_cost < 0 else "SHIELD +20 · %d" % shield_cost)
         vitality_button.disabled = hp_cost < 0
         salt_capacity_button.disabled = salt_cost < 0
         shield_button.disabled = shield_cost < 0
