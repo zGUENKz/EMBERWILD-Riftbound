@@ -807,7 +807,7 @@ func _run() -> void:
             _expect(int(visual_slice.get("player_health")) == health_before_telegraph - 8, "Melee strike resolves after its telegraph and deals the expected damage")
             combat_enemy.set("attack_cooldown", 0.0)
             combat_enemy.call("_begin_attack_windup", "ranged", 0.48, Vector3(1.0, 0.0, 0.0))
-            _expect((combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Ranged enemies show an aimed danger lane during their windup")
+            _expect((combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Ranged enemies show a visible attack telegraph during their windup")
             combat_enemy.call("_resolve_pending_attack")
             _expect(visual_slice.get_children().any(func(child: Node) -> bool: return child is Node3D and child.get_script() == load("res://scripts/projectile_3d.gd") and bool(child.get("is_enemy_projectile"))), "Ranged attack releases its projectile only after the telegraph")
             visual_slice.set("player_invulnerability", 0.0)
