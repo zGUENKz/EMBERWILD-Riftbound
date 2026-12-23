@@ -89,4 +89,3 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 ### Cloudreach becomes the sole gameplay mode
 - Retired the legacy 2D camp/extraction startup path. The launcher no longer constructs its player, world, HUD or old expedition controls.
 - Replaced the duplicate BEGIN JOURNEY / CLOUDREACH RUN choices with one **ENTER CLOUDREACH** action that opens the 3D roguelite scene directly.
-- Kept Settings and Add-on Lab available from the title screen. Legacy source files are retained temporarily for a dependency-safe cleanup; they are not initialized or reachable as a gameplay mode.
