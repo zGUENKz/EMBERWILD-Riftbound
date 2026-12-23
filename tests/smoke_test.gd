@@ -755,7 +755,7 @@ func _run() -> void:
         _expect(slice_joystick != null and slice_joystick.size == Vector2(124, 124) and slice_joystick.custom_minimum_size == Vector2(124, 124), "Mobile joystick uses a compact touch footprint")
         var slice_touch_pad: Node2D = visual_slice.get("combat_touch_layer")
         _expect(slice_touch_pad != null and slice_touch_pad.get_node_or_null("Touch_attack") is TouchScreenButton and slice_touch_pad.get_node_or_null("Touch_fire") is TouchScreenButton and slice_touch_pad.get_node_or_null("Touch_volt") is TouchScreenButton, "3D slice uses independent multi-touch combat buttons")
-        _expect(slice_touch_pad != null and is_equal_approx((slice_touch_pad.get_node("Touch_attack") as TouchScreenButton).scale.x, 22.0 / 48.0), "Mobile combat buttons use reduced visual size while retaining independent touch input")
+        _expect(slice_touch_pad != null and is_equal_approx((slice_touch_pad.get_node("Touch_attack") as TouchScreenButton).scale.x, 24.0 / 48.0), "Mobile combat buttons use larger tablet-friendly targets while retaining independent touch input")
         var world_root: Node3D = visual_slice.get_node_or_null("CloudreachArtDecoDistrict")
         _expect(world_root != null, "3D architecture is parented to a stationary world root")
         _expect(bool(visual_slice.get("blender_model_loaded")), "3D slice imports the Blender-authored Cloudreach GLB")
