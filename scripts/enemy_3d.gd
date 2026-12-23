@@ -12,6 +12,7 @@ var archetype_id := "cloudreach_guard"
 var stage_index := 0
 var vigor_id := "shock_jockey"
 var ranged_attack_damage := 7
+var enemy_damage_scale := 1.0
 var stun_time := 0.0
 var burn_time := 0.0
 var burn_tick := 0.0
@@ -231,7 +232,7 @@ func _physics_process(delta: float) -> void:
                 velocity.x = 0.0
                 velocity.z = 0.0
                 if attack_cooldown <= 0.0:
-                    rival.call("take_damage", 10)
+                    rival.call("take_damage", int(round(10.0 * enemy_damage_scale)))
                     attack_cooldown = 1.2
         else:
             velocity.x = 0.0
@@ -427,7 +428,8 @@ func _resolve_pending_attack() -> void:
     if attack_kind == "melee":
         var reach := 1.7 if not is_boss else 2.35
         if offset.length() <= reach:
-            game.take_player_damage(8 if not is_miniboss and not is_boss else (12 if not is_boss else 18))
+            var base_damage := 8 if not is_miniboss and not is_boss else (12 if not is_boss else 18)
+            game.take_player_damage(int(round(float(base_damage) * enemy_damage_scale)))
             attack_cooldown = 1.15 if not is_miniboss and not is_boss else (1.35 if not is_boss else 1.8)
         else:
             attack_cooldown = 0.35
