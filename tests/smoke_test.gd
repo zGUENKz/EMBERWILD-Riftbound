@@ -173,7 +173,7 @@ func _run() -> void:
         _expect("machine_gun" in zone_two_firearms and "china_broom_shotgun" in zone_two_firearms and "rpg" not in zone_two_firearms, "Zone 2 unlocks its mid-tier firearm families without exposing endgame weapons")
         _expect("murder_of_crows" in zone_two_vigors and "undertow" not in zone_two_vigors, "Zone 2 unlocks its next Vigor while keeping later powers gated")
         run_model.call("begin_run", 424242, 2)
-        _expect("huntsman_carbine" in run_model.call("get_zone_firearm_pool") and "shock_jockey" in run_model.call("get_zone_vigor_pool"), "Zone 3 advances both firearm and Vigor progression")
+        _expect("huntsman_carbine" in run_model.call("get_zone_firearm_pool") and "volley_gun" in run_model.call("get_zone_firearm_pool") and "heater" in run_model.call("get_zone_firearm_pool") and "rpg" not in run_model.call("get_zone_firearm_pool") and "shock_jockey" in run_model.call("get_zone_vigor_pool"), "Zone 3 advances firearm and Vigor progression without exposing endgame ordnance")
         run_model.call("begin_run", 424242, 3)
         _expect("rpg" in run_model.call("get_zone_firearm_pool") and "undertow" in run_model.call("get_zone_vigor_pool") and float(run_model.call("get_zone_difficulty_scale")) > zone_two_difficulty, "Final zone unlocks the full arsenal and increases encounter difficulty")
         run_model.call("begin_run", 424242, 0)
