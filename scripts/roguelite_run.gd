@@ -393,12 +393,27 @@ func load_checkpoint_data(data: Dictionary) -> bool:
         and int(raw_stage) < STAGE_DATA.size()
         and typeof(raw_seed) == TYPE_INT
         and typeof(raw_checkpoint_activations) == TYPE_INT
-        and int(raw_checkpoint_activations) >= 1
+        and int(raw_checkpoint_activations) >= 0
+    )
+    var valid_checkpoint := (
+        valid_header
+        and restored_point == "checkpoint"
+        and restored_room == "checkpoint"
         and restored_checkpoint_room == "checkpoint"
         and checkpoint_was_activated
+        and int(raw_checkpoint_activations) >= 1
+        and not boss_was_defeated
     )
-    var valid_checkpoint := valid_header and restored_point == "checkpoint" and restored_room == "checkpoint" and not boss_was_defeated
-    var valid_sanctum := valid_header and restored_point == "rift_sanctum" and restored_room == "rift_sanctum" and boss_was_defeated
+    # The post-boss Sanctum is independently saveable; the player is not
+    # required to have rested at the earlier SAFE checkpoint first.
+    var valid_sanctum := (
+        valid_header
+        and restored_point == "rift_sanctum"
+        and restored_room == "rift_sanctum"
+        and boss_was_defeated
+        and restored_checkpoint_room in ["entrance", "checkpoint"]
+        and (not checkpoint_was_activated or restored_checkpoint_room == "checkpoint")
+    )
     if not valid_checkpoint and not valid_sanctum:
         _reset_campaign_progress()
         begin_run(-1, 0)
@@ -455,9 +470,9 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var restored_miniboss_room := str(data.get("miniboss_room_id", miniboss_room_id))
     miniboss_room_id = restored_miniboss_room if restored_miniboss_room in MINIBOSS_ROOMS else miniboss_room_id
     miniboss_vigor_claimed = bool(data.get("miniboss_vigor_claimed", false))
-    checkpoint_activated = true
-    checkpoint_room_id = "checkpoint"
-    checkpoint_activations = clampi(int(raw_checkpoint_activations), 1, 1000000)
+    checkpoint_activated = checkpoint_was_activated
+    checkpoint_room_id = restored_checkpoint_room
+    checkpoint_activations = clampi(int(raw_checkpoint_activations), 0, 1000000)
     boss_defeated = valid_sanctum
     boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
     boss_skill_point_awarded = bool(data.get("boss_skill_point_awarded", false))
