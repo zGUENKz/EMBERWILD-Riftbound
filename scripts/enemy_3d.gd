@@ -21,6 +21,7 @@ var vigor_cast_pending := false
 var flash_time := 0.0
 var body_material: StandardMaterial3D
 var last_damage_feedback: Label3D
+var spawn_locked := false
 
 static func damage_feedback_text(amount: int) -> String:
     return "-%d" % maxi(0, amount)
@@ -150,6 +151,8 @@ func _material(tint: Color, roughness: float = 0.8) -> StandardMaterial3D:
     return material
 
 func _physics_process(delta: float) -> void:
+    if spawn_locked:
+        return
     if not is_instance_valid(game) or not is_instance_valid(target):
         queue_free()
         return
@@ -298,6 +301,26 @@ func _fire_ranged_attack(offset: Vector3) -> void:
     projectile.direction = offset.normalized()
     game.add_child(projectile)
     projectile.global_position = global_position + Vector3(0, 1.0, 0) + projectile.direction * 0.65
+func begin_environmental_spawn(entry_position: Vector3, reveal_position: Vector3) -> void:
+    spawn_locked = true
+    var final_scale := scale
+    global_position = entry_position
+    scale = final_scale * 0.08
+    var collider := get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if collider != null:
+        collider.disabled = true
+    var tween: Tween = create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(self, "global_position", reveal_position, 0.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(self, "scale", final_scale, 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    tween.chain().tween_callback(_finish_environmental_spawn)
+
+func _finish_environmental_spawn() -> void:
+    var collider := get_node_or_null("CollisionShape3D") as CollisionShape3D
+    if collider != null:
+        collider.disabled = false
+    spawn_locked = false
+
 func _spawn_damage_feedback(amount: int) -> void:
     var feedback := Label3D.new()
     feedback.name = "DamageNumber"
@@ -316,7 +339,7 @@ func _spawn_damage_feedback(amount: int) -> void:
     game.add_child(feedback)
     feedback.global_position = global_position + Vector3(0, float_height, 0)
     last_damage_feedback = feedback
-    var tween := game.create_tween()
+    var tween: Tween = game.create_tween()
     tween.set_parallel(true)
     tween.tween_property(feedback, "global_position:y", feedback.global_position.y + 0.8, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     tween.tween_property(feedback, "modulate:a", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
