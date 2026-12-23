@@ -20,11 +20,15 @@ The smoke suite checks script parsing, title-menu construction, LDtk manifest lo
 - [ ] APK installs successfully on the target Android device.
 - [ ] Game opens in landscape orientation.
 - [ ] Touch movement responds; diagonal movement works when two direction buttons are held together.
-- [ ] Attack and return-to-camp buttons respond.
-- [ ] Audio playback is currently disabled after a native Android AudioTrack crash; do not treat the visible toggles as proof that audio is working.
+- [ ] Melee, firearm, Vigor and reload controls respond; movement and attacks work simultaneously.
+- [ ] New ranged-enemy firearms can replace an equipped slot when both slots are full; the previous firearm remains in the collection.
+- [ ] Vigor loadout can be changed only at SAFEZONE or the Rift Sanctum Hub, with no more than two equipped.
+- [ ] Shield loses capacity when hit and begins regenerating only after three seconds without another hit.
+- [ ] SAFEZONE rest relocates the miniboss to a different room and saves the current checkpoint.
+- [ ] Hub can upgrade every collected firearm with banked currency and every collected Vigor with Boss Sigils.
+- [ ] Audio playback remains disabled pending explicit audio-direction review and physical-device approval.
 - [ ] App can be backgrounded and resumed; it should remain paused until RESUME is pressed.
-- [ ] Returning to camp saves progress.
-- [ ] Closing and reopening the app restores saved progress.
+- [ ] Closing and reopening the app restores the exact last SAFEZONE or Sanctum save.
 - [ ] No crashes occur during a normal expedition and boss encounter.
 
 A green CI run verifies export and packaging, not physical-device performance. Real Android testing is still required for touch behavior, device compatibility, thermal behavior, and frame rate.
