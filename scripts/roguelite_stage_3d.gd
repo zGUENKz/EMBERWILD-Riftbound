@@ -707,6 +707,29 @@ func _layout_mobile_action_controls() -> void:
         return
     # Re-apply explicit anchor offsets after Android resolves its real viewport.
     # The game uses a 480x270 logical canvas, including on 1340x800 tablets.
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    if is_instance_valid(combat_touch_layer):
+        combat_touch_layer.visible = true
+        var touch_canvas := combat_touch_layer.get_parent() as CanvasLayer
+        if is_instance_valid(touch_canvas):
+            touch_canvas.layer = 19
+        var touch_layout := {
+            "attack": Vector2(viewport_size.x - 43.0, viewport_size.y - 38.0),
+            "dodge": Vector2(viewport_size.x - 96.0, viewport_size.y - 38.0),
+            "fire": Vector2(viewport_size.x - 149.0, viewport_size.y - 38.0),
+            "volt": Vector2(viewport_size.x - 202.0, viewport_size.y - 38.0)
+        }
+        for action_name in touch_layout:
+            var touch_button := combat_touch_layer.get_node_or_null("Touch_" + action_name) as TouchScreenButton
+            var touch_label := combat_touch_layer.get_node_or_null("Label_" + action_name) as Label
+            if is_instance_valid(touch_button):
+                touch_button.position = touch_layout[action_name]
+                touch_button.visible = true
+                touch_button.scale = Vector2.ONE * (26.0 / 48.0)
+            if is_instance_valid(touch_label):
+                touch_label.position = touch_layout[action_name] - Vector2(26.0, 9.0)
+                touch_label.size = Vector2(52.0, 20.0)
+                touch_label.visible = true
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
     reload_button.offset_left = -194.0
     reload_button.offset_top = 38.0
