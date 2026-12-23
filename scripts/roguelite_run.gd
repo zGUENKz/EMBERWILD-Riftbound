@@ -11,6 +11,7 @@ const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const STAGE_DATA := StageData.STAGES
 
 var seed_value: int = 0
+var map_seed_value: int = 0
 var stage_index: int = 0
 var rooms: Array[Dictionary] = []
 var room_centers: Dictionary = {}
@@ -42,6 +43,7 @@ var rng := RandomNumberGenerator.new()
 func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     seed_value = run_seed if run_seed >= 0 else int(Time.get_unix_time_from_system()) ^ randi()
     rng.seed = seed_value
+    map_seed_value = seed_value
     stage_index = clampi(selected_stage, 0, STAGE_DATA.size() - 1)
     run_currency = 0
     run_items.clear()
@@ -71,8 +73,12 @@ func reroll_stage_content() -> void:
     var previous_seed := seed_value
     # A SAFE rest may reroll the travelling merchant and roaming miniboss,
     # but must never mutate the map seed: Continue reconstructs this exact layout.
+    seed_value = int(Time.get_ticks_usec()) ^ randi() ^ previous_seed
+    if seed_value == previous_seed:
+        seed_value += 1
+    rng.seed = seed_value
     var reroll_rng := RandomNumberGenerator.new()
-    reroll_rng.seed = int(Time.get_ticks_usec()) ^ randi() ^ previous_seed
+    reroll_rng.seed = seed_value ^ 0x4D455243
     var eligible_sockets: Array[String] = []
     for socket in SHOP_SOCKETS:
         if socket != previous_merchant:
@@ -93,7 +99,7 @@ func _build_stage_graph() -> void:
     # Each run gets a deterministic graph/layout from its seed. The same seed
     # always reconstructs the same stage, including on Continue.
     var graph_rng := RandomNumberGenerator.new()
-    graph_rng.seed = seed_value ^ (0x51A7E5 + stage_index * 7919)
+    graph_rng.seed = map_seed_value ^ (0x51A7E5 + stage_index * 7919)
     layout_variant = graph_rng.randi_range(0, 2)
     merchant_room_id = SHOP_SOCKETS[graph_rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
 
@@ -142,7 +148,7 @@ func _build_stage_graph() -> void:
     room_sizes.clear()
     for room_id in ROOM_IDS:
         var size_rng := RandomNumberGenerator.new()
-        size_rng.seed = seed_value ^ room_id.hash() ^ (stage_index * 65537) ^ 0x61B9
+        size_rng.seed = map_seed_value ^ room_id.hash() ^ (stage_index * 65537) ^ 0x61B9
         var width := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
         var depth := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
         room_sizes[room_id] = Vector2(width, depth)
@@ -479,6 +485,7 @@ func checkpoint_save_data() -> Dictionary:
         "stage_index": stage_index,
         "current_room_id": current_room_id,
         "seed_value": seed_value,
+        "map_seed_value": map_seed_value,
         "checkpoint_room_id": checkpoint_room_id,
         "checkpoint_activated": checkpoint_activated,
         "checkpoint_activations": checkpoint_activations,
@@ -508,6 +515,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var raw_version: Variant = data.get("profile_version", 0)
     var raw_stage: Variant = data.get("stage_index", -1)
     var raw_seed: Variant = data.get("seed_value", null)
+    var raw_map_seed: Variant = data.get("map_seed_value", raw_seed)
     var raw_checkpoint_activations: Variant = data.get("checkpoint_activations", 0)
     var restored_point := str(data.get("save_point_id", ""))
     var restored_room := str(data.get("current_room_id", ""))
@@ -521,6 +529,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
         and int(raw_stage) >= 0
         and int(raw_stage) < STAGE_DATA.size()
         and _is_whole_number(raw_seed)
+        and _is_whole_number(raw_map_seed)
         and _is_whole_number(raw_checkpoint_activations)
         and int(raw_checkpoint_activations) >= 0
     )
@@ -554,7 +563,10 @@ func load_checkpoint_data(data: Dictionary) -> bool:
 
     var restored_stage := int(raw_stage)
     var restored_seed := int(raw_seed)
-    begin_run(restored_seed, restored_stage)
+    var restored_map_seed := int(raw_map_seed)
+    begin_run(restored_map_seed, restored_stage)
+    seed_value = restored_seed
+    map_seed_value = restored_map_seed
 
     banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999)
     var upgrades: Variant = data.get("permanent_upgrades", {})
