@@ -292,11 +292,21 @@ func _populate_stage_loot() -> void:
                 break
         if spaced:
             positions.append(candidate)
-    # Containers never contain Vigors. They supply ammo, Salts, health and currency.
-    var drop_kinds: Array[String] = ["salts", "ammo_pistol", "ammo_light", "ammo_shells", "ammo_rifle", "ammo_heavy", "ammo_explosive"]
-    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health"]
-    for kind in common_kinds:
-        drop_kinds.append(kind)
+    # Container ammo follows the current zone's unlocked firearm progression.
+    # Containers never contain firearms or Vigors.
+    var drop_kinds: Array[String] = ["salts"]
+    var allowed_ammo_types: Array[String] = []
+    for firearm_id in run_model.call("get_zone_firearm_pool"):
+        var ammo_type := str(Arsenal.firearm(str(firearm_id)).get("ammo_type", "pistol"))
+        if not allowed_ammo_types.has(ammo_type):
+            allowed_ammo_types.append(ammo_type)
+            drop_kinds.append("ammo_" + ammo_type)
+    for index in range(6):
+        drop_kinds.append("currency")
+    for index in range(4):
+        drop_kinds.append("health")
+    while drop_kinds.size() < 14:
+        drop_kinds.append("currency")
     _seeded_shuffle(drop_kinds)
     _seeded_shuffle(positions)
     for index in range(mini(positions.size(), drop_kinds.size())):
