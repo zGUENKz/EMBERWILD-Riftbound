@@ -374,6 +374,14 @@ func checkpoint_save_data() -> Dictionary:
         "equipped_firearms": equipped_firearms.duplicate(),
         "equipped_vigors": equipped_vigors.duplicate()
     }
+func _is_whole_number(value: Variant) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) != TYPE_FLOAT:
+        return false
+    var number := float(value)
+    return not is_nan(number) and not is_inf(number) and number == floor(number)
+
 func load_checkpoint_data(data: Dictionary) -> bool:
     # Only explicit SAFE or post-boss Sanctum snapshots are valid Continue points.
     var raw_version: Variant = data.get("profile_version", 0)
@@ -386,13 +394,13 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var checkpoint_was_activated := bool(data.get("checkpoint_activated", false))
     var boss_was_defeated := bool(data.get("boss_defeated", false))
     var valid_header := (
-        typeof(raw_version) == TYPE_INT
+        _is_whole_number(raw_version)
         and int(raw_version) == SAVE_VERSION
-        and typeof(raw_stage) == TYPE_INT
+        and _is_whole_number(raw_stage)
         and int(raw_stage) >= 0
         and int(raw_stage) < STAGE_DATA.size()
-        and typeof(raw_seed) == TYPE_INT
-        and typeof(raw_checkpoint_activations) == TYPE_INT
+        and _is_whole_number(raw_seed)
+        and _is_whole_number(raw_checkpoint_activations)
         and int(raw_checkpoint_activations) >= 0
     )
     var valid_checkpoint := (
