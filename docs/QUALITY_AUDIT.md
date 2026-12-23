@@ -1,63 +1,52 @@
 # EMBERWILD: Riftbound — Code & Game Readiness Audit
 
-Audit target: v0.6.1, Godot 4.8 Stable, Android export.
-Scope: repository structure, project settings, scenes, all GDScripts, save/load, combat flow, touch input, lifecycle notifications, CI and Android export configuration.
+**Audit target:** v0.9.3, Godot 4.8 Stable, Android GL Compatibility.
+**Audit refresh:** 2026-12-23.
+**Scope:** active 3D Cloudreach entry path, campaign state model, room graph/layout data, equipment collection, combat scripts, save/checkpoint logic, automated tests, Android export pipeline and project documentation.
 
-## Audit outcome
+## Current audit outcome
 
-The project is a **playable prototype**, not a content-complete game. CI validates parsing and a focused smoke-test path; it does not certify every gameplay feature or real-device behavior.
+The active game is an Android-first, offline 3D orthographic action roguelite prototype. The legacy 2D campaign remains in the repository for historical/reference purposes but is no longer the application startup path. The user has installed and tested APK v0.9.3 on an Android device and reported no gameplay issues.
 
-### Fixed in this audit
-- Expedition defeat no longer banks unbanked Essence.
-- Defeating the final guardian now ends the expedition instead of endlessly respawning the final boss.
-- Final guardian rewards are secured before the expedition cleanup.
-- Projectiles are removed when the expedition ends and cannot leak into camp or the next run.
-- Enemy and pickup nodes now guard against invalid game references and inactive phases.
-- Four-direction touch controls now preserve simultaneous presses for diagonal movement.
-- Android application pause saves progress and leaves gameplay paused behind the Resume menu after returning.
-- Local saves now write through a temporary file, preserve a backup, validate the save version and clamp progression values.
-- Regression tests cover these fixes and the core progression path.
+### Verified baseline
 
-### Implemented prototype foundations
-- Android landscape project, Godot 4.8, GL Compatibility renderer and offline/no-internet export permission.
-- Title menu, settings toggles, camp and expedition phases.
-- Keyboard and on-screen directional controls.
-- Melee, directional projectile fire, Volt area attack, enemy chase/contact attacks and temporary mutation bonuses.
-- Essence/Wood pickups, camp upgrade, blade crafting and healing potion.
-- Four district identities and boss-gated expedition route.
-- Local JSON persistence and GitHub Actions validation / APK packaging.
+- Godot 4.8 import and GDScript parsing passed.
+- Latest completed validation before this audit: 321 PASS, 0 FAIL, 0 script/parse errors.
+- APK v0.9.3 exported and signature-verified (APK Signature Scheme v2 and v3).
+- User-reported physical Android smoke test: no issues found.
+- Music and SFX playback remain disabled by explicit user direction. Do not add, regenerate, remix or enable audio without a separate review and approval.
 
-### Incomplete or absent — do not treat as finished
-- **World topology:** current playfield is a code-drawn arena, not a connected semi-open-world map. No authored district rooms, transitions, doors, shortcuts, collision-based boundaries or traversal abilities yet.
-- **Environment:** no production tilesets, sprite sheets, character animation, enemy animation, destructible props, interactable objects or parallax layers.
-- **Combat depth:** no dodge/roll, stamina, enemy telegraphs, ranged enemy archetypes, status-effect framework, weapon variety, equipment slots or balanced boss phases. Current enemy archetypes are primarily visual variants sharing chase/contact behavior.
-- **Roguelite progression:** mutation selection is automatic/random rather than a player choice; no relic inventory, blueprint collection UI, meta-unlocks or run seed/replay system.
-- **Exploration:** no minimap/world map, NPCs, quests, dialogue, secrets, checkpoints, fast travel or Metroidvania traversal gates.
-- **Audio:** playback is intentionally disabled after the reported Android AudioTrack native crash. Music/SFX toggles currently store preferences but do not produce audio.
-- **Presentation:** no production HUD, pause flow polish, tutorial/onboarding, settings for control layout, screen shake/intensity, text scaling or color accessibility options.
-- **QA:** no automated performance budget, soak test, device matrix, combat balance suite, save corruption recovery test on device, or touch multi-finger test on physical hardware.
-- **Save policy:** save format versioning is present, but a formal migration framework and backup recovery UX are still needed.
+### Recent implementation verified
 
-## Verification status for v0.6.1
-- Godot 4.8 editor import and GDScript parsing: run in CI.
-- Automated smoke tests: run in CI; see `.github/workflows/godot-check.yml`.
-- Android export/signature verification: run in CI; see `.github/workflows/android-apk-release.yml`.
-- Physical Android runtime: must still be tested on the target Redmi device.
-- Audio: intentionally disabled pending a safe OGG playback implementation and device verification.
+- Cloudreach is the sole active gameplay mode.
+- Stage graph, merchant socket selection, miniboss relocation, checkpoint banking and full-campaign death reset are covered by automated tests.
+- Campaign Collection is distinct from two equipped firearm slots and two equipped Vigor slots.
+- Empty equipment slots auto-collect a new firearm/Vigor. When both slots are occupied, the existing GUN/VIGOR button is dual-purpose: short press cycles; hold for about 0.48 seconds collects and replaces the selected slot. No separate equipment Pickup or Swap button is used.
+- Replaced equipment remains in the campaign Collection.
+- Interact remains contextual for merchants, SAFE checkpoints, armory/Hub services and portals. Narrative/lore/mission pickup interactions are deferred.
+- Save points are explicit SAFE checkpoint and post-boss Rift Sanctum only. Death resets the entire campaign.
 
-## Release gate before calling this a test-ready vertical slice
-1. No parse/runtime errors during a full expedition and final guardian fight.
-2. Save/load survives app close, force-stop, pause/resume and malformed save input.
-3. All touch controls work with simultaneous fingers and different aspect ratios.
-4. Combat is readable and responsive at the target device's sustained frame rate.
-5. At least one real connected district route exists with transitions and boundaries.
-6. Audio can be safely enabled and verified on physical Android hardware.
-7. UI communicates costs, cooldowns, current build, route and failure consequences clearly.
+### Structural findings and cleanup actions
 
+- Room identifiers, room graph, stage names, shop/miniboss sockets, room centers, room tints and physical corridor links were duplicated across the run model and stage scene. These are consolidated into scripts/roguelite_stage_data.gd, with automated consistency checks.
+- scripts/roguelite_stage_3d.gd remains a large orchestration script. Avoid a risky wholesale rewrite; extract cohesive systems incrementally behind tests.
+- scripts/save_system.gd belongs to the retired legacy 2D save path; the active roguelite currently stores its checkpoint profile directly in roguelite_stage_3d.gd. Do not assume the legacy save helper protects the active profile. A dedicated active save-store with atomic writes, backup recovery and corruption tests is the next persistence hardening task.
+- README.md and the design brief previously described the obsolete Interact-to-swap equipment behavior; those descriptions are corrected to the current shared GUN/VIGOR hold behavior.
+- Keep aspirational design requirements clearly separate from implemented functionality. The current room blockout is not yet a finished handcrafted semi-open district.
 
-## Visual foundation pass (in progress)
-- Added a 45-degree elevated camera with compressed vertical framing and screen-relative touch/keyboard movement conversion.
-- Replaced the flat square arena rendering with a district-aware architectural pass: paving, layered facades, Art Deco arches, elevated transit, lamps, banners, pressure pipes and Rift seams.
-- Reworked the Pathfinder and three enemy silhouettes with layered polygons, volume cues, ground shadows and distinct visual identities.
-- This is custom procedural geometry, not final production art. It must be validated in Godot 4.8 headless CI and then visually checked on the target Android device for camera framing, clipping, readability and sustained performance.
-- The project remains an offline Android semi-open-world action roguelite prototype. This pass does not claim that connected handcrafted districts, traversal abilities, player-selected mutations, final sprite animation or functional audio are complete.
+## Remaining engineering risks / next gates
+
+1. **Active save reliability:** profile writes currently occur in the stage controller. Move I/O to a dedicated active roguelite save-store; use temp-write/flush/atomic replacement, retain a backup, validate the schema and recover from a corrupt primary when a valid backup exists.
+2. **Save invariants:** validate allowed save points, stage/room consistency, seed, collection identifiers, equipped-slot membership/limits, upgrade caps, currency bounds, ammo types and current equipment before applying a profile.
+3. **Lifecycle coverage:** test save/continue across app close, background/resume and interrupted writes; preserve the rule that only SAFE and post-boss Sanctum are valid save points.
+4. **Stage architecture:** replace the current prototype's fixed room blockout with authored district data and portal-loaded zones only after the shared topology and transition contracts are stable.
+5. **Combat architecture:** gradually separate combat state, damage resolution, enemy behavior and presentation where boundaries are clear; avoid extracting code solely to reduce line count.
+6. **Mobile QA:** the user has tested v0.9.3 without issues. Re-test device input, sustained performance and lifecycle after significant changes to touch, rendering, scene transitions or persistence.
+
+## Audit policy
+
+- Every change must preserve the user's current gameplay rules and offline-first requirement.
+- Run Godot 4.8 import/parse and the complete smoke suite after structural changes.
+- Inspect CI logs for actual PASS/FAIL and parse/runtime errors; do not rely on workflow status alone.
+- For Android changes, export APK, verify archive and v2/v3 signature, then provide the artifact for physical-device testing.
+- Do not call an APK physically tested unless the user reports testing it.
