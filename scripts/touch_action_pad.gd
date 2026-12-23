@@ -32,13 +32,14 @@ static func add_button(parent: Node, action_name: String, caption: String, cente
     parent.add_child(button)
 
     var label := Label.new()
+    label.name = "Label_" + action_name
     label.text = caption
     label.position = center - Vector2(radius, 9.0)
-    label.size = Vector2(radius * 2.0, 18.0)
+    label.size = Vector2(radius * 2.0, 22.0)
     label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    label.add_theme_font_size_override("font_size", 7)
+    label.add_theme_font_size_override("font_size", 9)
     label.add_theme_color_override("font_color", Color("#fff0ce"))
     parent.add_child(label)
     return button
