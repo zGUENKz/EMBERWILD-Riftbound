@@ -4,6 +4,7 @@ extends "res://scripts/visual_slice_3d.gd"
 
 const RunModel = preload("res://scripts/roguelite_run.gd")
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
+const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
@@ -1906,18 +1907,9 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
         action_label.add_theme_color_override("font_color", Color("#fff0ce") if unlocked else Color("#c5b99f"))
 
 func _read_profile() -> Dictionary:
-    if not FileAccess.file_exists(PROFILE_PATH):
-        return {}
-    var file := FileAccess.open(PROFILE_PATH, FileAccess.READ)
-    if file == null:
-        return {}
-    var parsed: Variant = JSON.parse_string(file.get_as_text())
-    file.close()
-    # Pre-v8 profiles do not contain independent collection/loadout data.
-    # Reset once during pre-1.0 development to avoid ambiguous inventory state.
-    if not parsed is Dictionary or int(parsed.get("profile_version", 0)) != RunModel.SAVE_VERSION:
-        return {}
-    return parsed
+    # Pre-v8 profiles are intentionally rejected during pre-1.0 development.
+    # A valid backup is used automatically if the primary profile is corrupt.
+    return ProfileStore.load_profile(PROFILE_PATH, RunModel.SAVE_VERSION)
 
 func _save_profile() -> void:
     if not run_model.call("can_save_here"):
@@ -1935,11 +1927,7 @@ func _save_profile() -> void:
     save_data["equipped_vigors"] = equipped_vigors.duplicate()
     save_data["ammo_reserves"] = ammo_reserves.duplicate(true)
     save_data["magazine_ammo"] = magazine_ammo.duplicate(true)
-    var file := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
-    if file == null:
-        push_error("Unable to write roguelite checkpoint profile.")
+    if not ProfileStore.save_profile(PROFILE_PATH, save_data, RunModel.SAVE_VERSION):
+        push_error("Unable to safely commit roguelite checkpoint profile.")
         return
-    file.store_string(JSON.stringify(save_data, "\t"))
-    file.flush()
-    file.close()
     profile_saved = true
