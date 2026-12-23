@@ -187,15 +187,15 @@ func _build_world() -> void:
     for room_id in StageData.ROOM_IDS:
         if room_id == "rift_sanctum":
             continue
-        var center: Vector3 = ROOM_CENTERS[room_id]
+        var center: Vector3 = room_centers[room_id]
         var tint: Color = ROOM_TINTS[room_id]
         _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(23.5, 0.72, 23.5), tint, true)
         _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
         _room_landmark(room_id, center)
 
     for link in run_model.call("get_corridor_links"):
-        var from_center: Vector3 = ROOM_CENTERS[link[0]]
-        var to_center: Vector3 = ROOM_CENTERS[link[1]]
+        var from_center: Vector3 = room_centers[link[0]]
+        var to_center: Vector3 = room_centers[link[1]]
         var offset := to_center - from_center
         var length := Vector2(offset.x, offset.z).length()
         var midpoint := (from_center + to_center) * 0.5
@@ -258,7 +258,7 @@ func _populate_stage_loot() -> void:
     while positions.size() < 14 and attempts < 500:
         attempts += 1
         var region_id: String = candidate_regions[stage_rng.randi_range(0, candidate_regions.size() - 1)]
-        var center: Vector3 = ROOM_CENTERS[region_id]
+        var center: Vector3 = room_centers[region_id]
         var candidate := center + Vector3(stage_rng.randf_range(-8.0, 8.0), 0.0, stage_rng.randf_range(-8.0, 8.0))
         if region_id == str(run_model.get("merchant_room_id")) and candidate.distance_to(center + Vector3(0, 0, -5.8)) < 5.0:
             continue
@@ -339,7 +339,7 @@ func _build_archive_portal() -> void:
         return
     var portal := Node3D.new()
     portal.name = "PostBossSanctumPortal"
-    portal.position = ROOM_CENTERS["guardian"] + Vector3(0, 0, -8.0)
+    portal.position = room_centers["guardian"] + Vector3(0, 0, -8.0)
     world_root.add_child(portal)
     _box("Archive portal left pier", portal.position + Vector3(-1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
     _box("Archive portal right pier", portal.position + Vector3(1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
@@ -384,7 +384,7 @@ func _exit_archive_zone() -> void:
     if str(run_model.get("current_room_id")) == "rift_sanctum":
         run_model.call("travel_to", "guardian")
     active_room_id = "guardian"
-    player.global_position = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -3.0)
+    player.global_position = room_centers["guardian"] + Vector3(0, 0.1, -3.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
     interaction_target = ""
@@ -416,12 +416,12 @@ func _suspend_overworld_physics(suspended: bool) -> void:
 
 func _build_room_gates() -> void:
     # Soft region sensors update encounter context. They do not block or teleport.
-    for room_id in ROOM_CENTERS:
+    for room_id in room_centers:
         if room_id == "entrance" or room_id == "rift_sanctum":
             continue
         var zone := Area3D.new()
         zone.name = "Region_" + room_id
-        zone.position = ROOM_CENTERS[room_id] + Vector3(0, 1.0, 0)
+        zone.position = room_centers[room_id] + Vector3(0, 1.0, 0)
         zone.collision_layer = 0
         zone.collision_mask = 1
         var collision := CollisionShape3D.new()
@@ -466,7 +466,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     if not room_cleared.has(room_id):
         if room_id == "guardian" and not bool(run_model.get("boss_defeated")):
             room_cleared[room_id] = false
-            _spawn_stage_enemy(ROOM_CENTERS[room_id] + Vector3(0, 0, -2.0), true)
+            _spawn_stage_enemy(room_centers[room_id] + Vector3(0, 0, -2.0), true)
         elif room_id == "guardian":
             room_cleared[room_id] = true
         elif count > 0:
@@ -481,7 +481,7 @@ func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
 
 func _environmental_spawn_position(room_id: String, index: int, count: int) -> Vector3:
-    var center: Vector3 = ROOM_CENTERS[room_id]
+    var center: Vector3 = room_centers[room_id]
     # Place enemies around recognizable cover/landmarks, not in the player's face.
     var cover_offset := Vector3(0, 0, -6.0)
     match room_id:
@@ -525,7 +525,7 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
     if environmental:
-        var entry_direction: Vector3 = (at - ROOM_CENTERS[active_room_id]).normalized()
+        var entry_direction: Vector3 = (at - room_centers[active_room_id]).normalized()
         if entry_direction.is_zero_approx():
             entry_direction = Vector3(0, 0, -1)
         var entry_position: Vector3 = at + entry_direction * 2.8 + Vector3(0, -0.45, 0)
@@ -882,7 +882,7 @@ func _rest_at_checkpoint() -> void:
         if old_stall != null:
             old_stall.queue_free()
         var new_merchant_id := str(run_model.get("merchant_room_id"))
-        _build_merchant_stall(ROOM_CENTERS[new_merchant_id])
+        _build_merchant_stall(room_centers[new_merchant_id])
         _populate_stage_loot()
     else:
         _restore_stage_loot()
@@ -901,7 +901,7 @@ func _ensure_boss_sigil_drop() -> void:
     for drop in run_drops:
         if is_instance_valid(drop) and str(drop.get("item_kind")) == "boss_sigil":
             return
-    _spawn_ground_pickup(ROOM_CENTERS["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
+    _spawn_ground_pickup(room_centers["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
 
 func _max_player_health() -> int:
     return 100 + int(run_model.get("permanent_upgrades").get("vitality", 0)) * 20
@@ -1224,15 +1224,15 @@ func _update_interaction_target() -> void:
         elif player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
             next_target = "sanctum"
     elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
-        var portal_position: Vector3 = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -8.0)
+        var portal_position: Vector3 = room_centers["guardian"] + Vector3(0, 0.1, -8.0)
         if player.global_position.distance_to(portal_position) <= 4.2:
             next_target = "archive_portal"
     if next_target.is_empty() and not in_archive_zone and _is_merchant_room():
-        var merchant_position: Vector3 = ROOM_CENTERS[active_room_id] + Vector3(0, 0, -5.8)
+        var merchant_position: Vector3 = room_centers[active_room_id] + Vector3(0, 0, -5.8)
         if player.global_position.distance_to(merchant_position) <= 5.4:
             next_target = "merchant"
     if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
-        if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
+        if player.global_position.distance_to(room_centers["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
     if next_target != interaction_target:
         if interaction_open:
@@ -1470,9 +1470,9 @@ func _physics_process(delta: float) -> void:
         var old_merchant_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
         if old_merchant_stall != null:
             old_merchant_stall.queue_free()
-        _build_merchant_stall(ROOM_CENTERS[str(run_model.get("merchant_room_id"))])
+        _build_merchant_stall(room_centers[str(run_model.get("merchant_room_id"))])
         _populate_stage_loot()
-        player.global_position = ROOM_CENTERS["entrance"] + Vector3(0, 0.1, 3)
+        player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
         player.velocity = Vector3.ZERO
         interaction_open = false
         interaction_target = ""
