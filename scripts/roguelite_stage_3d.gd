@@ -1321,6 +1321,9 @@ func _process(delta: float) -> void:
             _finish_reload()
     if is_instance_valid(room_notice):
         room_notice.visible = room_notice.text != "" and not victory
+    if is_instance_valid(camera):
+        var target_camera_size := float(Arsenal.firearm(current_firearm_id).get("camera_view_size", 17.0)) if not in_archive_zone else 17.0
+        camera.size = lerpf(camera.size, target_camera_size, minf(1.0, delta * 4.0))
     _refresh_run_ui()
 
 func miniboss_vigor_telegraph(vigor_id: String) -> void:
@@ -1429,6 +1432,7 @@ func fire_weapon() -> void:
         projectile.direction = player_facing.rotated(Vector3.UP, randf_range(-spread, spread))
         projectile.damage = damage
         projectile.speed = float(firearm.get("speed", 24.0))
+        projectile.lifetime = float(firearm.get("projectile_lifetime", projectile.lifetime))
         add_child(projectile)
         projectile.global_position = player.global_position + Vector3(0, 1, 0) + projectile.direction * 0.7
     _refresh_run_ui()
