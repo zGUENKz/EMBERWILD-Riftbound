@@ -10,7 +10,7 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
-- The main menu's **CLOUDREACH RUN** launches the new 3D Cloudreach roguelite vertical slice. The legacy camp/extraction campaign remains available as a fallback while the new campaign replaces it.
+- The main menu's **ENTER CLOUDREACH** button launches the 3D Cloudreach roguelite directly. The legacy 2D camp/extraction campaign has been retired from the application startup and is no longer an available gameplay mode.
 - Cloudreach's current prototype has seven overworld traversal/encounter regions. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops, moves the travelling merchant and relocates the roaming miniboss to a different valid room in the same district. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
 - The current layout is still an early prototype. The first post-boss Portal now opens the central Rift Sanctum Hub; it is not a walkable overworld room. The Hub is unavailable until the first boss is defeated and is the post-boss save point.
 - Bird's Eye Sniper Rifle provides a weapon-specific tactical view: the orthographic camera smoothly expands from 17 to 22 units (about 29% more visible battlefield) while it is active, then returns to normal framing when another firearm is selected. Its projectile lifetime is extended to support the longer sightline; this behavior has been physically confirmed on Android.
@@ -25,7 +25,7 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EMBERWILD-Riftbound/releases). The APK is debug-signed for device testing, not Google Play distribution.
 
 ## Controls
-**Cloudreach Run**
+**Cloudreach**
 - Move: on-screen analog joystick / WASD / arrow keys. On mobile, partial stick pressure gives a variable walking pace and pushing close to the rim automatically ramps into a sprint. On PC, sustained directional input automatically changes from walking to sprinting after about 1.2 seconds; releasing movement resets the timer. Acceleration and deceleration are smoothed, and neither mode needs a separate sprint button.
 - Melee: MELEE button / Space (available from the start).
 - Dodge: DODGE touch button / Shift. A short directional dash grants brief invulnerability and has a cooldown; move the joystick while pressing Dodge to choose its direction, or dodge in the current facing direction while stationary.
@@ -36,10 +36,6 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 - Vigor: obtained only from miniboss drops; carry/equip at most two Vigors, just like firearms. A new Vigor auto-equips when a slot is empty; if both slots are full, press Interact to swap it with the currently selected Vigor. It then enters the campaign collection and can be cast straight away. Only equipped Vigors can be cast with VOLT / Q using Salts. Manual loadout changes are available only at SAFEZONE or the Hub. All collected Vigors can be upgraded in the Hub with Boss Sigils.
 - SAFEZONE: banked currency upgrades only HP (+20), Salt capacity (+20) and Shield. A new campaign starts with no Shield (0 capacity); the first SAFEZONE Shield purchase unlocks a 20-point regenerating pool, with +20 capacity per later rank. Shield begins regenerating after three seconds without taking another hit; merchants cannot sell Shield upgrades.
 - Sanctum Hub: Boss Sigils buy special masteries and Vigor-specific upgrades; banked currency upgrades every firearm collected during the campaign. Each weapon has a distinct upgrade profile for magazine, damage, fire rate and reload speed.
-
-**Legacy fallback campaign**
-- Potion: POTION button.
-- Extract: RETURN button.
 
 ## Authoring tools
 The production pipeline includes Pixelorama (pixel-art sprites and animation), LDtk (district topology and encounter sockets), Blender (3D modular environment), LMMS (original music) and Audacity (SFX editing and mastering). Reproducible starter generators and the LDtk-to-Godot layout bridge live under `tools/`; the authoring-assets workflow builds test outputs as a CI artifact.
@@ -89,3 +85,8 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Replaced ground-based melee attack circles with Spider-Sense-style directional arrows attached above the player. Each active melee windup points from the player toward its attacker, including multiple simultaneous threats; indicators pulse and clear immediately when the attack is cancelled or resolved.
 - Ranged enemies retain their amber ground firing lane, since it communicates projectile direction more precisely.
 - Regression tests cover player attachment, attacker direction, removal of the old melee ground marker, and indicator cleanup after the strike. This is a combat-telegraph usability refinement within v0.9.3; no version bump.
+
+### Cloudreach becomes the sole gameplay mode
+- Retired the legacy 2D camp/extraction startup path. The launcher no longer constructs its player, world, HUD or old expedition controls.
+- Replaced the duplicate BEGIN JOURNEY / CLOUDREACH RUN choices with one **ENTER CLOUDREACH** action that opens the 3D roguelite scene directly.
+- Kept Settings and Add-on Lab available from the title screen. Legacy source files are retained temporarily for a dependency-safe cleanup; they are not initialized or reachable as a gameplay mode.
