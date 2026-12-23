@@ -1322,6 +1322,10 @@ func _physics_process(delta: float) -> void:
         salts = Arsenal.STARTING_SALTS
         shield_value = _max_shield()
         shield_regen_delay_remaining = 0.0
+        dodge_remaining = 0.0
+        dodge_cooldown_remaining = 0.0
+        dodge_direction = Vector3.ZERO
+        player_invulnerability = 0.0
         reload_in_progress = false
         reload_time_remaining = 0.0
         ammo_reserves.clear()
