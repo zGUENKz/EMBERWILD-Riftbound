@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current release baseline:** v0.9.3  
+**Current source baseline:** v0.9.4  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** main menu → Cloudreach 3D roguelite  
 **Save schema:** v8  
@@ -14,7 +14,7 @@
 - Combat includes melee, firearm projectiles, six Vigors, dodge, enemy telegraphs, minibosses and the first guardian loop.
 - SAFE checkpoint and post-boss Rift Sanctum are the only valid save points.
 - Death resets the complete campaign.
-- The user has tested APK v0.9.3 on Android and reported no issues. Subsequent source refactors still require CI and a fresh APK/device pass before being treated as physically verified.
+- The user has tested APK v0.9.3 on Android and reported no issues. The v0.9.4 source refactor adds shared stage data, active save recovery and stricter checkpoint validation; it still requires its own APK/device pass before being treated as physically verified.
 
 ## Code ownership map
 
@@ -61,7 +61,7 @@
 
 ## Next engineering sequence
 
-1. Complete semantic save validation and lifecycle-safe checkpoint behavior.
+1. Complete lifecycle-safe checkpoint behavior: app background/foreground, process interruption and interrupted-write recovery on Android.
 2. Formalize stage/zone transition contracts and progression data.
 3. Replace the prototype room blockout with authored Cloudreach district topology and portal-loaded interiors.
 4. Continue combat-system separation and balance only behind automated regression coverage.
