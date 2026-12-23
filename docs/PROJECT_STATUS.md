@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.9.4  
+**Current source baseline:** v0.9.5  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** main menu → Cloudreach 3D roguelite  
 **Save schema:** v8  
@@ -27,7 +27,8 @@
 | scripts/infinite_arsenal.gd | Authoritative firearm, ammo and Vigor definitions, costs and combat data |
 | scripts/roguelite_item_pickup_3d.gd | Common drop magnet eligibility and pickup behavior |
 | scripts/roguelite_pickup_3d.gd | Ground firearm/Vigor pickup actor |
-| scripts/visual_slice_3d.gd | Shared 3D player, camera, combat touch controls and foundational combat behavior |
+| scripts/visual_slice_3d.gd | Shared 3D player, camera, combat touch controls, pause overlay and foundational combat behavior |
+| scripts/pause_input.gd | Always-processing pause input bridge for Escape, Android Back and app-background pause notifications |
 | scripts/enemy_3d.gd | 3D enemy behavior, attacks, telegraphs and miniboss behavior |
 | scripts/projectile_3d.gd | 3D projectile movement and collision/damage delivery |
 | scripts/audio_manager.gd | Audio routing shell; all playback is deliberately disabled pending user approval |
@@ -50,6 +51,14 @@
 - Replaced items remain in the full campaign Collection.
 - Interact is reserved for contextual world actions; narrative/lore/mission pickups are deferred.
 
+## Menu and pause contract
+- Title screen exposes NEW GAME, validated CONTINUE, SETTINGS, CONTROLS and EXIT GAME.
+- In-run Pause exposes RESUME, SETTINGS, CONTROLS, RETURN TO TITLE and EXIT GAME.
+- Escape and Android Back open the Pause Menu; Android application-background notifications pause the live run and leave it paused until Resume.
+- The pause overlay and input bridge use PROCESS_MODE_ALWAYS; gameplay remains pausable so enemies, projectiles, timers, cooldowns and player motion freeze together.
+- Return to Title and Exit Game require confirmation and warn that progress after the last SAFE / Sanctum save can be lost. They do not create an unsafe mid-run save.
+- Audio remains disabled; Settings reports this rather than exposing non-functional audio toggles. Display settings are not yet implemented.
+
 ## Verified checks and known limits
 
 - Last successful Godot 4.8 validation for the structural/save-store pass: see GitHub Actions; smoke suite checks the shared room catalog and corridor edges, plus save-store versioning and corrupt-primary recovery.
@@ -61,7 +70,7 @@
 
 ## Next engineering sequence
 
-1. Complete lifecycle-safe checkpoint behavior: app background/foreground, process interruption and interrupted-write recovery on Android.
+1. Complete lifecycle-safe checkpoint behavior: process interruption and interrupted-write recovery on Android; app background pause/resume now has a dedicated input/UI path.
 2. Formalize stage/zone transition contracts and progression data.
 3. Replace the prototype room blockout with authored Cloudreach district topology and portal-loaded interiors.
 4. Continue combat-system separation and balance only behind automated regression coverage.

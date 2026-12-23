@@ -32,6 +32,7 @@ func _run() -> void:
         "res://scripts/visual_slice_3d.gd",
         "res://scripts/analog_joystick.gd",
         "res://scripts/touch_action_pad.gd",
+        "res://scripts/pause_input.gd",
         "res://scripts/ldtk_layout_loader.gd",
         "res://scripts/title_backdrop.gd",
         "res://scripts/enemy_3d.gd",
@@ -277,13 +278,22 @@ func _run() -> void:
         var launcher: Node2D = launcher_scene.instantiate()
         root.add_child(launcher)
         await process_frame
-        _expect(launcher.get("menu_start_button") is Button and launcher.get("menu_start_button").text == "ENTER CLOUDREACH", "Title menu exposes Cloudreach as its only gameplay entry")
+        _expect(launcher.get("menu_start_button") is Button and launcher.get("menu_start_button").text == "NEW GAME", "Title menu exposes an explicit New Game action")
+        _expect(launcher.get("continue_button") is Button, "Title menu provides Continue for validated safe-point saves")
         var title_panel: Node = launcher.get("menu_start_button").get_parent()
-        var retired_lab_button := false
+        var title_button_labels: Array[String] = []
         for child in title_panel.get_children():
-            if child is Button and child.text == "ADD-ON LAB":
-                retired_lab_button = true
-        _expect(not retired_lab_button, "Retired Add-on Lab is absent from the title menu")
+            if child is Button:
+                title_button_labels.append(child.text)
+        _expect(title_button_labels.has("SETTINGS") and title_button_labels.has("CONTROLS") and title_button_labels.has("EXIT GAME"), "Title menu includes Settings, Controls and Exit Game")
+        _expect(launcher.get("title_controls_panel") is Panel and not launcher.get("title_controls_panel").visible, "Title Controls has its own sub-panel")
+        launcher.call("_open_title_controls")
+        _expect(launcher.get("title_controls_panel").visible, "Title Controls panel opens")
+        launcher.call("_close_title_subpanel")
+        launcher.call("_request_title_exit")
+        _expect(launcher.get("title_exit_panel").visible, "Title Exit Game requires explicit confirmation")
+        launcher.call("_cancel_title_exit")
+        _expect(launcher.get("title_menu_panel").visible, "Cancelling title exit restores the main title menu")
         launcher.free()
         await process_frame
 
@@ -298,6 +308,21 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
         _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
+        _expect(roguelite.get("pause_input") is Node and roguelite.get("pause_input").process_mode == Node.PROCESS_MODE_ALWAYS, "Pause input bridge remains active while SceneTree is paused")
+        _expect(roguelite.get("pause_layer") is CanvasLayer and roguelite.get("pause_layer").process_mode == Node.PROCESS_MODE_ALWAYS and roguelite.get("pause_button") is Button, "Pause overlay remains interactive and exposes a touch Pause button")
+        _expect(roguelite.get("pause_button_layer") is CanvasLayer and roguelite.get("pause_button_layer").layer > roguelite.get("combat_touch_layer").get_parent().layer, "Pause touch button renders above the gameplay HUD")
+        roguelite.set("move_vector", Vector2(1.0, 0.0))
+        roguelite.call("_open_pause_menu")
+        _expect(paused and roguelite.get("pause_layer").visible and roguelite.get("pause_menu_panel").visible, "Opening Pause freezes the SceneTree and displays the Pause Menu")
+        _expect(roguelite.get("move_vector") == Vector2.ZERO, "Opening Pause clears held analog movement input")
+        roguelite.call("_show_pause_settings")
+        _expect(roguelite.get("pause_settings_panel").visible and not roguelite.get("pause_menu_panel").visible, "Pause Settings opens without resuming gameplay")
+        roguelite.call("_show_pause_main")
+        roguelite.call("_request_pause_confirmation", "title")
+        _expect(roguelite.get("pause_confirm_panel").visible and str(roguelite.get("pause_confirm_message").text).contains("last SAFE / Sanctum save"), "Return to Title warns about unsaved run progress")
+        roguelite.call("_cancel_pause_confirmation")
+        roguelite.call("_resume_from_pause")
+        _expect(not paused and not roguelite.get("pause_layer").visible, "Resume unpauses gameplay and hides the Pause Menu")
         _expect(roguelite.get("room_gate_areas").size() == 7, "Cloudreach builds only seven overworld region sensors; Sanctum is portal-loaded")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld") is Node3D, "Cloudreach builds a stationary 3D stage world")
         _expect(roguelite.get("active_room_id") == "entrance", "New run starts in the safe entrance room")

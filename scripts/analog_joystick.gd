@@ -52,6 +52,13 @@ func _update_from_position(local_position: Vector2) -> void:
     move_changed.emit(stick_vector)
     queue_redraw()
 
+func reset_stick() -> void:
+    active_touch = -1
+    stick_vector = Vector2.ZERO
+    knob_position = size * 0.5
+    move_changed.emit(stick_vector)
+    queue_redraw()
+
 func _draw() -> void:
     var center := size * 0.5
     draw_circle(center, RADIUS + 7.0, Color(0.035, 0.07, 0.085, 0.72))

@@ -33,3 +33,14 @@ The smoke suite checks script parsing, title-menu construction, LDtk manifest lo
 - [ ] No crashes occur during a normal expedition and boss encounter.
 
 A green CI run verifies export and packaging, not physical-device performance. Real Android testing is still required for touch behavior, device compatibility, thermal behavior, and frame rate.
+
+
+## Pause and title-menu regression coverage
+- Title screen exposes New Game, conditional Continue, Settings, Controls and Exit Game.
+- New Game confirms before deleting a valid Continue profile; Title Exit Game also requires confirmation.
+- The 3D stage pause input bridge remains active with SceneTree.paused enabled.
+- Pause overlay is rendered above the gameplay HUD and remains interactive while gameplay is paused.
+- Opening Pause clears held analog movement; Resume restores normal SceneTree processing.
+- Settings and Controls sub-panels do not resume gameplay.
+- Return to Title confirmation explicitly warns about progress since the last SAFE / Sanctum save.
+- Android Back and application-background notifications route through the always-processing pause input bridge; application resume leaves the game paused until the player selects Resume.

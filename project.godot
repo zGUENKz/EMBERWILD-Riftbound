@@ -31,3 +31,4 @@ interact={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":69
 fire={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":70}]}
 volt={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":81}]}
 dodge={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":4194325}]}
+pause={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":4194305}]}

@@ -10,7 +10,7 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
-- The main menu's **ENTER CLOUDREACH** button launches the 3D Cloudreach roguelite directly. The legacy 2D camp/extraction campaign has been retired from the application startup and is no longer an available gameplay mode.
+- The title screen's **NEW GAME** action starts a fresh 3D Cloudreach roguelite; **CONTINUE** appears only when a valid SAFE or post-boss Sanctum save exists. The legacy 2D camp/extraction campaign has been retired from the application startup and is no longer an available gameplay mode.
 - Cloudreach's current prototype has eight traversal/encounter room nodes. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops, moves the travelling merchant and relocates the roaming miniboss to a different valid room in the same district. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
 - The current layout is still an early prototype. The first post-boss Portal now opens the central Rift Sanctum Hub; it is not a walkable overworld room. The Hub is unavailable until the first boss is defeated and is the post-boss save point.
 - Bird's Eye Sniper Rifle provides a weapon-specific tactical view: the orthographic camera smoothly expands from 17 to 22 units (about 29% more visible battlefield) while it is active, then returns to normal framing when another firearm is selected. Its projectile lifetime is extended to support the longer sightline; this behavior has been physically confirmed on Android.
@@ -24,8 +24,15 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 ## Android test build
 Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EMBERWILD-Riftbound/releases). The APK is debug-signed for device testing, not Google Play distribution.
 
+## Menus & pause
+- Title screen: NEW GAME, CONTINUE (only for a validated SAFE / post-boss Sanctum save), SETTINGS, CONTROLS and EXIT GAME. Starting a new campaign confirms before deleting an existing Continue save.
+- In-game Pause: PAUSE touch button, Escape on desktop or Android Back. The pause overlay remains interactive while the SceneTree is paused, freezing player/enemy/projectile/timer gameplay. Resume returns to the exact live state.
+- Pause actions: RESUME, SETTINGS, CONTROLS, RETURN TO TITLE and EXIT GAME. Returning to Title or exiting requires confirmation and warns that progress since the last SAFE / Sanctum save may be lost. The last committed safe-point save remains available to Continue.
+- Settings currently reports that audio playback is intentionally disabled pending review; additional display settings are not exposed yet.
+
 ## Controls
 **Cloudreach**
+- Pause: PAUSE touch button / Escape / Android Back.
 - Move: on-screen analog joystick / WASD / arrow keys. On mobile, partial stick pressure gives a variable walking pace and pushing close to the rim automatically ramps into a sprint. On PC, sustained directional input automatically changes from walking to sprinting after about 1.2 seconds; releasing movement resets the timer. Acceleration and deceleration are smoothed, and neither mode needs a separate sprint button.
 - Melee: MELEE button / Space (available from the start).
 - Dodge: DODGE touch button / Shift. A short directional dash grants brief invulnerability and has a cooldown; move the joystick while pressing Dodge to choose its direction, or dodge in the current facing direction while stationary.

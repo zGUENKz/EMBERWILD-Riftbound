@@ -46,6 +46,18 @@ var combat_hud: Label
 var audio_manager: Node
 var blender_model_loaded := false
 var combat_touch_layer: Node2D
+var pause_input: Node
+var pause_button_layer: CanvasLayer
+var pause_layer: CanvasLayer
+var pause_button: Button
+var pause_menu_panel: Panel
+var pause_settings_panel: Panel
+var pause_controls_panel: Panel
+var pause_confirm_panel: Panel
+var pause_confirm_message: Label
+var pause_confirm_button: Button
+var pause_pending_action := ""
+var pause_open := false
 
 func _ready() -> void:
     audio_manager = Node.new()
@@ -59,6 +71,13 @@ func _ready() -> void:
     _build_camera()
     _build_mobile_ui()
     _build_lighting()
+    pause_input = Node.new()
+    pause_input.name = "PauseInput"
+    pause_input.set_script(load("res://scripts/pause_input.gd"))
+    pause_input.process_mode = Node.PROCESS_MODE_ALWAYS
+    pause_input.connect("pause_requested", _handle_pause_request)
+    pause_input.connect("application_paused", _open_pause_menu)
+    add_child(pause_input)
 
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(player):
@@ -368,21 +387,30 @@ func _build_mobile_ui() -> void:
     TouchPad.add_button(combat_touch_layer, "dodge", "DODGE", Vector2(view_size.x - 96.0, view_size.y - 38.0), 24.0)
     TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(view_size.x - 149.0, view_size.y - 38.0), 24.0)
     TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(view_size.x - 202.0, view_size.y - 38.0), 24.0)
-    var title_button := Button.new()
-    title_button.text = "TITLE"
-    title_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    title_button.position = Vector2(-70, 8)
-    title_button.size = Vector2(60, 24)
-    title_button.add_theme_font_size_override("font_size", 7)
-    title_button.add_theme_color_override("font_color", Color("#fff0ce"))
+    pause_button_layer = CanvasLayer.new()
+    pause_button_layer.name = "PauseButtonLayer"
+    pause_button_layer.layer = 90
+    pause_button_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(pause_button_layer)
+    pause_button = Button.new()
+    pause_button.name = "PauseButton"
+    pause_button.text = "PAUSE"
+    pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    pause_button.position = Vector2(-70, 8)
+    pause_button.size = Vector2(60, 24)
+    pause_button.add_theme_font_size_override("font_size", 7)
+    pause_button.add_theme_color_override("font_color", Color("#fff0ce"))
     var title_style := StyleBoxFlat.new()
     title_style.bg_color = Color("#142c36")
     title_style.border_color = Color("#c9a264")
     title_style.set_border_width_all(2)
     title_style.set_corner_radius_all(5)
-    title_button.add_theme_stylebox_override("normal", title_style)
-    title_button.pressed.connect(_return_to_title)
-    layer.add_child(title_button)
+    pause_button.add_theme_stylebox_override("normal", title_style)
+    pause_button.add_theme_stylebox_override("hover", title_style)
+    pause_button.add_theme_stylebox_override("pressed", title_style)
+    pause_button.pressed.connect(_open_pause_menu)
+    pause_button_layer.add_child(pause_button)
+    _build_pause_menu()
 
 func _action_button(parent: Node, caption: String, offset: Vector2, action: Callable) -> void:
     var button := Button.new()
@@ -402,8 +430,234 @@ func _action_button(parent: Node, caption: String, offset: Vector2, action: Call
     button.pressed.connect(action)
     parent.add_child(button)
 
+func _build_pause_menu() -> void:
+    pause_layer = CanvasLayer.new()
+    pause_layer.name = "PauseMenuLayer"
+    pause_layer.layer = 100
+    pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    pause_layer.visible = false
+    add_child(pause_layer)
+
+    var shade := ColorRect.new()
+    shade.name = "PauseBackdrop"
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.color = Color(0.015, 0.035, 0.045, 0.88)
+    shade.mouse_filter = Control.MOUSE_FILTER_STOP
+    pause_layer.add_child(shade)
+
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("#0c2029")
+    panel_style.border_color = Color("#c49a5b")
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(2)
+    panel_style.shadow_color = Color(0, 0, 0, 0.5)
+    panel_style.shadow_size = 10
+
+    pause_menu_panel = Panel.new()
+    pause_menu_panel.name = "PauseMainPanel"
+    pause_menu_panel.position = Vector2(150, 19)
+    pause_menu_panel.size = Vector2(180, 232)
+    pause_menu_panel.add_theme_stylebox_override("panel", panel_style)
+    pause_layer.add_child(pause_menu_panel)
+
+    var heading := Label.new()
+    heading.text = "PAUSED"
+    heading.position = Vector2(0, 10)
+    heading.size = Vector2(180, 22)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 15)
+    heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    pause_menu_panel.add_child(heading)
+
+    _pause_menu_button(pause_menu_panel, "RESUME", Vector2(16, 42), Vector2(148, 27), _resume_from_pause)
+    _pause_menu_button(pause_menu_panel, "SETTINGS", Vector2(16, 78), Vector2(148, 27), _show_pause_settings)
+    _pause_menu_button(pause_menu_panel, "CONTROLS", Vector2(16, 114), Vector2(148, 27), _show_pause_controls)
+    _pause_menu_button(pause_menu_panel, "RETURN TO TITLE", Vector2(16, 150), Vector2(148, 27), func(): _request_pause_confirmation("title"))
+    _pause_menu_button(pause_menu_panel, "EXIT GAME", Vector2(16, 186), Vector2(148, 27), func(): _request_pause_confirmation("exit"))
+
+    pause_settings_panel = Panel.new()
+    pause_settings_panel.name = "PauseSettingsPanel"
+    pause_settings_panel.position = Vector2(150, 43)
+    pause_settings_panel.size = Vector2(180, 184)
+    pause_settings_panel.add_theme_stylebox_override("panel", panel_style)
+    pause_layer.add_child(pause_settings_panel)
+    var settings_heading := Label.new()
+    settings_heading.text = "SETTINGS"
+    settings_heading.position = Vector2(0, 12)
+    settings_heading.size = Vector2(180, 22)
+    settings_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    settings_heading.add_theme_font_size_override("font_size", 14)
+    settings_heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    pause_settings_panel.add_child(settings_heading)
+    var settings_text := Label.new()
+    settings_text.text = "AUDIO PLAYBACK IS DISABLED\nPENDING AUDIO-DIRECTION REVIEW.\n\nAdditional display options are\nnot exposed in this build."
+    settings_text.position = Vector2(12, 48)
+    settings_text.size = Vector2(156, 82)
+    settings_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    settings_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    settings_text.add_theme_font_size_override("font_size", 8)
+    settings_text.add_theme_color_override("font_color", Color("#d9bd87"))
+    pause_settings_panel.add_child(settings_text)
+    _pause_menu_button(pause_settings_panel, "BACK", Vector2(16, 146), Vector2(148, 25), _show_pause_main)
+
+    pause_controls_panel = Panel.new()
+    pause_controls_panel.name = "PauseControlsPanel"
+    pause_controls_panel.position = Vector2(150, 29)
+    pause_controls_panel.size = Vector2(180, 212)
+    pause_controls_panel.add_theme_stylebox_override("panel", panel_style)
+    pause_layer.add_child(pause_controls_panel)
+    var controls_heading := Label.new()
+    controls_heading.text = "CONTROLS"
+    controls_heading.position = Vector2(0, 10)
+    controls_heading.size = Vector2(180, 22)
+    controls_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    controls_heading.add_theme_font_size_override("font_size", 14)
+    controls_heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    pause_controls_panel.add_child(controls_heading)
+    var controls_text := Label.new()
+    controls_text.text = "MOVE   WASD / ARROW KEYS / LEFT STICK\nMELEE   SPACE / MELEE BUTTON\nDODGE   SHIFT / DODGE BUTTON\nFIRE   F / FIRE BUTTON\nVIGOR   Q / VIGOR BUTTON\nINTERACT   E / TOUCH PROMPT\nPAUSE   ESC / ANDROID BACK"
+    controls_text.position = Vector2(12, 40)
+    controls_text.size = Vector2(156, 122)
+    controls_text.add_theme_font_size_override("font_size", 7)
+    controls_text.add_theme_color_override("font_color", Color("#e6dcc6"))
+    pause_controls_panel.add_child(controls_text)
+    _pause_menu_button(pause_controls_panel, "BACK", Vector2(16, 176), Vector2(148, 24), _show_pause_main)
+
+    pause_confirm_panel = Panel.new()
+    pause_confirm_panel.name = "PauseConfirmationPanel"
+    pause_confirm_panel.position = Vector2(130, 73)
+    pause_confirm_panel.size = Vector2(220, 124)
+    pause_confirm_panel.add_theme_stylebox_override("panel", panel_style)
+    pause_layer.add_child(pause_confirm_panel)
+    var confirm_heading := Label.new()
+    confirm_heading.text = "CONFIRM"
+    confirm_heading.position = Vector2(0, 8)
+    confirm_heading.size = Vector2(220, 20)
+    confirm_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    confirm_heading.add_theme_font_size_override("font_size", 12)
+    confirm_heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    pause_confirm_panel.add_child(confirm_heading)
+    pause_confirm_message = Label.new()
+    pause_confirm_message.position = Vector2(10, 31)
+    pause_confirm_message.size = Vector2(200, 48)
+    pause_confirm_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pause_confirm_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    pause_confirm_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    pause_confirm_message.add_theme_font_size_override("font_size", 7)
+    pause_confirm_message.add_theme_color_override("font_color", Color("#e6dcc6"))
+    pause_confirm_panel.add_child(pause_confirm_message)
+    _pause_menu_button(pause_confirm_panel, "CANCEL", Vector2(10, 88), Vector2(92, 24), _cancel_pause_confirmation)
+    pause_confirm_button = _pause_menu_button(pause_confirm_panel, "CONFIRM", Vector2(118, 88), Vector2(92, 24), _confirm_pause_action)
+
+    pause_settings_panel.visible = false
+    pause_controls_panel.visible = false
+    pause_confirm_panel.visible = false
+
+func _pause_menu_button(parent: Control, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.position = at
+    button.size = dimensions
+    button.add_theme_font_size_override("font_size", 8)
+    button.add_theme_color_override("font_color", Color("#fff0ce"))
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#142c36")
+    style.border_color = Color("#c9a264")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(3)
+    button.add_theme_stylebox_override("normal", style)
+    button.add_theme_stylebox_override("hover", style)
+    button.add_theme_stylebox_override("pressed", style)
+    button.pressed.connect(action)
+    parent.add_child(button)
+    return button
+
+func _handle_pause_request() -> void:
+    if not pause_open:
+        _open_pause_menu()
+    elif pause_confirm_panel.visible:
+        _cancel_pause_confirmation()
+    elif pause_settings_panel.visible or pause_controls_panel.visible:
+        _show_pause_main()
+    else:
+        _resume_from_pause()
+
+func _open_pause_menu() -> void:
+    if pause_open or not is_instance_valid(pause_layer):
+        return
+    pause_open = true
+    _show_pause_main()
+    pause_layer.visible = true
+    _reset_gameplay_input()
+    get_tree().paused = true
+
+func _resume_from_pause() -> void:
+    if not pause_open:
+        return
+    get_tree().paused = false
+    pause_open = false
+    pause_pending_action = ""
+    if is_instance_valid(pause_layer):
+        pause_layer.visible = false
+    _reset_gameplay_input()
+
+func _show_pause_main() -> void:
+    if not is_instance_valid(pause_menu_panel):
+        return
+    pause_menu_panel.visible = true
+    pause_settings_panel.visible = false
+    pause_controls_panel.visible = false
+    pause_confirm_panel.visible = false
+
+func _show_pause_settings() -> void:
+    pause_menu_panel.visible = false
+    pause_settings_panel.visible = true
+    pause_controls_panel.visible = false
+    pause_confirm_panel.visible = false
+
+func _show_pause_controls() -> void:
+    pause_menu_panel.visible = false
+    pause_settings_panel.visible = false
+    pause_controls_panel.visible = true
+    pause_confirm_panel.visible = false
+
+func _request_pause_confirmation(action: String) -> void:
+    if not pause_open:
+        _open_pause_menu()
+    pause_pending_action = action
+    pause_menu_panel.visible = false
+    pause_settings_panel.visible = false
+    pause_controls_panel.visible = false
+    pause_confirm_panel.visible = true
+    if action == "title":
+        pause_confirm_message.text = "Return to Title? Progress since the last SAFE / Sanctum save may be lost."
+        pause_confirm_button.text = "RETURN"
+    else:
+        pause_confirm_message.text = "Exit Game? Progress since the last SAFE / Sanctum save may be lost."
+        pause_confirm_button.text = "EXIT"
+
+func _cancel_pause_confirmation() -> void:
+    pause_pending_action = ""
+    _show_pause_main()
+
+func _confirm_pause_action() -> void:
+    var action := pause_pending_action
+    var tree := get_tree()
+    _resume_from_pause()
+    if action == "title":
+        tree.change_scene_to_file("res://scenes/main.tscn")
+    elif action == "exit":
+        tree.quit()
+
+func _reset_gameplay_input() -> void:
+    move_vector = Vector2.ZERO
+    if is_instance_valid(joystick) and joystick.has_method("reset_stick"):
+        joystick.call("reset_stick")
+    for action_name in ["move_up", "move_down", "move_left", "move_right", "attack", "dodge", "fire", "volt", "interact", "pause"]:
+        Input.action_release(action_name)
+
 func _return_to_title() -> void:
-    get_tree().change_scene_to_file("res://scenes/main.tscn")
+    _request_pause_confirmation("title")
 
 func _on_joystick_changed(value: Vector2) -> void:
     move_vector = value

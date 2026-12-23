@@ -7,6 +7,9 @@ const SaveSystem = preload("res://scripts/save_system.gd")
 const AudioManager = preload("res://scripts/audio_manager.gd")
 const VisualWorld = preload("res://scripts/visual_world.gd")
 const TouchPad = preload("res://scripts/touch_action_pad.gd")
+const RogueliteRun = preload("res://scripts/roguelite_run.gd")
+const RogueliteProfileStore = preload("res://scripts/roguelite_save_store.gd")
+const ROGUELITE_PROFILE_PATH := "user://emberwild_roguelite.json"
 
 enum Phase { CAMP, EXPEDITION }
 var phase: Phase = Phase.CAMP
@@ -14,6 +17,13 @@ var game_started := false
 var has_save_data := false
 var game_paused := false
 var menu_start_button: Button
+var continue_button: Button
+var title_menu_panel: Panel
+var title_controls_panel: Panel
+var title_exit_panel: Panel
+var title_confirm_message: Label
+var title_confirm_button: Button
+var title_confirm_action := ""
 var preview_button: Button
 var gameplay_layer: CanvasLayer
 var menu_layer: CanvasLayer
@@ -279,8 +289,9 @@ func _build_title_menu() -> void:
 
     # Compact Art Deco navigation card on the right.
     var panel := Panel.new()
-    panel.position = Vector2(275, 39)
-    panel.size = Vector2(175, 218)
+    panel.position = Vector2(275, 24)
+    panel.size = Vector2(175, 220)
+    title_menu_panel = panel
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#0c2029")
     panel_style.bg_color.a = 0.94
@@ -294,22 +305,29 @@ func _build_title_menu() -> void:
 
     var menu_heading := Label.new()
     menu_heading.text = "EXPEDITION"
-    menu_heading.position = Vector2(0, 10)
+    menu_heading.position = Vector2(0, 8)
     menu_heading.size = Vector2(175, 20)
     menu_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     menu_heading.add_theme_font_size_override("font_size", 10)
     menu_heading.add_theme_color_override("font_color", Color("#d9bd87"))
     panel.add_child(menu_heading)
 
-    menu_start_button = _button(panel, "ENTER CLOUDREACH", Vector2(17, 48), Vector2(141, 38))
+    menu_start_button = _button(panel, "NEW GAME", Vector2(17, 38), Vector2(141, 28))
     menu_start_button.add_theme_font_size_override("font_size", 10)
-    menu_start_button.pressed.connect(_open_3d_preview)
-    var settings := _button(panel, "SETTINGS", Vector2(17, 96), Vector2(141, 30))
+    menu_start_button.pressed.connect(_request_new_game)
+    continue_button = _button(panel, "CONTINUE", Vector2(17, 70), Vector2(141, 28))
+    continue_button.pressed.connect(_continue_game)
+    continue_button.visible = _has_valid_continue_save()
+    var settings := _button(panel, "SETTINGS", Vector2(17, 102), Vector2(141, 28))
     settings.pressed.connect(_open_settings)
+    var controls := _button(panel, "CONTROLS", Vector2(17, 134), Vector2(141, 28))
+    controls.pressed.connect(_open_title_controls)
+    var exit_game := _button(panel, "EXIT GAME", Vector2(17, 166), Vector2(141, 28))
+    exit_game.pressed.connect(_request_title_exit)
 
     var offline := Label.new()
     offline.text = "OFFLINE  •  SINGLE PLAYER"
-    offline.position = Vector2(0, 190)
+    offline.position = Vector2(0, 197)
     offline.size = Vector2(175, 16)
     offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     offline.add_theme_font_size_override("font_size", 8)
@@ -325,7 +343,7 @@ func _build_title_menu() -> void:
     menu_root.add_child(version_label)
 
     settings_panel = Panel.new()
-    settings_panel.position = Vector2(275, 55)
+    settings_panel.position = Vector2(275, 50)
     settings_panel.size = Vector2(175, 166)
     settings_panel.add_theme_stylebox_override("panel", panel_style)
     menu_root.add_child(settings_panel)
@@ -338,16 +356,68 @@ func _build_title_menu() -> void:
     settings_title.add_theme_color_override("font_color", Color("#f0d69c"))
     settings_panel.add_child(settings_title)
     var audio_notice := Label.new()
-    audio_notice.text = "AUDIO DESIGN\nPAUSED FOR REVIEW"
-    audio_notice.position = Vector2(12, 58)
-    audio_notice.size = Vector2(151, 44)
+    audio_notice.text = "AUDIO PLAYBACK\nDISABLED FOR REVIEW\n\nDISPLAY OPTIONS NOT YET\nEXPOSED IN THIS BUILD"
+    audio_notice.position = Vector2(10, 48)
+    audio_notice.size = Vector2(155, 76)
     audio_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    audio_notice.add_theme_font_size_override("font_size", 10)
+    audio_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    audio_notice.add_theme_font_size_override("font_size", 8)
     audio_notice.add_theme_color_override("font_color", Color("#d9bd87"))
     settings_panel.add_child(audio_notice)
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
-    back.pressed.connect(_close_settings)
+    back.pressed.connect(_close_title_subpanel)
     settings_panel.visible = false
+
+    title_controls_panel = Panel.new()
+    title_controls_panel.position = Vector2(275, 42)
+    title_controls_panel.size = Vector2(175, 184)
+    title_controls_panel.add_theme_stylebox_override("panel", panel_style)
+    menu_root.add_child(title_controls_panel)
+    var title_controls_heading := Label.new()
+    title_controls_heading.text = "CONTROLS"
+    title_controls_heading.position = Vector2(0, 12)
+    title_controls_heading.size = Vector2(175, 22)
+    title_controls_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_controls_heading.add_theme_font_size_override("font_size", 14)
+    title_controls_heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    title_controls_panel.add_child(title_controls_heading)
+    var title_controls_text := Label.new()
+    title_controls_text.text = "MOVE   WASD / ARROW KEYS / LEFT STICK\nMELEE   SPACE / MELEE BUTTON\nDODGE   SHIFT / DODGE BUTTON\nFIRE   F / FIRE BUTTON\nVIGOR   Q / VIGOR BUTTON\nINTERACT   E / TOUCH PROMPT\nPAUSE   ESC / ANDROID BACK"
+    title_controls_text.position = Vector2(10, 40)
+    title_controls_text.size = Vector2(155, 112)
+    title_controls_text.add_theme_font_size_override("font_size", 7)
+    title_controls_text.add_theme_color_override("font_color", Color("#e6dcc6"))
+    title_controls_panel.add_child(title_controls_text)
+    var controls_back := _button(title_controls_panel, "BACK", Vector2(17, 150), Vector2(141, 24))
+    controls_back.pressed.connect(_close_title_subpanel)
+    title_controls_panel.visible = false
+
+    title_exit_panel = Panel.new()
+    title_exit_panel.position = Vector2(275, 70)
+    title_exit_panel.size = Vector2(175, 126)
+    title_exit_panel.add_theme_stylebox_override("panel", panel_style)
+    menu_root.add_child(title_exit_panel)
+    var exit_heading := Label.new()
+    exit_heading.text = "CONFIRM"
+    exit_heading.position = Vector2(0, 12)
+    exit_heading.size = Vector2(175, 20)
+    exit_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    exit_heading.add_theme_font_size_override("font_size", 13)
+    exit_heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    title_exit_panel.add_child(exit_heading)
+    title_confirm_message = Label.new()
+    title_confirm_message.position = Vector2(10, 42)
+    title_confirm_message.size = Vector2(155, 28)
+    title_confirm_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_confirm_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    title_confirm_message.add_theme_font_size_override("font_size", 8)
+    title_confirm_message.add_theme_color_override("font_color", Color("#e6dcc6"))
+    title_exit_panel.add_child(title_confirm_message)
+    title_confirm_button = _button(title_exit_panel, "CONFIRM", Vector2(10, 84), Vector2(72, 24))
+    title_confirm_button.pressed.connect(_confirm_title_action)
+    var exit_cancel := _button(title_exit_panel, "CANCEL", Vector2(93, 84), Vector2(72, 24))
+    exit_cancel.pressed.connect(_cancel_title_exit)
+    title_exit_panel.visible = false
 
 func _open_3d_preview() -> void:
     get_tree().change_scene_to_file("res://scenes/roguelite_stage_3d.tscn")
@@ -366,17 +436,72 @@ func _open_pause_menu() -> void:
     settings_panel.visible = false
     gameplay_layer.visible = false
 
+func _has_valid_continue_save() -> bool:
+    var profile: Dictionary = RogueliteProfileStore.load_profile(ROGUELITE_PROFILE_PATH, RogueliteRun.SAVE_VERSION)
+    if profile.is_empty():
+        return false
+    var model: RefCounted = RogueliteRun.new()
+    return bool(model.call("load_checkpoint_data", profile))
+
+func _remove_roguelite_profile() -> void:
+    for path in [ROGUELITE_PROFILE_PATH, ROGUELITE_PROFILE_PATH + ".bak", ROGUELITE_PROFILE_PATH + ".tmp"]:
+        if FileAccess.file_exists(path):
+            DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func _request_new_game() -> void:
+    if _has_valid_continue_save():
+        title_confirm_action = "new_game"
+        title_confirm_message.text = "Start a new campaign? The current Continue save will be deleted."
+        title_confirm_button.text = "NEW GAME"
+        _show_title_subpanel(title_exit_panel)
+    else:
+        _start_new_game()
+
+func _start_new_game() -> void:
+    _remove_roguelite_profile()
+    _open_3d_preview()
+
+func _continue_game() -> void:
+    if _has_valid_continue_save():
+        _open_3d_preview()
+    else:
+        continue_button.visible = false
+
+func _open_title_controls() -> void:
+    _show_title_subpanel(title_controls_panel)
+
+func _request_title_exit() -> void:
+    title_confirm_action = "exit"
+    title_confirm_message.text = "Close EMBERWILD: Riftbound?"
+    title_confirm_button.text = "EXIT"
+    _show_title_subpanel(title_exit_panel)
+
+func _confirm_title_action() -> void:
+    var action := title_confirm_action
+    title_confirm_action = ""
+    if action == "new_game":
+        _start_new_game()
+    elif action == "exit":
+        get_tree().quit()
+
+func _cancel_title_exit() -> void:
+    title_confirm_action = ""
+    _show_title_subpanel(title_menu_panel)
+
+func _show_title_subpanel(target: Panel) -> void:
+    title_menu_panel.visible = target == title_menu_panel
+    settings_panel.visible = target == settings_panel
+    title_controls_panel.visible = target == title_controls_panel
+    title_exit_panel.visible = target == title_exit_panel
+
 func _open_settings() -> void:
-    settings_panel.visible = true
-    for child in menu_root.get_children():
-        if child is Panel and child != settings_panel:
-            child.visible = false
+    _show_title_subpanel(settings_panel)
+
+func _close_title_subpanel() -> void:
+    _show_title_subpanel(title_menu_panel)
 
 func _close_settings() -> void:
-    settings_panel.visible = false
-    for child in menu_root.get_children():
-        if child is Panel and child != settings_panel:
-            child.visible = true
+    _close_title_subpanel()
 
 func _button(parent: Node, caption: String, pos: Vector2, size: Vector2) -> Button:
     var button := Button.new()

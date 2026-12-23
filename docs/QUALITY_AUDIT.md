@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Code & Game Readiness Audit
 
-**Audit target:** v0.9.4, Godot 4.8 Stable, Android GL Compatibility.
+**Audit target:** v0.9.5, Godot 4.8 Stable, Android GL Compatibility.
 **Audit refresh:** 2026-12-23.
 **Scope:** active 3D Cloudreach entry path, campaign state model, room graph/layout data, equipment collection, combat scripts, save/checkpoint logic, automated tests, Android export pipeline and project documentation.
 
@@ -52,3 +52,12 @@ The active game is an Android-first, offline 3D orthographic action roguelite pr
 - Inspect CI logs for actual PASS/FAIL and parse/runtime errors; do not rely on workflow status alone.
 - For Android changes, export APK, verify archive and v2/v3 signature, then provide the artifact for physical-device testing.
 - Do not call an APK physically tested unless the user reports testing it.
+
+## v0.9.5 menu and pause pass
+- Added a shared 3D pause overlay with Resume, Settings, Controls, Return to Title and Exit Game.
+- Pause uses SceneTree.paused while its CanvasLayer and input bridge remain PROCESS_MODE_ALWAYS; analog input is explicitly reset to avoid a stuck movement vector after resume.
+- Added Escape and Android Back handling plus an application-background pause notification.
+- Added title-screen New Game, validated Continue, Settings, Controls and Exit Game with explicit confirmation for destructive New Game and Exit actions.
+- Return to Title and Exit Game warn that unsaved progress after the last explicit SAFE / Sanctum save may be lost.
+- Settings deliberately does not expose audio toggles or unsupported display options; audio playback remains disabled pending review.
+- CI smoke coverage must pass before this change is considered verified; Android APK/device verification remains a separate gate.
