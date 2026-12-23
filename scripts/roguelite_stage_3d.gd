@@ -571,7 +571,8 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     var difficulty_scale := float(run_model.call("get_zone_difficulty_scale"))
     enemy.health = int(round((104.0 if boss else (78.0 if miniboss else 24.0)) * difficulty_scale))
     enemy.move_speed = (1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))) * (1.0 + float(stage_level) * 0.055)
-    enemy.ranged_attack_damage = 7 + stage_level * 2
+    enemy.ranged_attack_damage = int(round(float(7 + stage_level * 2) * difficulty_scale))
+    enemy.enemy_damage_scale = difficulty_scale
     enemy.archetype_id = _stage_enemy_archetype(stage_level, bool(enemy.is_ranged), miniboss, boss)
     enemy.stage_index = stage_level
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
@@ -1590,7 +1591,7 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
     var radius := float(Arsenal.vigor(vigor_id).get("radius", 5.0)) + 1.5
     if distance > radius:
         return
-    var damage := 10
+    var damage := int(round(10.0 * float(run_model.call("get_zone_difficulty_scale"))))
     match vigor_id:
         "possession":
             var nearest_hostile: Node3D
