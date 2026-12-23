@@ -50,3 +50,9 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Original characters, environments, weapons and sound design.
 - Broad atmospheric inspiration only; no copied characters, locations, logos or game assets.
 - Free tools and no mandatory network services.
+
+
+### v0.9.0 encounter spawning
+- Fixed the v0.8.9 enemy-script parse error that prevented the 3D enemy script from loading.
+- Combat-room enemies now stage around room-specific environmental cover and emerge through a short reveal animation before activating combat AI.
+- Added smoke coverage for encounter population and environmental spawn state.
