@@ -197,7 +197,11 @@ func get_zone_vigor_pool() -> Array[String]:
         0: return ["devils_kiss", "possession"]
         1: return ["devils_kiss", "possession", "murder_of_crows"]
         2: return ["devils_kiss", "possession", "murder_of_crows", "bucking_bronco", "shock_jockey"]
-        _: return Arsenal.VIGORS.keys()
+        _:
+            var all_vigors: Array[String] = []
+            for vigor_id in Arsenal.VIGORS.keys():
+                all_vigors.append(str(vigor_id))
+            return all_vigors
 
 func get_zone_difficulty_scale() -> float:
     return 1.0 + float(stage_index) * 0.22
