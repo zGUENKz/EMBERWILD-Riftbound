@@ -28,6 +28,7 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 **Cloudreach Run**
 - Move: on-screen analog joystick / WASD / arrow keys.
 - Melee: MELEE button / Space (available from the start).
+- Dodge: DODGE touch button / Shift. A short directional dash grants brief invulnerability and has a cooldown; move the joystick while pressing Dodge to choose its direction, or dodge in the current facing direction while stationary.
 - Interact: contextual SHOP / SAFE / SANCTUM / ARMORY / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss Hub and portal).
 - Firearm: unlocked by finding a ranged-enemy firearm pickup; FIRE / F. Carry two equipped firearms at a time. A new firearm auto-equips when a slot is empty; if both slots are full, press Interact to swap it with the currently selected firearm. Previously collected firearms remain in the campaign collection and can be re-equipped at SAFEZONE or the Hub. Each has a finite magazine and typed reserve; reload with RELOAD / R. Ammo drops from containers and ranged enemies using that ammo type. Travelling merchants sell ammo and Salt vials, never Shield upgrades.
 - Firearm upgrades: only in the post-boss Sanctum Hub armory; use banked currency to improve every firearm collected during the campaign up to three ranks, whether currently equipped or not.
@@ -63,3 +64,8 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Condensed HUD typography and spacing, with a compact contextual notice area.
 - Reduced floating damage-number typography and outline weight.
 - Added automated regression checks for mobile control and damage-label sizing.
+
+### Combat mobility update
+- Added a directional dodge to the Cloudreach combat loop. Desktop uses Shift; Android uses a dedicated compact DODGE touch target alongside MELEE.
+- Dodge follows the current movement direction, or the Pathfinder's facing direction when no direction is held. It uses CharacterBody3D collision movement, a short invulnerability window and a cooldown rather than teleporting through level geometry.
+- Automated smoke coverage checks action registration, touch-button presence, dash state, cooldown gating and damage immunity.
