@@ -434,6 +434,7 @@ func _run() -> void:
         feedback_enemy.queue_free()
         await process_frame
         _expect(roguelite.get("run_model").get("run_items").is_empty() and not bool(roguelite.get("fire_unlocked")) and not bool(roguelite.get("volt_unlocked")), "A fresh campaign starts with no weapons or special powers")
+        _expect(not roguelite.get("combat_touch_layer").get_node("Touch_fire").visible and not roguelite.get("combat_touch_layer").get_node("Touch_volt").visible, "Locked firearm and Vigor touch actions stay hidden until collected")
         _expect(float(roguelite.call("_max_shield")) == 0.0 and float(roguelite.get("shield_value")) == 0.0, "A fresh campaign starts with no Shield capacity or Shield pool")
         roguelite.get("run_model").set("current_room_id", "checkpoint")
         roguelite.get("run_model").set("banked_currency", 200)
