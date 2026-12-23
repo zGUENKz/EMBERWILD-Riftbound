@@ -1442,28 +1442,47 @@ func cast_volt() -> void:
                 continue
             match current_vigor_id:
                 "devils_kiss":
-                    enemy.call("apply_burning", 3.4)
+                    enemy.call("apply_burning", float(vigor.get("burn_duration", 3.4)))
                     enemy.take_damage(maxi(1, damage / 2))
                 "murder_of_crows":
-                    enemy.call("apply_stun", 1.55 + float(vigor.get("control_duration", 1.0)))
+                    enemy.call("apply_stun", float(vigor.get("control_duration", 1.55)))
                     enemy.take_damage(damage)
                 "bucking_bronco":
-                    enemy.call("apply_launch", 6.5 + float(vigor.get("control_duration", 1.0)))
+                    enemy.call("apply_launch", float(vigor.get("launch_height", 6.5)))
                     enemy.take_damage(damage)
                 "shock_jockey":
-                    enemy.call("apply_stun", 0.85 + float(vigor.get("control_duration", 1.0)))
+                    enemy.call("apply_stun", float(vigor.get("control_duration", 0.85)))
                     enemy.take_damage(damage)
                 "undertow":
                     enemy.take_damage(damage)
                     if offset.length() > 0.1:
-                        enemy.global_position = player.global_position + offset.normalized() * maxf(0.8, 1.2 - 0.1 * float(vigor_rank))
+                        enemy.global_position = player.global_position + offset.normalized() * maxf(0.8, float(vigor.get("pull_strength", 1.2)))
         if bool(vigor.get("trap_variant", false)):
+            # Rank III places a Vigor-specific control trap around the cast point.
             for enemy in enemies:
-                if is_instance_valid(enemy):
-                    var trap_offset: Vector3 = enemy.global_position - player.global_position
-                    trap_offset.y = 0.0
-                    if trap_offset.length() <= radius * 0.75:
-                        enemy.call("apply_stun", 1.0 + float(vigor_rank) * 0.5)
+                if not is_instance_valid(enemy):
+                    continue
+                var trap_offset: Vector3 = enemy.global_position - player.global_position
+                trap_offset.y = 0.0
+                if trap_offset.length() > radius * 0.75:
+                    continue
+                match current_vigor_id:
+                    "possession":
+                        if not bool(enemy.get("is_boss")) and not bool(enemy.get("is_miniboss")):
+                            enemy.call("apply_possession", float(vigor.get("control_duration", 4.0)))
+                    "devils_kiss":
+                        enemy.call("apply_burning", float(vigor.get("burn_duration", 3.4)) + 1.0)
+                        enemy.take_damage(maxi(1, damage / 2))
+                    "murder_of_crows":
+                        enemy.call("apply_stun", float(vigor.get("control_duration", 1.55)) + 0.8)
+                    "bucking_bronco":
+                        enemy.call("apply_launch", float(vigor.get("launch_height", 6.5)) + 1.5)
+                    "shock_jockey":
+                        enemy.call("apply_stun", float(vigor.get("control_duration", 0.85)) + 0.8)
+                        enemy.take_damage(maxi(1, damage / 2))
+                    "undertow":
+                        enemy.global_position = player.global_position + trap_offset.normalized() * 0.8
+                        enemy.take_damage(maxi(1, damage / 2))
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
 func _build_merchant_stall(center: Vector3) -> void:
