@@ -1106,16 +1106,9 @@ func _refresh_run_ui() -> void:
         var has_pending_pickup := pickup_menu and is_instance_valid(pending_equipment_pickup)
         var pickup_is_firearm := has_pending_pickup and str(pending_equipment_pickup.get("item_kind")) == "firearm"
         var pickup_slots_full := equipped_firearms.size() >= 2 if pickup_is_firearm else equipped_vigors.size() >= 2
-        pickup_slot_one_button.visible = has_pending_pickup and pickup_slots_full
-        pickup_slot_two_button.visible = pickup_slot_one_button.visible
-        pickup_cancel_button.visible = pickup_slot_one_button.visible
-        if pickup_slot_one_button.visible:
-            var pickup_kind_for_slots := str(pending_equipment_pickup.get("item_kind"))
-            var slot_one_name := Arsenal.firearm_name(equipped_firearms[0]) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(equipped_vigors[0])
-            var slot_two_name := Arsenal.firearm_name(equipped_firearms[1]) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(equipped_vigors[1])
-            var new_item_name := Arsenal.firearm_name(str(pending_equipment_pickup.get("item_id"))) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(str(pending_equipment_pickup.get("item_id")))
-            pickup_slot_one_button.text = "SLOT 1: %s → %s" % [slot_one_name.to_upper().substr(0, 7), new_item_name.to_upper().substr(0, 7)]
-            pickup_slot_two_button.text = "SLOT 2: %s → %s" % [slot_two_name.to_upper().substr(0, 7), new_item_name.to_upper().substr(0, 7)]
+        pickup_slot_one_button.visible = false
+        pickup_slot_two_button.visible = false
+        pickup_cancel_button.visible = false
         close_interaction_button.visible = interaction_open and not pickup_menu
 func _update_interaction_target() -> void:
     var next_target := ""
@@ -1146,7 +1139,7 @@ func _update_interaction_target() -> void:
     if is_instance_valid(interact_button):
         interact_button.visible = not interaction_target.is_empty() and not interaction_open
         if interaction_target == "pickup":
-            interact_button.text = "PICK UP"
+            interact_button.text = "SWAP"
         elif interaction_target == "merchant":
             interact_button.text = "SHOP"
         elif interaction_target == "checkpoint":
@@ -1164,7 +1157,7 @@ func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
         return
     if interaction_target == "pickup":
-        _open_equipment_pickup()
+        _confirm_equipment_pickup(-1)
         return
     if interaction_target == "archive_portal":
         _enter_archive_zone()
@@ -1191,19 +1184,8 @@ func _interact() -> void:
     _refresh_run_ui()
 
 func _open_equipment_pickup() -> void:
-    if not is_instance_valid(pending_equipment_pickup):
-        return
-    var pickup_kind := str(pending_equipment_pickup.get("item_kind"))
-    var pickup_id := str(pending_equipment_pickup.get("item_id"))
-    if (pickup_kind == "firearm" and unlocked_firearms.has(pickup_id)) or (pickup_kind == "vigor" and unlocked_vigors.has(pickup_id)):
-        _confirm_equipment_pickup(-1)
-        return
-    var equipped_count := equipped_firearms.size() if pickup_kind == "firearm" else equipped_vigors.size()
-    if equipped_count < 2:
-        _confirm_equipment_pickup(-1)
-        return
-    interaction_open = true
-    _refresh_run_ui()
+    # Kept as a compatibility entry point: a full loadout swaps the currently selected slot.
+    _confirm_equipment_pickup(-1)
 
 func _confirm_equipment_pickup(slot_index: int) -> void:
     if not is_instance_valid(pending_equipment_pickup):
@@ -1224,6 +1206,15 @@ func _on_equipment_pickup_entered(pickup: Area3D) -> void:
         return
     if not nearby_equipment_pickups.has(pickup):
         nearby_equipment_pickups.append(pickup)
+    var pickup_kind := str(pickup.get("item_kind"))
+    var pickup_id := str(pickup.get("item_id"))
+    var already_owned := unlocked_firearms.has(pickup_id) if pickup_kind == "firearm" else unlocked_vigors.has(pickup_id)
+    var equipped_count := equipped_firearms.size() if pickup_kind == "firearm" else equipped_vigors.size()
+    if already_owned or equipped_count < 2:
+        pending_equipment_pickup = pickup
+        _confirm_equipment_pickup(-1)
+        pickup.queue_free()
+        return
     if not is_instance_valid(pending_equipment_pickup):
         pending_equipment_pickup = pickup
 
