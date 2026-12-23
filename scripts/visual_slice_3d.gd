@@ -297,9 +297,9 @@ func _build_mobile_ui() -> void:
     var title_button := Button.new()
     title_button.text = "TITLE"
     title_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    title_button.position = Vector2(-88, 12)
-    title_button.size = Vector2(76, 30)
-    title_button.add_theme_font_size_override("font_size", 9)
+    title_button.position = Vector2(-70, 8)
+    title_button.size = Vector2(60, 24)
+    title_button.add_theme_font_size_override("font_size", 7)
     title_button.add_theme_color_override("font_color", Color("#fff0ce"))
     var title_style := StyleBoxFlat.new()
     title_style.bg_color = Color("#142c36")
