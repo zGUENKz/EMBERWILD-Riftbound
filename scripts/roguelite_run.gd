@@ -6,13 +6,16 @@ const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const ROOM_IDS := StageData.ROOM_IDS
 const SHOP_SOCKETS := StageData.SHOP_SOCKETS
 const MINIBOSS_ROOMS := StageData.MINIBOSS_ROOMS
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const STAGE_DATA := StageData.STAGES
 
 var seed_value: int = 0
 var stage_index: int = 0
 var rooms: Array[Dictionary] = []
+var room_centers: Dictionary = {}
+var corridor_links: Array = []
+var layout_variant: int = 0
 var current_room_id: String = "entrance"
 var merchant_room_id: String = ""
 var miniboss_room_id: String = "elite"
@@ -86,16 +89,120 @@ func reroll_stage_content() -> void:
     current_room_id = previous_room
 
 func _build_stage_graph() -> void:
-    merchant_room_id = SHOP_SOCKETS[rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
+    # Each run gets a deterministic graph/layout from its seed. The same seed
+    # always reconstructs the same stage, including on Continue.
+    var graph_rng := RandomNumberGenerator.new()
+    graph_rng.seed = seed_value ^ (0x51A7E5 + stage_index * 7919)
+    layout_variant = graph_rng.randi_range(0, 2)
+    merchant_room_id = SHOP_SOCKETS[graph_rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
+
+    var branch_first := "west_gallery" if graph_rng.randi_range(0, 1) == 0 else "east_foundry"
+    var branch_second := "east_foundry" if branch_first == "west_gallery" else "west_gallery"
+    var graph: Dictionary = {}
+    for room_id in ROOM_IDS:
+        graph[room_id] = []
+    _connect_rooms(graph, "entrance", "combat_01")
+    _connect_rooms(graph, "combat_01", "junction")
+    match layout_variant:
+        0:
+            _connect_rooms(graph, "junction", "west_gallery")
+            _connect_rooms(graph, "junction", "east_foundry")
+            _connect_rooms(graph, "west_gallery", "elite")
+            _connect_rooms(graph, "east_foundry", "elite")
+        1:
+            _connect_rooms(graph, "junction", branch_first)
+            _connect_rooms(graph, branch_first, branch_second)
+            _connect_rooms(graph, branch_second, "elite")
+            if graph_rng.randf() < 0.55:
+                _connect_rooms(graph, "junction", branch_second)
+        2:
+            _connect_rooms(graph, "junction", branch_first)
+            _connect_rooms(graph, "junction", branch_second)
+            _connect_rooms(graph, branch_first, "elite")
+            if graph_rng.randf() < 0.55:
+                _connect_rooms(graph, branch_second, "elite")
+    _connect_rooms(graph, "elite", "checkpoint")
+    _connect_rooms(graph, "checkpoint", "guardian")
+    _connect_rooms(graph, "guardian", "rift_sanctum")
+
+    var depth_step := graph_rng.randf_range(21.0, 27.0)
+    var lateral_shift := graph_rng.randf_range(-4.0, 4.0)
+    room_centers = {
+        "entrance": Vector3(0, 0, 0),
+        "combat_01": Vector3(lateral_shift * 0.35, 0, -depth_step),
+        "junction": Vector3(lateral_shift, 0, -depth_step * 2.0),
+        "west_gallery": Vector3(-graph_rng.randf_range(22.0, 29.0), 0, -depth_step * 3.0 - graph_rng.randf_range(-3.0, 3.0)),
+        "east_foundry": Vector3(graph_rng.randf_range(22.0, 29.0), 0, -depth_step * 3.0 - graph_rng.randf_range(-3.0, 3.0)),
+        "elite": Vector3(-lateral_shift * 0.5, 0, -depth_step * 4.0),
+        "checkpoint": Vector3(lateral_shift * 0.25, 0, -depth_step * 5.0),
+        "guardian": Vector3(-lateral_shift * 0.25, 0, -depth_step * 6.0),
+        "rift_sanctum": Vector3(0, 0, -depth_step * 7.0)
+    }
+    corridor_links.clear()
     rooms.clear()
     for room_id in ROOM_IDS:
+        var room_links: Array = graph[room_id].duplicate()
+        room_links.sort()
         rooms.append({
             "id": room_id,
-            "links": StageData.ROOM_LINKS[room_id].duplicate(),
+            "links": room_links,
             "kind": _room_kind(room_id),
             "has_merchant": room_id == merchant_room_id,
-            "visited": room_id == "entrance"
+            "visited": room_id == "entrance",
+            "layout_variant": layout_variant
         })
+    # Guard against a malformed future graph edit before it reaches the scene.
+    assert(_has_route(graph, "entrance", "rift_sanctum"), "Generated stage graph must connect entrance to the Sanctum")
+    for room_id in ROOM_IDS:
+        for linked_room in graph[room_id]:
+            if room_id < str(linked_room):
+                corridor_links.append([room_id, str(linked_room)])
+
+func _connect_rooms(graph: Dictionary, room_a: String, room_b: String) -> void:
+    if not graph.has(room_a) or not graph.has(room_b):
+        return
+    if not graph[room_a].has(room_b):
+        graph[room_a].append(room_b)
+    if not graph[room_b].has(room_a):
+        graph[room_b].append(room_a)
+
+func _has_route(graph: Dictionary, start_id: String, target_id: String) -> bool:
+    var pending: Array[String] = [start_id]
+    var visited: Array[String] = []
+    while not pending.is_empty():
+        var current := pending.pop_front()
+        if current == target_id:
+            return true
+        if visited.has(current):
+            continue
+        visited.append(current)
+        for neighbor in graph.get(current, []):
+            if not visited.has(str(neighbor)):
+                pending.append(str(neighbor))
+    return false
+
+func get_room_center(room_id: String) -> Vector3:
+    return room_centers.get(room_id, Vector3.ZERO)
+
+func get_corridor_links() -> Array:
+    return corridor_links.duplicate(true)
+
+func get_zone_firearm_pool() -> Array[String]:
+    match stage_index:
+        0: return ["broadsider_pistol"]
+        1: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun"]
+        2: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater"]
+        _: return Arsenal.firearm_ids()
+
+func get_zone_vigor_pool() -> Array[String]:
+    match stage_index:
+        0: return ["devils_kiss", "possession"]
+        1: return ["devils_kiss", "possession", "murder_of_crows"]
+        2: return ["devils_kiss", "possession", "murder_of_crows", "bucking_bronco", "shock_jockey"]
+        _: return Arsenal.VIGORS.keys()
+
+func get_zone_difficulty_scale() -> float:
+    return 1.0 + float(stage_index) * 0.22
 
 func _room_kind(room_id: String) -> String:
     if room_id == "entrance": return "entrance"
