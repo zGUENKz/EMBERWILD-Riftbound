@@ -155,6 +155,9 @@ func _run() -> void:
             graph_lookup[str(room.get("id"))] = room.get("links", []).duplicate()
         for room_id in StageData.ROOM_IDS:
             _expect(graph_lookup.has(room_id) and first_centers.has(room_id) and StageData.ROOM_TINTS.has(room_id), "Generated room %s has graph, position and visual data" % room_id)
+            var generated_size: Vector2 = first_sizes[room_id]
+            _expect(generated_size.x >= 21.0 and generated_size.x <= 29.0 and generated_size.y >= 21.0 and generated_size.y <= 29.0, "Generated room %s stays within safe geometry bounds" % room_id)
+            _expect(run_model.call("_has_route", graph_lookup, "entrance", room_id), "Generated room %s is reachable from the entrance" % room_id)
             for neighbor in graph_lookup.get(room_id, []):
                 _expect(graph_lookup.get(str(neighbor), []).has(room_id), "Generated graph edge %s to %s is bidirectional" % [room_id, neighbor])
         _expect(run_model.call("_has_route", graph_lookup, "entrance", "rift_sanctum"), "Every generated stage has a guaranteed entrance-to-boss route")
@@ -164,6 +167,11 @@ func _run() -> void:
         _expect(run_model.get("rooms") == first_graph and run_model.get("room_centers") == first_centers and run_model.get("room_sizes") == first_sizes and run_model.call("get_corridor_links") == first_corridors, "Same seed exactly reproduces graph, layout and corridors")
         run_model.call("begin_run", 424243, 0)
         _expect(run_model.get("room_centers") != first_centers or run_model.get("rooms") != first_graph, "Different seeds produce a different stage layout or topology")
+        var observed_layout_variants: Dictionary = {}
+        for seed_sample in range(1, 40):
+            run_model.call("begin_run", seed_sample, 0)
+            observed_layout_variants[int(run_model.get("layout_variant"))] = true
+        _expect(observed_layout_variants.size() == 3, "Seed sweep exercises all three procedural route topologies")
         _expect(run_model.call("get_zone_firearm_pool") == ["broadsider_pistol"], "Zone 1 Early Game restricts firearm drops to the Broadsider Pistol")
         _expect(run_model.call("get_zone_vigor_pool").size() == 2 and "devils_kiss" in run_model.call("get_zone_vigor_pool") and "possession" in run_model.call("get_zone_vigor_pool"), "Zone 1 Early Game restricts Vigor drops to Devil's Kiss and Possession")
         run_model.call("begin_run", 424242, 1)
