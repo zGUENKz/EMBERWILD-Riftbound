@@ -442,7 +442,8 @@ func _run() -> void:
         roguelite.call("_spawn_stage_enemy", Vector3(0, 0.1, -96), false, true)
         await process_frame
         var spawned_miniboss: Node3D = roguelite.get("enemies").back()
-        _expect(bool(spawned_miniboss.get("is_miniboss")) and str(spawned_miniboss.get("vigor_id")) in arsenal_script.VIGORS, "Miniboss spawns with one defined Vigor")
+        var miniboss_arsenal: GDScript = load("res://scripts/infinite_arsenal.gd")
+        _expect(bool(spawned_miniboss.get("is_miniboss")) and str(spawned_miniboss.get("vigor_id")) in miniboss_arsenal.VIGORS, "Miniboss spawns with one defined Vigor")
         var held_miniboss_vigor := str(spawned_miniboss.get("vigor_id"))
         var hp_before_miniboss_cast := int(roguelite.get("player_health"))
         stage_player_for_props.global_position = spawned_miniboss.global_position + Vector3(0, 0, 2.0)
@@ -455,7 +456,7 @@ func _run() -> void:
             if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "vigor":
                 miniboss_vigor_drop = true
         _expect(miniboss_vigor_drop, "Defeating a miniboss creates a Vigor pickup")
-        var exact_vigor_drop := roguelite.get("run_drops").any(func(drop: Node3D) -> bool: return is_instance_valid(drop) and str(drop.get("item_kind")) == "vigor" and str(drop.get("item_id")) == held_miniboss_vigor)
+        var exact_vigor_drop: bool = roguelite.get("run_drops").any(func(drop: Node3D) -> bool: return is_instance_valid(drop) and str(drop.get("item_kind")) == "vigor" and str(drop.get("item_id")) == held_miniboss_vigor)
         _expect(exact_vigor_drop, "Miniboss drops the exact Vigor it used in combat")
         roguelite.call("_spawn_stage_enemy", Vector3(2, 0.1, -96), false, false)
         await process_frame
