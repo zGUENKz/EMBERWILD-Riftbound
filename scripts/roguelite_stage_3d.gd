@@ -267,7 +267,7 @@ func _populate_procedural_room_cover() -> void:
                     continue
                 var overlaps := false
                 for previous in placed_offsets:
-                    if Vector2(candidate.x, candidate.z).distance_to(Vector2(previous.x, previous.z)) < 3.4:
+                    if Vector2(candidate.x, candidate.z).distance_to(Vector2(previous.x, previous.z)) < 3.8:
                         overlaps = true
                         break
                 if overlaps:
