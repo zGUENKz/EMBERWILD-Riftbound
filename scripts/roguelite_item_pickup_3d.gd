@@ -58,6 +58,7 @@ func _ready() -> void:
     collision.shape = shape
     add_child(collision)
     body_entered.connect(_on_body_entered)
+    body_exited.connect(_on_body_exited)
 
 func _process(delta: float) -> void:
     bob_time += delta
@@ -67,10 +68,19 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
     if body.name != "Pathfinder" or not is_instance_valid(game):
         return
+    if item_kind == "firearm" or item_kind == "vigor":
+        if game.has_method("_on_equipment_pickup_entered"):
+            game.call("_on_equipment_pickup_entered", self)
+        return
     game.call("collect_item_pickup", item_kind, item_id, amount)
     if game.has_method("_on_run_drop_collected"):
         game.call("_on_run_drop_collected", self)
     queue_free()
+
+func _on_body_exited(body: Node3D) -> void:
+    if body.name == "Pathfinder" and is_instance_valid(game) and (item_kind == "firearm" or item_kind == "vigor"):
+        if game.has_method("_on_equipment_pickup_exited"):
+            game.call("_on_equipment_pickup_exited", self)
 
 func _mat(color: Color, glow: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
