@@ -508,20 +508,20 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
-    enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < 0.30
-    if miniboss:
-        var vigor_pool: Array[String] = []
-        for vigor_key in Arsenal.VIGORS.keys():
-            if not unlocked_vigors.has(str(vigor_key)):
-                vigor_pool.append(str(vigor_key))
-        if vigor_pool.is_empty():
-            for vigor_key in Arsenal.VIGORS.keys():
-                vigor_pool.append(str(vigor_key))
+    enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
+    var vigor_pool: Array = run_model.call("get_zone_vigor_pool")
+    var firearm_pool: Array = run_model.call("get_zone_firearm_pool")
+    if miniboss and not vigor_pool.is_empty():
         enemy.vigor_id = vigor_pool[stage_rng.randi_range(0, vigor_pool.size() - 1)]
-    var ranged_pool := Arsenal.firearm_ids()
-    enemy.firearm_id = ranged_pool[stage_rng.randi_range(0, ranged_pool.size() - 1)]
-    enemy.health = 104 if boss else (78 if miniboss else 24)
-    enemy.move_speed = 1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))
+    if not firearm_pool.is_empty():
+        enemy.firearm_id = firearm_pool[stage_rng.randi_range(0, firearm_pool.size() - 1)]
+    var stage_level := int(run_model.get("stage_index"))
+    var difficulty_scale := float(run_model.call("get_zone_difficulty_scale"))
+    enemy.health = int(round((104.0 if boss else (78.0 if miniboss else 24.0)) * difficulty_scale))
+    enemy.move_speed = (1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))) * (1.0 + float(stage_level) * 0.055)
+    enemy.ranged_attack_damage = 7 + stage_level * 2
+    enemy.archetype_id = _stage_enemy_archetype(stage_level, bool(enemy.is_ranged), miniboss, boss)
+    enemy.stage_index = stage_level
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
     if environmental:
@@ -540,6 +540,19 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
         vigor_title.modulate = Color("#f0c778")
         enemy.add_child(vigor_title)
     enemies.append(enemy)
+func _stage_enemy_archetype(stage_level: int, ranged: bool, miniboss: bool, boss: bool) -> String:
+    if boss:
+        return "rift_warden"
+    if miniboss:
+        return ["cinder_champion", "gilded_enforcer", "undertow_reaver", "rift_harbinger"][clampi(stage_level, 0, 3)]
+    var archetypes := [
+        ["cloudreach_guard", "cloudreach_marksman"],
+        ["gilded_enforcer", "gilded_gunhand"],
+        ["undertow_raider", "undertow_harpooner"],
+        ["riftbound_stalker", "riftbound_marksman"]
+    ]
+    return str(archetypes[clampi(stage_level, 0, 3)][1 if ranged else 0])
+
 func _has_live_enemies() -> bool:
     for enemy in enemies:
         if is_instance_valid(enemy):
@@ -1715,7 +1728,12 @@ func cast_volt() -> void:
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage", 0)) * 4 + mastery * 6
     if current_vigor_id == "possession":
-        possession_target.call("apply_possession", 4.0 + float(vigor.get("control_duration", 1.0)))
+        if vigor_rank < 2:
+            possession_target.call("apply_stun", float(vigor.get("stun_duration", 1.5)))
+            _show_notice("POSSESSION — HOSTILE STUNNED · RANK II UNLOCKS CONTROL")
+        else:
+            possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
+            _show_notice("POSSESSION — HOSTILE TURNED ALLY")
     else:
         for enemy in enemies.duplicate():
             if not is_instance_valid(enemy):
