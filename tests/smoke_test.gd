@@ -801,9 +801,14 @@ func _run() -> void:
             combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -1.2)
             var health_before_telegraph: int = int(visual_slice.get("player_health"))
             combat_enemy.call("_begin_attack_windup", "melee", 0.42, Vector3(0.0, 0.0, 1.0))
-            _expect(float(combat_enemy.get("attack_windup")) > 0.0 and (combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Melee enemies show a visible windup danger marker before striking")
+            var player_threat_root := combat_player.get_node_or_null("MeleeThreatIndicators") as Node3D
+            var melee_threat_indicator := combat_enemy.get("melee_threat_indicator") as MeshInstance3D
+            _expect(float(combat_enemy.get("attack_windup")) > 0.0 and is_instance_valid(melee_threat_indicator) and melee_threat_indicator.visible, "Melee windup shows a Spider-Sense direction indicator on the player")
+            _expect(player_threat_root != null and melee_threat_indicator.position.z < 0.0, "Melee threat indicator points toward the attacking enemy")
+            _expect(not (combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Melee windup no longer displays a ground marker beneath the enemy")
             _expect(int(visual_slice.get("player_health")) == health_before_telegraph, "Melee windup does not damage the player before its telegraph completes")
             combat_enemy.call("_resolve_pending_attack")
+            _expect(not melee_threat_indicator.visible, "Spider-Sense direction indicator clears immediately after the melee strike")
             _expect(int(visual_slice.get("player_health")) == health_before_telegraph - 8, "Melee strike resolves after its telegraph and deals the expected damage")
             combat_enemy.set("attack_cooldown", 0.0)
             combat_enemy.call("_begin_attack_windup", "ranged", 0.48, Vector3(1.0, 0.0, 0.0))
