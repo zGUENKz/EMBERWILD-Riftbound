@@ -280,7 +280,8 @@ func _build_mobile_ui() -> void:
 
     var hint := Label.new()
     hint.text = "MOVE"
-    hint.position = Vector2(18, -151)
+    hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    hint.position = Vector2(18, -145)
     hint.add_theme_color_override("font_color", Color("#ead8b7"))
     hint.add_theme_font_size_override("font_size", 7)
     layer.add_child(hint)
