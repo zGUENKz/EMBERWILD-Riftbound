@@ -635,8 +635,7 @@ func _build_roguelite_ui() -> void:
     room_notice.text = pending_notice
 
     interaction_panel = Panel.new()
-    interaction_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-    interaction_panel.position = Vector2(-188, -118)
+    interaction_panel.position = Vector2(292, 5)
     interaction_panel.size = Vector2(180, 236)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#102630")
@@ -648,8 +647,7 @@ func _build_roguelite_ui() -> void:
     interaction_panel.visible = false
 
     interaction_title = Label.new()
-    interaction_title.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-    interaction_title.position = Vector2(-179, -91)
+    interaction_title.position = Vector2(301, 33)
     interaction_title.size = Vector2(162, 16)
     interaction_title.add_theme_font_size_override("font_size", 8)
     interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
