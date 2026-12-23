@@ -1497,7 +1497,7 @@ func _physics_process(delta: float) -> void:
         if FileAccess.file_exists(PROFILE_PATH):
             DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
         active_room_id = "entrance"
-        stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
+        _seed_run_random_streams()
         for old_enemy in enemies.duplicate():
             if is_instance_valid(old_enemy):
                 old_enemy.queue_free()
