@@ -415,6 +415,10 @@ func load_checkpoint_data(data: Dictionary) -> bool:
         and (not checkpoint_was_activated or restored_checkpoint_room == "checkpoint")
     )
     if not valid_checkpoint and not valid_sanctum:
+        push_warning(
+            "Rejected checkpoint profile: version=%s stage=%s seed_type=%s save_point=%s room=%s checkpoint_room=%s checkpoint_activated=%s boss_defeated=%s checkpoint_activations=%s"
+            % [raw_version, raw_stage, typeof(raw_seed), restored_point, restored_room, restored_checkpoint_room, checkpoint_was_activated, boss_was_defeated, raw_checkpoint_activations]
+        )
         _reset_campaign_progress()
         begin_run(-1, 0)
         return false
