@@ -65,6 +65,16 @@ var shop_weapon_upgrade_button: Button
 var shop_ammo_button: Button
 var hub_weapon_one_button: Button
 var hub_weapon_two_button: Button
+var hub_vigor_select_button: Button
+var hub_vigor_upgrade_button: Button
+var hub_mode_button: Button
+var loadout_firearm_one_button: Button
+var loadout_firearm_two_button: Button
+var loadout_vigor_one_button: Button
+var loadout_vigor_two_button: Button
+var hub_selected_firearm_index := 0
+var hub_selected_vigor_index := 0
+var hub_loadout_mode := false
 var salt_capacity_button: Button
 var shield_button: Button
 var reapers_due_button: Button
@@ -582,8 +592,8 @@ func _build_roguelite_ui() -> void:
     room_notice.text = pending_notice
 
     interaction_panel = Panel.new()
-    interaction_panel.position = Vector2(292, 28)
-    interaction_panel.size = Vector2(180, 228)
+    interaction_panel.position = Vector2(292, 5)
+    interaction_panel.size = Vector2(180, 260)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#102630")
     panel_style.border_color = Color("#c9a264")
@@ -614,9 +624,16 @@ func _build_roguelite_ui() -> void:
     ammo_scavenger_button = _stage_button(layer, "AMMO SCAVENGER · 1", Vector2(300, 115), Vector2(164, 17), _upgrade_ammo_scavenger)
     salt_harvest_button = _stage_button(layer, "SALT HARVEST · 1", Vector2(300, 133), Vector2(164, 17), _upgrade_salt_harvest)
     vigor_efficiency_button = _stage_button(layer, "VIGOR EFFICIENCY · 1", Vector2(300, 151), Vector2(164, 17), _upgrade_vigor_efficiency)
-    hub_weapon_one_button = _stage_button(layer, "ARMORY SLOT 1", Vector2(300, 169), Vector2(164, 17), _upgrade_hub_weapon_one)
-    hub_weapon_two_button = _stage_button(layer, "ARMORY SLOT 2", Vector2(300, 187), Vector2(164, 17), _upgrade_hub_weapon_two)
-    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 225), Vector2(164, 18), _close_interaction)
+    hub_mode_button = _stage_button(layer, "LOADOUT / UPGRADES", Vector2(300, 169), Vector2(164, 16), _toggle_hub_mode)
+    loadout_firearm_one_button = _stage_button(layer, "GUN SLOT 1", Vector2(300, 187), Vector2(164, 16), func(): _cycle_loadout_firearm(0))
+    loadout_firearm_two_button = _stage_button(layer, "GUN SLOT 2", Vector2(300, 203), Vector2(164, 16), func(): _cycle_loadout_firearm(1))
+    loadout_vigor_one_button = _stage_button(layer, "VIGOR SLOT 1", Vector2(300, 219), Vector2(164, 16), func(): _cycle_loadout_vigor(0))
+    loadout_vigor_two_button = _stage_button(layer, "VIGOR SLOT 2", Vector2(300, 235), Vector2(164, 16), func(): _cycle_loadout_vigor(1))
+    hub_weapon_one_button = _stage_button(layer, "SELECT FIREARM", Vector2(300, 187), Vector2(164, 16), _cycle_hub_weapon_selection)
+    hub_weapon_two_button = _stage_button(layer, "UPGRADE FIREARM", Vector2(300, 203), Vector2(164, 16), _upgrade_selected_hub_weapon)
+    hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(300, 219), Vector2(164, 16), _cycle_hub_vigor_selection)
+    hub_vigor_upgrade_button = _stage_button(layer, "UPGRADE VIGOR", Vector2(300, 235), Vector2(164, 16), _upgrade_selected_hub_vigor)
+    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 253), Vector2(164, 16), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2(276, 231), Vector2(60, 18), reload_firearm)
     firearm_cycle_button = _stage_button(layer, "SWAP GUN", Vector2(342, 207), Vector2(62, 18), _cycle_firearm)
     vigor_cycle_button = _stage_button(layer, "SWAP VIGOR", Vector2(408, 207), Vector2(66, 18), _cycle_vigor)
@@ -800,6 +817,83 @@ func _upgrade_shield() -> void:
         _show_notice("SHIELD COST %d · BANKED %d · MAX 5" % [cost, int(run_model.get("banked_currency"))])
     _refresh_run_ui()
 
+func _toggle_hub_mode() -> void:
+    hub_loadout_mode = not hub_loadout_mode
+    _refresh_run_ui()
+
+func _cycle_loadout_firearm(slot: int) -> void:
+    if active_room_id != "checkpoint" and not in_archive_zone:
+        return
+    if unlocked_firearms.is_empty():
+        _show_notice("NO COLLECTED FIREARMS")
+        return
+    var current_id := equipped_firearms[slot] if equipped_firearms.size() > slot else ""
+    var index := unlocked_firearms.find(current_id)
+    var next_id := unlocked_firearms[(index + 1 + unlocked_firearms.size()) % unlocked_firearms.size()]
+    if next_id == current_id and unlocked_firearms.size() == 1:
+        return
+    if run_model.call("equip_firearm", next_id, slot):
+        equipped_firearms = run_model.get("equipped_firearms").duplicate()
+        _ensure_ammo_for_unlocked_weapons()
+        if slot == 0 or current_firearm_id not in equipped_firearms:
+            current_firearm_id = next_id
+            current_weapon = Arsenal.firearm_name(next_id)
+        fire_unlocked = not equipped_firearms.is_empty()
+        _set_action_unlocked("fire", fire_unlocked)
+        _save_profile()
+        _show_notice("FIREARM LOADOUT UPDATED")
+    _refresh_run_ui()
+
+func _cycle_loadout_vigor(slot: int) -> void:
+    if active_room_id != "checkpoint" and not in_archive_zone:
+        return
+    if unlocked_vigors.is_empty():
+        _show_notice("NO COLLECTED VIGORS")
+        return
+    var current_id := equipped_vigors[slot] if equipped_vigors.size() > slot else ""
+    var index := unlocked_vigors.find(current_id)
+    var next_id := unlocked_vigors[(index + 1 + unlocked_vigors.size()) % unlocked_vigors.size()]
+    if next_id == current_id and unlocked_vigors.size() == 1:
+        return
+    if run_model.call("equip_vigor", next_id, slot):
+        equipped_vigors = run_model.get("equipped_vigors").duplicate()
+        if slot == 0 or current_vigor_id not in equipped_vigors:
+            current_vigor_id = next_id
+        volt_unlocked = not equipped_vigors.is_empty()
+        _set_action_unlocked("volt", volt_unlocked)
+        _save_profile()
+        _show_notice("VIGOR LOADOUT UPDATED")
+    _refresh_run_ui()
+
+func _cycle_hub_weapon_selection() -> void:
+    if unlocked_firearms.is_empty():
+        return
+    hub_selected_firearm_index = (hub_selected_firearm_index + 1) % unlocked_firearms.size()
+    _refresh_run_ui()
+
+func _upgrade_selected_hub_weapon() -> void:
+    if unlocked_firearms.is_empty():
+        return
+    _upgrade_hub_weapon(unlocked_firearms[hub_selected_firearm_index])
+
+func _cycle_hub_vigor_selection() -> void:
+    if unlocked_vigors.is_empty():
+        return
+    hub_selected_vigor_index = (hub_selected_vigor_index + 1) % unlocked_vigors.size()
+    _refresh_run_ui()
+
+func _upgrade_selected_hub_vigor() -> void:
+    if unlocked_vigors.is_empty():
+        return
+    var vigor_id := unlocked_vigors[hub_selected_vigor_index]
+    var rank := int(run_model.get("vigor_upgrades").get(vigor_id, 0))
+    if run_model.call("purchase_vigor_upgrade", vigor_id, 1):
+        _save_profile()
+        _show_notice("%s MASTERY RANK %d" % [Arsenal.vigor_name(vigor_id).to_upper(), rank + 1])
+    else:
+        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+    _refresh_run_ui()
+
 func _upgrade_hub_weapon_one() -> void:
     if unlocked_firearms.size() >= 1:
         _upgrade_hub_weapon(unlocked_firearms[0])
@@ -928,17 +1022,35 @@ func _refresh_run_ui() -> void:
         ammo_scavenger_button.text = "AMMO SCAV. %d/3 · 1" % int(upgrades.get("ammo_scavenger", 0))
         salt_harvest_button.text = "SALT HARVEST %d/3 · 1" % int(upgrades.get("salt_harvest", 0))
         vigor_efficiency_button.text = "VIGOR COST %d/3 · 1" % int(upgrades.get("vigor_efficiency", 0))
-        hub_weapon_one_button.visible = armory_menu and unlocked_firearms.size() >= 1
-        hub_weapon_two_button.visible = armory_menu and unlocked_firearms.size() >= 2
-        if unlocked_firearms.size() >= 1:
-            var first_id := unlocked_firearms[0]
-            var first_rank := int(run_model.get("weapon_upgrades").get(first_id, 0))
-            hub_weapon_one_button.text = "%s +%d · %d" % [Arsenal.firearm_name(first_id).to_upper().substr(0, 9), first_rank, Arsenal.weapon_upgrade_cost(first_rank)]
-            hub_weapon_one_button.disabled = first_rank >= 3
-        if unlocked_firearms.size() >= 2:
-            var second_id := unlocked_firearms[1]
-            var second_rank := int(run_model.get("weapon_upgrades").get(second_id, 0))
-            hub_weapon_two_button.text = "%s +%d · %d" % [Arsenal.firearm_name(second_id).to_upper().substr(0, 9), second_rank, Arsenal.weapon_upgrade_cost(second_rank)]
+        var hub_service_menu := sanctum_menu or armory_menu
+        hub_mode_button.visible = hub_service_menu
+        var show_loadout := checkpoint_menu or (hub_service_menu and hub_loadout_mode)
+        loadout_firearm_one_button.visible = show_loadout
+        loadout_firearm_two_button.visible = show_loadout
+        loadout_vigor_one_button.visible = show_loadout
+        loadout_vigor_two_button.visible = show_loadout
+        loadout_firearm_one_button.text = "GUN 1 · " + (Arsenal.firearm_name(equipped_firearms[0]).to_upper().substr(0, 12) if equipped_firearms.size() > 0 else "EMPTY")
+        loadout_firearm_two_button.text = "GUN 2 · " + (Arsenal.firearm_name(equipped_firearms[1]).to_upper().substr(0, 12) if equipped_firearms.size() > 1 else "EMPTY")
+        loadout_vigor_one_button.text = "VIGOR 1 · " + (Arsenal.vigor_name(equipped_vigors[0]).to_upper().substr(0, 12) if equipped_vigors.size() > 0 else "EMPTY")
+        loadout_vigor_two_button.text = "VIGOR 2 · " + (Arsenal.vigor_name(equipped_vigors[1]).to_upper().substr(0, 12) if equipped_vigors.size() > 1 else "EMPTY")
+        hub_weapon_one_button.visible = armory_menu and not hub_loadout_mode and not unlocked_firearms.is_empty()
+        hub_weapon_two_button.visible = armory_menu and not hub_loadout_mode and not unlocked_firearms.is_empty()
+        hub_vigor_select_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
+        hub_vigor_upgrade_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
+        if not unlocked_firearms.is_empty():
+            hub_selected_firearm_index = clampi(hub_selected_firearm_index, 0, unlocked_firearms.size() - 1)
+            var selected_firearm := unlocked_firearms[hub_selected_firearm_index]
+            var firearm_rank := int(run_model.get("weapon_upgrades").get(selected_firearm, 0))
+            hub_weapon_one_button.text = "GUN: " + Arsenal.firearm_name(selected_firearm).to_upper().substr(0, 13)
+            hub_weapon_two_button.text = "UPGRADE +%d · %d" % [firearm_rank, Arsenal.weapon_upgrade_cost(firearm_rank)]
+            hub_weapon_two_button.disabled = firearm_rank >= 3
+        if not unlocked_vigors.is_empty():
+            hub_selected_vigor_index = clampi(hub_selected_vigor_index, 0, unlocked_vigors.size() - 1)
+            var selected_vigor := unlocked_vigors[hub_selected_vigor_index]
+            var vigor_rank := int(run_model.get("vigor_upgrades").get(selected_vigor, 0))
+            hub_vigor_select_button.text = "VIGOR: " + Arsenal.vigor_name(selected_vigor).to_upper().substr(0, 13)
+            hub_vigor_upgrade_button.text = "UPGRADE +%d · 1 SIGIL" % vigor_rank
+            hub_vigor_upgrade_button.disabled = vigor_rank >= 3
             hub_weapon_two_button.disabled = second_rank >= 3
         var hp_cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
         var salt_cost := int(run_model.call("permanent_upgrade_cost", "salt_capacity"))
