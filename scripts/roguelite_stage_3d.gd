@@ -107,7 +107,7 @@ func _ready() -> void:
     room_sizes = run_model.get("room_sizes").duplicate(true)
     # A loaded checkpoint starts a fresh temporary run; its seed drives every
     # stage-side random decision, including merchant stock and ground loot.
-    stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
+    stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71 ^ 0x2D3A71
     super._ready()
     # A Sanctum Continue must rebuild the return portal in the detached
     # overworld so the player can leave and later re-enter the Hub.
@@ -924,7 +924,7 @@ func _rest_at_checkpoint() -> void:
         room_cleared["guardian"] = true
     if active_room_id == "checkpoint":
         run_model.call("reroll_stage_content")
-        stage_rng.seed = int(run_model.get("seed_value"))
+        stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
         var old_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
         if old_stall != null:
             old_stall.queue_free()
@@ -1484,7 +1484,7 @@ func _physics_process(delta: float) -> void:
         if FileAccess.file_exists(PROFILE_PATH):
             DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
         active_room_id = "entrance"
-        stage_rng.seed = int(run_model.get("seed_value"))
+        stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
         for old_enemy in enemies.duplicate():
             if is_instance_valid(old_enemy):
                 old_enemy.queue_free()
