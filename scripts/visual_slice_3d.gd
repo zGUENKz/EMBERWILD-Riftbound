@@ -18,6 +18,7 @@ var move_vector := Vector2.ZERO
 var joystick: Control
 var world_root: Node3D
 var enemies: Array = []
+var breakable_props: Array[Node3D] = []
 var player_facing := Vector3(0.0, 0.0, -1.0)
 var player_health := 100
 var player_invulnerability := 0.0
