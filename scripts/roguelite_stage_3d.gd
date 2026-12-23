@@ -798,7 +798,9 @@ func _max_salts() -> int:
     return 100 + int(run_model.get("permanent_upgrades").get("salt_capacity", 0)) * 20
 
 func _max_shield() -> float:
-    return 40.0 + float(run_model.get("permanent_upgrades").get("shield", 0)) * 20.0
+    # Shield is absent at campaign start. The first SAFEZONE purchase grants
+    # the first 20-point shield pool; each later rank adds another 20.
+    return float(run_model.get("permanent_upgrades").get("shield", 0)) * 20.0
 
 func _upgrade_vitality() -> void:
     var cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
