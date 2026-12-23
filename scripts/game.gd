@@ -15,7 +15,6 @@ var has_save_data := false
 var game_paused := false
 var menu_start_button: Button
 var preview_button: Button
-var addon_lab_button: Button
 var gameplay_layer: CanvasLayer
 var menu_layer: CanvasLayer
 var menu_root: Control
@@ -307,8 +306,6 @@ func _build_title_menu() -> void:
     menu_start_button.pressed.connect(_open_3d_preview)
     var settings := _button(panel, "SETTINGS", Vector2(17, 96), Vector2(141, 30))
     settings.pressed.connect(_open_settings)
-    addon_lab_button = _button(panel, "ADD-ON LAB", Vector2(17, 134), Vector2(141, 28))
-    addon_lab_button.pressed.connect(_open_addon_lab)
 
     var offline := Label.new()
     offline.text = "OFFLINE  •  SINGLE PLAYER"
@@ -354,9 +351,6 @@ func _build_title_menu() -> void:
 
 func _open_3d_preview() -> void:
     get_tree().change_scene_to_file("res://scenes/roguelite_stage_3d.tscn")
-
-func _open_addon_lab() -> void:
-    get_tree().change_scene_to_file("res://scenes/addon_lab.tscn")
 
 func _enter_game() -> void:
     game_started = true
