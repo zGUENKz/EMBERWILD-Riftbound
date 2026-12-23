@@ -525,10 +525,10 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
     if environmental:
-        var entry_direction := (at - ROOM_CENTERS[active_room_id]).normalized()
+        var entry_direction: Vector3 = (at - ROOM_CENTERS[active_room_id]).normalized()
         if entry_direction.is_zero_approx():
             entry_direction = Vector3(0, 0, -1)
-        var entry_position := at + entry_direction * 2.8 + Vector3(0, -0.45, 0)
+        var entry_position: Vector3 = at + entry_direction * 2.8 + Vector3(0, -0.45, 0)
         enemy.call("begin_environmental_spawn", entry_position, at)
     if miniboss:
         var vigor_title := Label3D.new()
