@@ -290,7 +290,7 @@ func _build_mobile_ui() -> void:
     combat_touch_layer = Node2D.new()
     combat_touch_layer.name = "MultiTouchCombatPad"
     layer.add_child(combat_touch_layer)
-    var view_size := get_viewport_rect().size
+    var view_size: Vector2 = get_viewport().get_visible_rect().size
     TouchPad.add_button(combat_touch_layer, "attack", "MELEE", Vector2(view_size.x - 43.0, view_size.y - 38.0), 22.0)
     TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(view_size.x - 96.0, view_size.y - 38.0), 21.0)
     TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(view_size.x - 149.0, view_size.y - 38.0), 21.0)
