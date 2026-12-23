@@ -20,6 +20,7 @@ var rooms: Array[Dictionary] = []
 var current_room_id: String = "entrance"
 var merchant_room_id: String = ""
 var miniboss_room_id: String = "elite"
+var miniboss_vigor_claimed: bool = false # One Vigor reward per district per campaign stage.
 var run_currency: int = 0
 var banked_currency: int = 0
 var run_items: Array[String] = [] # All firearms and Vigors ever collected this campaign.
@@ -58,6 +59,7 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     boss_skill_point_awarded = false
     save_point_id = ""
     miniboss_room_id = MINIBOSS_ROOMS[rng.randi_range(0, MINIBOSS_ROOMS.size() - 1)]
+    miniboss_vigor_claimed = false
     run_active = true
     _build_stage_graph()
 
@@ -174,7 +176,8 @@ func equip_firearm(firearm_id: String, replace_slot: int = -1) -> bool:
     return true
 
 func equip_vigor(vigor_id: String, replace_slot: int = -1) -> bool:
-    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum":
+    # Runtime pickup grants are allowed anywhere; manual loadout changes remain SAFE/Hub-only.
+    if current_room_id != "checkpoint" and current_room_id != "rift_sanctum" and replace_slot == -1:
         return false
     if not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
         return false
@@ -199,6 +202,12 @@ func set_firearm_loadout(slot_one: String, slot_two: String) -> bool:
             return false
         requested.append(firearm_id)
     equipped_firearms = requested
+    return true
+
+func claim_miniboss_vigor_reward() -> bool:
+    if miniboss_vigor_claimed:
+        return false
+    miniboss_vigor_claimed = true
     return true
 
 func set_vigor_loadout(slot_one: String, slot_two: String) -> bool:
@@ -294,6 +303,7 @@ func complete_stage() -> bool:
     checkpoint_activated = false
     boss_defeated = false
     boss_skill_point_awarded = false
+    miniboss_vigor_claimed = false
     save_point_id = ""
     rng.seed = rng.randi()
     _build_stage_graph()
@@ -347,6 +357,7 @@ func checkpoint_save_data() -> Dictionary:
         "checkpoint_activations": checkpoint_activations,
         "boss_defeated": boss_defeated,
         "miniboss_room_id": miniboss_room_id,
+        "miniboss_vigor_claimed": miniboss_vigor_claimed,
         "banked_currency": banked_currency,
         "boss_skill_points": boss_skill_points,
         "boss_skill_point_awarded": boss_skill_point_awarded,
@@ -412,6 +423,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
                 equipped_vigors.append(vigor_id)
     var restored_miniboss_room := str(data.get("miniboss_room_id", miniboss_room_id))
     miniboss_room_id = restored_miniboss_room if restored_miniboss_room in MINIBOSS_ROOMS else miniboss_room_id
+    miniboss_vigor_claimed = bool(data.get("miniboss_vigor_claimed", false))
     checkpoint_activated = valid_checkpoint
     checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
     checkpoint_activations = int(data.get("checkpoint_activations", 0))
