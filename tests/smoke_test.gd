@@ -389,7 +389,7 @@ func _run() -> void:
         var locked_vigor_touch: TouchScreenButton = roguelite.get("combat_touch_layer").get_node_or_null("Touch_volt")
         var fire_lock_label: Label = roguelite.get("combat_touch_layer").get_node_or_null("Label_fire")
         var vigor_lock_label: Label = roguelite.get("combat_touch_layer").get_node_or_null("Label_volt")
-        _expect(locked_fire_touch is TouchScreenButton and locked_fire_touch.visible and locked_vigor_touch is TouchScreenButton and locked_vigor_touch.visible and fire_lock_label.text.ends_with("LOCK") and vigor_lock_label.text.ends_with("LOCK"), "Firearm and Vigor touch buttons remain visibly marked LOCK before unlock")
+        _expect(locked_fire_touch is TouchScreenButton and not locked_fire_touch.visible and locked_vigor_touch is TouchScreenButton and not locked_vigor_touch.visible and not fire_lock_label.visible and not vigor_lock_label.visible, "Locked firearm and Vigor touch actions stay hidden until collected")
         _expect(InputMap.has_action("dodge"), "Dedicated dodge action is registered for desktop and touch controls")
         var dodge_touch: TouchScreenButton = roguelite.get("combat_touch_layer").get_node_or_null("Touch_dodge")
         _expect(dodge_touch is TouchScreenButton and dodge_touch.visible, "Mobile combat HUD exposes a dedicated dodge touch button")
