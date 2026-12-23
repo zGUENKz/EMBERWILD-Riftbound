@@ -264,8 +264,8 @@ func _build_mobile_ui() -> void:
     add_child(layer)
     combat_hud = Label.new()
     combat_hud.position = Vector2(16, 12)
-    combat_hud.size = Vector2(450, 22)
-    combat_hud.add_theme_font_size_override("font_size", 10)
+    combat_hud.size = Vector2(330, 16)
+    combat_hud.add_theme_font_size_override("font_size", 7)
     combat_hud.add_theme_color_override("font_color", Color("#f3e4c6"))
     layer.add_child(combat_hud)
 
@@ -273,26 +273,26 @@ func _build_mobile_ui() -> void:
     joystick.set_script(load("res://scripts/analog_joystick.gd"))
     joystick.name = "AnalogJoystick"
     joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-    joystick.size = Vector2(180, 180)
-    joystick.position = Vector2(28, -205)
+    joystick.size = Vector2(124, 124)
+    joystick.position = Vector2(12, -136)
     joystick.move_changed.connect(_on_joystick_changed)
     layer.add_child(joystick)
 
     var hint := Label.new()
-    hint.text = "DRAG TO MOVE"
-    hint.position = Vector2(28, -222)
+    hint.text = "MOVE"
+    hint.position = Vector2(18, -151)
     hint.add_theme_color_override("font_color", Color("#ead8b7"))
-    hint.add_theme_font_size_override("font_size", 10)
+    hint.add_theme_font_size_override("font_size", 7)
     layer.add_child(hint)
 
-    # TouchScreenButton is essential here: unlike a normal Button it supports
-    # separate touch IDs, so steering never blocks an attack finger.
+    # Compact, edge-anchored multi-touch controls preserve the central combat view.
     combat_touch_layer = Node2D.new()
     combat_touch_layer.name = "MultiTouchCombatPad"
     layer.add_child(combat_touch_layer)
-    TouchPad.add_button(combat_touch_layer, "attack", "MELEE", Vector2(304, 226), 27.0)
-    TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(374, 226), 27.0)
-    TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(444, 226), 27.0)
+    var view_size := get_viewport_rect().size
+    TouchPad.add_button(combat_touch_layer, "attack", "MELEE", Vector2(view_size.x - 43.0, view_size.y - 38.0), 22.0)
+    TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(view_size.x - 96.0, view_size.y - 38.0), 21.0)
+    TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(view_size.x - 149.0, view_size.y - 38.0), 21.0)
     var title_button := Button.new()
     title_button.text = "TITLE"
     title_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
