@@ -101,6 +101,7 @@ func _run() -> void:
         _expect(run_model.call("spend_run_currency", 12), "Merchant transaction spends available run currency")
         _expect(int(run_model.get("run_currency")) == 18, "Run currency balance updates after purchase")
         run_model.call("add_run_item", "volt_coil")
+        _expect(run_model.call("travel_to", "combat_01"), "Entrance connects to the first combat room")
         _expect(run_model.call("travel_to", "junction"), "Junction is reachable from the first combat room")
         var branch: String = first_shop
         _expect(run_model.call("travel_to", branch), "Randomized merchant branch remains reachable")
