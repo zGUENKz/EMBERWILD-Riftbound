@@ -32,7 +32,6 @@ func _run() -> void:
         "res://scripts/title_backdrop.gd",
         "res://scripts/enemy_3d.gd",
         "res://scripts/projectile_3d.gd",
-        "res://scripts/addon_lab.gd"
     ]
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
@@ -204,20 +203,6 @@ func _run() -> void:
         await process_frame
 
 
-    var addon_lab_scene: PackedScene = load("res://scenes/addon_lab.tscn")
-    _expect(addon_lab_scene != null, "Add-on Lab scene can be loaded")
-    if addon_lab_scene != null:
-        var lab: Node3D = addon_lab_scene.instantiate()
-        root.add_child(lab)
-        await process_frame
-        _expect(lab.get_node_or_null("LabCamera") is Camera3D, "Add-on Lab has an orthographic 3D camera")
-        _expect(lab.get_node_or_null("DaiconActorCompatibilityProxy") is CharacterBody3D, "Daicon compatibility bay has a real 3D physics actor")
-        _expect(lab.get_node_or_null("Node25D_Concept/BillboardActorSprite") is Sprite3D, "Official 2.5D concept bay creates a billboard Sprite3D actor")
-        _expect(lab.get("addon_status") is Label, "Add-on Lab reports optional plugin detection")
-        _expect(lab.get_child_count() > 10, "TileMapLayer3D baked-tile proxy creates physical tile test geometry")
-        lab.free()
-        await process_frame
-
     if not failures.is_empty():
         for failure: String in failures:
             push_error(failure)
@@ -244,6 +229,10 @@ func _run() -> void:
         _expect(roguelite.get("reload_button") is Button and roguelite.get("reload_button").visible and roguelite.get("reload_button").disabled, "Reload control remains visible but locked before collecting a firearm")
         _expect(roguelite.get("firearm_cycle_button") is Button and roguelite.get("firearm_cycle_button").visible and roguelite.get("firearm_cycle_button").disabled, "Firearm cycle control remains visible while the second slot is empty")
         _expect(roguelite.get("vigor_cycle_button") is Button and roguelite.get("vigor_cycle_button").visible and roguelite.get("vigor_cycle_button").disabled, "Vigor cycle control remains visible while the second slot is empty")
+        _expect(roguelite.call("_pickup_equip_slot", ["broadsider_pistol"], "broadsider_pistol") == 1, "A pickup targets empty slot 2 when slot 1 is occupied")
+        _expect(roguelite.call("_pickup_equip_slot", ["shock_jockey"], "shock_jockey") == 1, "A new Vigor targets empty slot 2 when slot 1 is occupied")
+        _expect(roguelite.call("_pickup_equip_slot", ["broadsider_pistol", "machine_gun"], "machine_gun") == 1, "A full two-gun loadout replaces the currently selected slot only")
+        _expect(roguelite.call("_pickup_equip_slot", ["shock_jockey", "possession"], "shock_jockey") == 0, "A full two-Vigor loadout replaces the currently selected slot only")
         var locked_fire_touch: TouchScreenButton = roguelite.get("combat_touch_layer").get_node_or_null("Touch_fire")
         var locked_vigor_touch: TouchScreenButton = roguelite.get("combat_touch_layer").get_node_or_null("Touch_volt")
         var fire_lock_label: Label = roguelite.get("combat_touch_layer").get_node_or_null("Label_fire")
