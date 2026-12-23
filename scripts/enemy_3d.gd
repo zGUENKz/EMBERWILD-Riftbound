@@ -325,13 +325,13 @@ func _spawn_damage_feedback(amount: int) -> void:
     var feedback := Label3D.new()
     feedback.name = "DamageNumber"
     feedback.text = damage_feedback_text(amount)
-    feedback.font_size = 42 if not is_boss else 54
-    feedback.outline_size = 9
+    feedback.font_size = 22 if not is_boss else (30 if is_miniboss else 34)
+    feedback.outline_size = 4
     feedback.outline_modulate = Color("#17232a")
     feedback.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     feedback.no_depth_test = true
     feedback.fixed_size = true
-    feedback.pixel_size = 0.012
+    feedback.pixel_size = 0.010
     feedback.modulate = Color("#f2d18a") if not is_boss and not is_miniboss else Color("#d7a5f0")
     if is_boss:
         feedback.modulate = Color("#ffbd83")
