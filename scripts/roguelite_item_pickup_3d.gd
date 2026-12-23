@@ -7,6 +7,16 @@ var item_id := ""
 var amount := 0
 var bob_time := 0.0
 var rest_height := 0.55
+var magnet_radius := 3.4
+
+static func can_magnetize(kind: String) -> bool:
+    return kind in ["currency", "health", "ammo", "boss_sigil", "salts"]
+
+static func magnet_speed_for_distance(distance: float, radius: float = 3.4) -> float:
+    if radius <= 0.0:
+        return 0.0
+    var attraction := clampf(1.0 - distance / radius, 0.0, 1.0)
+    return lerpf(5.0, 14.0, attraction)
 
 func _ready() -> void:
     rest_height = position.y
@@ -64,6 +74,20 @@ func _process(delta: float) -> void:
     bob_time += delta
     position.y = rest_height + sin(bob_time * 2.8) * 0.12
     rotation.y += delta * 1.25
+
+func _physics_process(delta: float) -> void:
+    if not can_magnetize(item_kind) or not is_instance_valid(game):
+        return
+    var player: Node3D = game.get("player")
+    if not is_instance_valid(player):
+        return
+    var offset := player.global_position - global_position
+    offset.y = 0.0
+    var distance := offset.length()
+    if distance <= 0.001 or distance > magnet_radius:
+        return
+    var attraction_speed := magnet_speed_for_distance(distance, magnet_radius)
+    global_position += offset.normalized() * attraction_speed * delta
 
 func _on_body_entered(body: Node3D) -> void:
     if body.name != "Pathfinder" or not is_instance_valid(game):

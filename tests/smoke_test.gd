@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
+const RunPickup = preload("res://scripts/roguelite_item_pickup_3d.gd")
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -40,6 +41,10 @@ func _run() -> void:
             continue
         var parse_result: Error = script_resource.reload()
         _expect(parse_result == OK, "Script parses: " + script_path)
+
+    _expect(RunPickup.can_magnetize("currency") and RunPickup.can_magnetize("health") and RunPickup.can_magnetize("ammo") and RunPickup.can_magnetize("salts") and RunPickup.can_magnetize("boss_sigil"), "Combat resources and rewards use pickup magnet attraction")
+    _expect(not RunPickup.can_magnetize("firearm") and not RunPickup.can_magnetize("vigor"), "Firearm and Vigor drops stay in place for deliberate swap interaction")
+    _expect(is_equal_approx(RunPickup.magnet_speed_for_distance(3.4), 5.0) and RunPickup.magnet_speed_for_distance(0.2) > RunPickup.magnet_speed_for_distance(2.0), "Pickup magnet accelerates smoothly as loot approaches the player")
 
     var run_model_script: GDScript = load("res://scripts/roguelite_run.gd")
     if run_model_script != null:
