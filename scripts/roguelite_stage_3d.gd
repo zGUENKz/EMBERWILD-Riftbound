@@ -3,31 +3,12 @@ extends "res://scripts/visual_slice_3d.gd"
 ## foundation, but replaces the open field with connected rooms and a run loop.
 
 const RunModel = preload("res://scripts/roguelite_run.gd")
+const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
-const ROOM_CENTERS := {
-    "entrance": Vector3(0, 0, 0),
-    "combat_01": Vector3(0, 0, -24),
-    "junction": Vector3(0, 0, -48),
-    "west_gallery": Vector3(-24, 0, -72),
-    "east_foundry": Vector3(24, 0, -72),
-    "elite": Vector3(0, 0, -96),
-    "checkpoint": Vector3(0, 0, -120),
-    "guardian": Vector3(0, 0, -144),
-    "rift_sanctum": Vector3(0, 0, -168)
-}
-const ROOM_TINTS := {
-    "entrance": Color("#c9bda5"),
-    "combat_01": Color("#b9ad96"),
-    "junction": Color("#c2b79f"),
-    "west_gallery": Color("#c9b68d"),
-    "east_foundry": Color("#647c7a"),
-    "elite": Color("#8d8171"),
-    "checkpoint": Color("#d0bd92"),
-    "guardian": Color("#76618e"),
-    "rift_sanctum": Color("#b9a2d5")
-}
+const ROOM_CENTERS := StageData.ROOM_CENTERS
+const ROOM_TINTS := StageData.ROOM_TINTS
 
 var run_model: RefCounted
 var active_room_id := "entrance"
@@ -201,7 +182,7 @@ func _build_world() -> void:
 
     # Eight arena platforms and connecting marble corridors form a readable
     # stage route. Architecture remains world-space and never follows the camera.
-    for room_id in ROOM_CENTERS:
+    for room_id in StageData.ROOM_IDS:
         if room_id == "rift_sanctum":
             continue
         var center: Vector3 = ROOM_CENTERS[room_id]
@@ -210,13 +191,7 @@ func _build_world() -> void:
         _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
         _room_landmark(room_id, center)
 
-    var links := [
-        ["entrance", "combat_01"], ["combat_01", "junction"],
-        ["junction", "west_gallery"], ["junction", "east_foundry"],
-        ["west_gallery", "elite"], ["east_foundry", "elite"],
-        ["elite", "checkpoint"]
-    ]
-    for link in links:
+    for link in StageData.CORRIDOR_LINKS:
         var from_center: Vector3 = ROOM_CENTERS[link[0]]
         var to_center: Vector3 = ROOM_CENTERS[link[1]]
         var offset := to_center - from_center
