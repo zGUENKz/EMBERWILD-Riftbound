@@ -25,7 +25,9 @@ var run_drops: Array[Node3D] = []
 var nearby_equipment_pickups: Array[Area3D] = []
 var pending_equipment_pickup: Area3D
 var stage_container_records: Array[Dictionary] = []
-var stage_rng := RandomNumberGenerator.new()
+var stage_rng := RandomNumberGenerator.new() # Loot/container stream (kept for deterministic loot tests).
+var encounter_rng := RandomNumberGenerator.new()
+var mastery_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
 var current_weapon := "Sky-Hook"
@@ -107,7 +109,7 @@ func _ready() -> void:
     room_sizes = run_model.get("room_sizes").duplicate(true)
     # A loaded checkpoint starts a fresh temporary run; its seed drives every
     # stage-side random decision, including merchant stock and ground loot.
-    stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71 ^ 0x2D3A71
+    _seed_run_random_streams()
     super._ready()
     # A Sanctum Continue must rebuild the return portal in the detached
     # overworld so the player can leave and later re-enter the Hub.
@@ -145,6 +147,12 @@ func _ready() -> void:
     if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         _enter_archive_zone()
     _refresh_run_ui()
+
+func _seed_run_random_streams() -> void:
+    var content_seed := int(run_model.get("seed_value"))
+    stage_rng.seed = content_seed ^ 0x2D3A71
+    encounter_rng.seed = content_seed ^ 0xE11E5
+    mastery_rng.seed = content_seed ^ 0xB055
 
 func _restore_run_loadout() -> void:
     # Collection and equipped combat slots are separate.
@@ -530,8 +538,8 @@ func _environmental_spawn_position(room_id: String, index: int, count: int) -> V
         "junction":
             cover_offset = Vector3(0, 0, -6.5)
     var base := center + cover_offset
-    var angle := TAU * float(index) / float(maxi(1, count)) + stage_rng.randf_range(-0.32, 0.32)
-    var side_step := Vector3(cos(angle), 0, sin(angle)) * stage_rng.randf_range(2.4, 3.8)
+    var angle := TAU * float(index) / float(maxi(1, count)) + encounter_rng.randf_range(-0.32, 0.32)
+    var side_step := Vector3(cos(angle), 0, sin(angle)) * encounter_rng.randf_range(2.4, 3.8)
     return base + side_step
 
 func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environmental: bool = false) -> void:
@@ -542,7 +550,7 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
-    enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
+    enemy.is_ranged = not boss and not miniboss and encounter_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
     var vigor_pool: Array = run_model.call("get_zone_vigor_pool")
     var available_vigors: Array[String] = []
     for vigor_id in vigor_pool:
@@ -551,9 +559,9 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     var firearm_pool: Array = run_model.call("get_zone_firearm_pool")
     if miniboss and not vigor_pool.is_empty():
         var reward_pool: Array = available_vigors if not available_vigors.is_empty() else vigor_pool
-        enemy.vigor_id = str(reward_pool[stage_rng.randi_range(0, reward_pool.size() - 1)])
+        enemy.vigor_id = str(reward_pool[encounter_rng.randi_range(0, reward_pool.size() - 1)])
     if not firearm_pool.is_empty():
-        enemy.firearm_id = firearm_pool[stage_rng.randi_range(0, firearm_pool.size() - 1)]
+        enemy.firearm_id = firearm_pool[encounter_rng.randi_range(0, firearm_pool.size() - 1)]
     var stage_level := int(run_model.get("stage_index"))
     var difficulty_scale := float(run_model.call("get_zone_difficulty_scale"))
     enemy.health = int(round((104.0 if boss else (78.0 if miniboss else 24.0)) * difficulty_scale))
@@ -639,7 +647,7 @@ func enemy_defeated(enemy: Node3D) -> void:
         if not _has_live_enemies():
             room_cleared[active_room_id] = true
     else:
-        if stage_rng.randf() < 0.10:
+        if encounter_rng.randf() < 0.10:
             _spawn_ground_pickup(death_position, "health")
         if not _has_live_enemies():
             room_cleared[active_room_id] = true
@@ -929,7 +937,7 @@ func _rest_at_checkpoint() -> void:
         room_cleared["guardian"] = true
     if active_room_id == "checkpoint":
         run_model.call("reroll_stage_content")
-        stage_rng.seed = int(run_model.get("seed_value")) ^ 0x2D3A71
+        _seed_run_random_streams()
         var old_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
         if old_stall != null:
             old_stall.queue_free()
@@ -1150,7 +1158,7 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
         var max_hp := _max_player_health()
         player_health = mini(max_hp, player_health + healing)
     var ammo_rank := int(upgrades.get("ammo_scavenger", 0))
-    if ammo_rank > 0 and fire_unlocked and stage_rng.randf() < 0.15 * float(ammo_rank):
+    if ammo_rank > 0 and fire_unlocked and mastery_rng.randf() < 0.15 * float(ammo_rank):
         var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
         var ammo_type := str(weapon.get("ammo_type", "pistol"))
         ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + 1)
