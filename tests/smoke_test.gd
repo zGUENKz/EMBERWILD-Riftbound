@@ -518,7 +518,7 @@ func _run() -> void:
                 if portal_child is MeshInstance3D and portal_child.visible:
                     portal_mesh_visible = true
         _expect(portal_mesh_visible, "Post-boss portal remains visible when Blender blockout meshes are hidden")
-        stage_player.global_position = Vector3(0, 0.1, -152.0)
+        stage_player.global_position = roguelite.get("room_centers")["guardian"] + Vector3(0, 0.1, -8.0)
         roguelite.call("_update_interaction_target")
         _expect(str(roguelite.get("interaction_target")) == "archive_portal" and roguelite.get("interact_button").visible, "Post-boss Sanctum portal requires explicit interaction")
         roguelite.call("_interact")
