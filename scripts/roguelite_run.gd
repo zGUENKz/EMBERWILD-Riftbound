@@ -486,6 +486,7 @@ func checkpoint_save_data() -> Dictionary:
         "current_room_id": current_room_id,
         "seed_value": seed_value,
         "map_seed_value": map_seed_value,
+        "merchant_room_id": merchant_room_id,
         "checkpoint_room_id": checkpoint_room_id,
         "checkpoint_activated": checkpoint_activated,
         "checkpoint_activations": checkpoint_activations,
@@ -612,6 +613,13 @@ func load_checkpoint_data(data: Dictionary) -> bool:
             if equipped_vigors.size() < 2 and run_items.has(vigor_id) and vigor_id in Arsenal.VIGORS and not equipped_vigors.has(vigor_id):
                 equipped_vigors.append(vigor_id)
 
+    var restored_merchant_room := str(data.get("merchant_room_id", merchant_room_id))
+    if restored_merchant_room in SHOP_SOCKETS:
+        merchant_room_id = restored_merchant_room
+        for room_index in range(rooms.size()):
+            var room_id := str(rooms[room_index].get("id", ""))
+            rooms[room_index]["has_merchant"] = room_id == merchant_room_id
+            rooms[room_index]["kind"] = _room_kind(room_id)
     var restored_miniboss_room := str(data.get("miniboss_room_id", miniboss_room_id))
     miniboss_room_id = restored_miniboss_room if restored_miniboss_room in MINIBOSS_ROOMS else miniboss_room_id
     miniboss_vigor_claimed = bool(data.get("miniboss_vigor_claimed", false))
