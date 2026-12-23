@@ -40,7 +40,7 @@ var save_point_id: String = ""
 var run_active: bool = false
 
 func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
-    seed_value = run_seed if run_seed >= 0 else int(Time.get_unix_time_from_system()) ^ randi()
+    seed_value = run_seed if run_seed >= 0 else int(Time.get_ticks_usec()) ^ randi()
     map_seed_value = seed_value
     stage_index = clampi(selected_stage, 0, STAGE_DATA.size() - 1)
     run_currency = 0
