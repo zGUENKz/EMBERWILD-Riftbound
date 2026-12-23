@@ -88,16 +88,14 @@ func reroll_stage_content() -> void:
 func _build_stage_graph() -> void:
     merchant_room_id = SHOP_SOCKETS[rng.randi_range(0, SHOP_SOCKETS.size() - 1)]
     rooms.clear()
-    var links := {
-        "entrance": ["combat_01"], "combat_01": ["entrance", "junction"],
-        "junction": ["combat_01", "west_gallery", "east_foundry"],
-        "west_gallery": ["junction", "elite"], "east_foundry": ["junction", "elite"],
-        "elite": ["west_gallery", "east_foundry", "checkpoint"],
-        "checkpoint": ["elite", "guardian"], "guardian": ["checkpoint", "rift_sanctum"],
-        "rift_sanctum": ["guardian"]
-    }
     for room_id in ROOM_IDS:
-        rooms.append({"id": room_id, "links": links[room_id].duplicate(), "kind": _room_kind(room_id), "has_merchant": room_id == merchant_room_id, "visited": room_id == "entrance"})
+        rooms.append({
+            "id": room_id,
+            "links": StageData.ROOM_LINKS[room_id].duplicate(),
+            "kind": _room_kind(room_id),
+            "has_merchant": room_id == merchant_room_id,
+            "visited": room_id == "entrance"
+        })
 
 func _room_kind(room_id: String) -> String:
     if room_id == "entrance": return "entrance"
