@@ -8,8 +8,11 @@ var is_boss := false
 var is_miniboss := false
 var is_ranged := false
 var firearm_id := "broadsider_pistol"
+var archetype_id := "cloudreach_guard"
+var stage_index := 0
 var vigor_id := "shock_jockey"
 var ranged_attack_damage := 7
+var enemy_damage_scale := 1.0
 var stun_time := 0.0
 var burn_time := 0.0
 var burn_tick := 0.0
@@ -58,8 +61,20 @@ func _build_regular() -> void:
     collider.position.y = 0.8
     add_child(collider)
 
-    body_material = _material(Color("#76504a"))
-    base_body_color = Color("#76504a")
+    var archetype_colors := {
+        "cloudreach_guard": Color("#76504a"),
+        "cloudreach_marksman": Color("#596b72"),
+        "cinder_champion": Color("#8b4e3b"),
+        "gilded_enforcer": Color("#8a704d"),
+        "gilded_gunhand": Color("#566a70"),
+        "undertow_raider": Color("#3e6970"),
+        "undertow_harpooner": Color("#466d78"),
+        "riftbound_stalker": Color("#594565"),
+        "riftbound_marksman": Color("#4a506d"),
+        "rift_warden": Color("#493654")
+    }
+    base_body_color = archetype_colors.get(archetype_id, Color("#76504a"))
+    body_material = _material(base_body_color)
     var body := MeshInstance3D.new()
     var body_mesh := CapsuleMesh.new()
     body_mesh.radius = 0.42
@@ -69,7 +84,12 @@ func _build_regular() -> void:
     body.position.y = 0.82
     add_child(body)
     _add_sphere("Mask", Vector3(0, 1.62, 0), 0.25, Color("#293a42"), 0.45)
-    _add_sphere("Amber lens", Vector3(0, 1.62, -0.22), 0.09, Color("#e2ae62"), 0.0, true)
+    var lens_color := Color("#e2ae62") if stage_index == 0 else (Color("#79c5c9") if stage_index < 3 else Color("#c28bea"))
+    _add_sphere("Amber lens", Vector3(0, 1.62, -0.22), 0.09, lens_color, 0.0, true)
+    if stage_index >= 1:
+        _add_box("District armor sash", Vector3(0, 1.12, -0.34), Vector3(0.72, 0.18, 0.12), base_body_color.lightened(0.28), 0.55)
+    if stage_index >= 2:
+        _add_box("Pressureworks shoulder guard", Vector3(0.48, 1.34, 0), Vector3(0.32, 0.52, 0.62), Color("#9b805b"), 0.62)
 
 func _build_miniboss_details() -> void:
     base_body_color = Color("#59485f")
@@ -212,7 +232,7 @@ func _physics_process(delta: float) -> void:
                 velocity.x = 0.0
                 velocity.z = 0.0
                 if attack_cooldown <= 0.0:
-                    rival.call("take_damage", 10)
+                    rival.call("take_damage", int(round(10.0 * enemy_damage_scale)))
                     attack_cooldown = 1.2
         else:
             velocity.x = 0.0
@@ -408,7 +428,8 @@ func _resolve_pending_attack() -> void:
     if attack_kind == "melee":
         var reach := 1.7 if not is_boss else 2.35
         if offset.length() <= reach:
-            game.take_player_damage(8 if not is_miniboss and not is_boss else (12 if not is_boss else 18))
+            var base_damage := 8 if not is_miniboss and not is_boss else (12 if not is_boss else 18)
+            game.take_player_damage(int(round(float(base_damage) * enemy_damage_scale)))
             attack_cooldown = 1.15 if not is_miniboss and not is_boss else (1.35 if not is_boss else 1.8)
         else:
             attack_cooldown = 0.35

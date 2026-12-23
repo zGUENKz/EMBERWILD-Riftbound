@@ -8,7 +8,8 @@ const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
-const ROOM_CENTERS := StageData.ROOM_CENTERS
+var room_centers: Dictionary = {}
+var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
 
 var run_model: RefCounted
@@ -24,7 +25,9 @@ var run_drops: Array[Node3D] = []
 var nearby_equipment_pickups: Array[Area3D] = []
 var pending_equipment_pickup: Area3D
 var stage_container_records: Array[Dictionary] = []
-var stage_rng := RandomNumberGenerator.new()
+var stage_rng := RandomNumberGenerator.new() # Loot/container stream (kept for deterministic loot tests).
+var encounter_rng := RandomNumberGenerator.new()
+var mastery_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
 var current_weapon := "Sky-Hook"
@@ -102,9 +105,11 @@ func _ready() -> void:
     else:
         run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
+    room_centers = run_model.get("room_centers").duplicate(true)
+    room_sizes = run_model.get("room_sizes").duplicate(true)
     # A loaded checkpoint starts a fresh temporary run; its seed drives every
     # stage-side random decision, including merchant stock and ground loot.
-    stage_rng.seed = int(run_model.get("seed_value"))
+    _seed_run_random_streams()
     super._ready()
     # A Sanctum Continue must rebuild the return portal in the detached
     # overworld so the player can leave and later re-enter the Hub.
@@ -116,7 +121,7 @@ func _ready() -> void:
     player_health = _max_player_health()
     run_damage_bonus = 0
     shield_value = _max_shield()
-    player.global_position = ROOM_CENTERS[active_room_id] + Vector3(0, 0.1, 3)
+    player.global_position = room_centers[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
     _build_room_gates()
     _enter_room(active_room_id, true)
@@ -142,6 +147,12 @@ func _ready() -> void:
     if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         _enter_archive_zone()
     _refresh_run_ui()
+
+func _seed_run_random_streams() -> void:
+    var content_seed := int(run_model.get("seed_value"))
+    stage_rng.seed = content_seed ^ 0x2D3A71
+    encounter_rng.seed = content_seed ^ 0xE11E5
+    mastery_rng.seed = content_seed ^ 0xB055
 
 func _restore_run_loadout() -> void:
     # Collection and equipped combat slots are separate.
@@ -186,15 +197,16 @@ func _build_world() -> void:
     for room_id in StageData.ROOM_IDS:
         if room_id == "rift_sanctum":
             continue
-        var center: Vector3 = ROOM_CENTERS[room_id]
+        var center: Vector3 = room_centers[room_id]
         var tint: Color = ROOM_TINTS[room_id]
-        _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(23.5, 0.72, 23.5), tint, true)
-        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(23.7, 0.07, 23.7), Color("#a7804a"), false)
+        var room_size: Vector2 = room_sizes[room_id]
+        _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(room_size.x, 0.72, room_size.y), tint, true)
+        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(room_size.x + 0.2, 0.07, room_size.y + 0.2), Color("#a7804a"), false)
         _room_landmark(room_id, center)
 
-    for link in StageData.CORRIDOR_LINKS:
-        var from_center: Vector3 = ROOM_CENTERS[link[0]]
-        var to_center: Vector3 = ROOM_CENTERS[link[1]]
+    for link in run_model.call("get_corridor_links"):
+        var from_center: Vector3 = room_centers[link[0]]
+        var to_center: Vector3 = room_centers[link[1]]
         var offset := to_center - from_center
         var length := Vector2(offset.x, offset.z).length()
         var midpoint := (from_center + to_center) * 0.5
@@ -216,19 +228,58 @@ func _build_world() -> void:
         corridor.add_child(collision)
         _box("Corridor brass inlay", midpoint + Vector3(0, 0.035, 0), Vector3(0.18, 0.06, length), Color("#c49a5b"), false)
 
-    # Large architectural arch and a visible Rift aperture at the far end.
-    _box("Cloudreach monumental arch left", Vector3(-3.0, 2.6, -139.0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
-    _box("Cloudreach monumental arch right", Vector3(3.0, 2.6, -139.0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
-    _box("Cloudreach monumental arch crown", Vector3(0, 5.2, -139.0), Vector3(6.8, 0.8, 1.0), Color("#bd965c"), true)
-    _box("Rift portal", Vector3(0, 2.4, -139.55), Vector3(3.8, 4.2, 0.08), Color("#9465c4"), false)
+    # The Rift aperture follows the generated Guardian room instead of a fixed world coordinate.
+    var rift_center: Vector3 = room_centers["guardian"] + Vector3(0, 0, -8.0)
+    _box("Cloudreach monumental arch left", rift_center + Vector3(-3.0, 2.6, 0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
+    _box("Cloudreach monumental arch right", rift_center + Vector3(3.0, 2.6, 0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
+    _box("Cloudreach monumental arch crown", rift_center + Vector3(0, 5.2, 0), Vector3(6.8, 0.8, 1.0), Color("#bd965c"), true)
+    _box("Rift portal", rift_center + Vector3(0, 2.4, -0.55), Vector3(3.8, 4.2, 0.08), Color("#9465c4"), false)
     var rift_light := OmniLight3D.new()
-    rift_light.position = Vector3(0, 2.0, -139.0)
+    rift_light.position = rift_center + Vector3(0, 2.0, 0)
     rift_light.light_color = Color("#9465c4")
     rift_light.light_energy = 1.6
     rift_light.omni_range = 7.0
     world_root.add_child(rift_light)
 
+    _populate_procedural_room_cover()
     _populate_stage_loot()
+
+func _populate_procedural_room_cover() -> void:
+    # Stable per-room streams keep obstacle placement independent from loot/enemy RNG.
+    # A Continue after SAFE rest rebuilds exactly the same cover from map_seed_value.
+    for room_id in StageData.ROOM_IDS:
+        if room_id in ["entrance", "checkpoint", "guardian", "rift_sanctum"]:
+            continue
+        var room_rng := RandomNumberGenerator.new()
+        room_rng.seed = int(run_model.get("map_seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
+        var center: Vector3 = room_centers[room_id]
+        var cover_count := room_rng.randi_range(1, 3)
+        var placed_offsets: Array[Vector3] = []
+        for cover_index in range(cover_count):
+            var size := Vector3(room_rng.randf_range(1.8, 2.8), room_rng.randf_range(1.1, 1.7), room_rng.randf_range(1.3, 2.2))
+            var offset := Vector3.ZERO
+            var accepted := false
+            for attempt in range(40):
+                var candidate := Vector3(room_rng.randf_range(-7.0, 7.0), 0.75, room_rng.randf_range(-7.0, 7.0))
+                if absf(candidate.x) < 3.2 and absf(candidate.z) < 3.2:
+                    continue
+                if room_id == str(run_model.get("merchant_room_id")) and candidate.distance_to(Vector3(0, 0.75, -5.8)) < 5.5:
+                    continue
+                var overlaps := false
+                for previous in placed_offsets:
+                    if Vector2(candidate.x, candidate.z).distance_to(Vector2(previous.x, previous.z)) < 3.8:
+                        overlaps = true
+                        break
+                if overlaps:
+                    continue
+                offset = candidate
+                accepted = true
+                break
+            if not accepted:
+                continue
+            placed_offsets.append(offset)
+            var cover_tint: Color = ROOM_TINTS[room_id].darkened(0.18 + room_rng.randf_range(0.0, 0.12))
+            _box("Procedural cover %s %d" % [room_id, cover_index], center + offset, size, cover_tint, true)
 
 func _populate_stage_loot() -> void:
     stage_container_records.clear()
@@ -238,7 +289,7 @@ func _populate_stage_loot() -> void:
     while positions.size() < 14 and attempts < 500:
         attempts += 1
         var region_id: String = candidate_regions[stage_rng.randi_range(0, candidate_regions.size() - 1)]
-        var center: Vector3 = ROOM_CENTERS[region_id]
+        var center: Vector3 = room_centers[region_id]
         var candidate := center + Vector3(stage_rng.randf_range(-8.0, 8.0), 0.0, stage_rng.randf_range(-8.0, 8.0))
         if region_id == str(run_model.get("merchant_room_id")) and candidate.distance_to(center + Vector3(0, 0, -5.8)) < 5.0:
             continue
@@ -249,11 +300,21 @@ func _populate_stage_loot() -> void:
                 break
         if spaced:
             positions.append(candidate)
-    # Containers never contain Vigors. They supply ammo, Salts, health and currency.
-    var drop_kinds: Array[String] = ["salts", "ammo_pistol", "ammo_light", "ammo_shells", "ammo_rifle", "ammo_heavy", "ammo_explosive"]
-    var common_kinds: Array[String] = ["currency", "currency", "currency", "currency", "health", "health", "health"]
-    for kind in common_kinds:
-        drop_kinds.append(kind)
+    # Container ammo follows the current zone's unlocked firearm progression.
+    # Containers never contain firearms or Vigors.
+    var drop_kinds: Array[String] = ["salts"]
+    var allowed_ammo_types: Array[String] = []
+    for firearm_id in run_model.call("get_zone_firearm_pool"):
+        var ammo_type := str(Arsenal.firearm(str(firearm_id)).get("ammo_type", "pistol"))
+        if not allowed_ammo_types.has(ammo_type):
+            allowed_ammo_types.append(ammo_type)
+            drop_kinds.append("ammo_" + ammo_type)
+    for index in range(6):
+        drop_kinds.append("currency")
+    for index in range(4):
+        drop_kinds.append("health")
+    while drop_kinds.size() < 14:
+        drop_kinds.append("currency")
     _seeded_shuffle(drop_kinds)
     _seeded_shuffle(positions)
     for index in range(mini(positions.size(), drop_kinds.size())):
@@ -319,7 +380,7 @@ func _build_archive_portal() -> void:
         return
     var portal := Node3D.new()
     portal.name = "PostBossSanctumPortal"
-    portal.position = ROOM_CENTERS["guardian"] + Vector3(0, 0, -8.0)
+    portal.position = room_centers["guardian"] + Vector3(0, 0, -8.0)
     world_root.add_child(portal)
     _box("Archive portal left pier", portal.position + Vector3(-1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
     _box("Archive portal right pier", portal.position + Vector3(1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
@@ -364,7 +425,7 @@ func _exit_archive_zone() -> void:
     if str(run_model.get("current_room_id")) == "rift_sanctum":
         run_model.call("travel_to", "guardian")
     active_room_id = "guardian"
-    player.global_position = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -3.0)
+    player.global_position = room_centers["guardian"] + Vector3(0, 0.1, -3.0)
     player.velocity = Vector3.ZERO
     interaction_open = false
     interaction_target = ""
@@ -396,17 +457,18 @@ func _suspend_overworld_physics(suspended: bool) -> void:
 
 func _build_room_gates() -> void:
     # Soft region sensors update encounter context. They do not block or teleport.
-    for room_id in ROOM_CENTERS:
+    for room_id in room_centers:
         if room_id == "entrance" or room_id == "rift_sanctum":
             continue
         var zone := Area3D.new()
         zone.name = "Region_" + room_id
-        zone.position = ROOM_CENTERS[room_id] + Vector3(0, 1.0, 0)
+        zone.position = room_centers[room_id] + Vector3(0, 1.0, 0)
         zone.collision_layer = 0
         zone.collision_mask = 1
         var collision := CollisionShape3D.new()
         var shape := BoxShape3D.new()
-        shape.size = Vector3(20.0, 3.0, 20.0)
+        var room_size: Vector2 = room_sizes[room_id]
+        shape.size = Vector3(maxf(16.0, room_size.x - 3.0), 3.0, maxf(16.0, room_size.y - 3.0))
         collision.shape = shape
         zone.add_child(collision)
         zone.body_entered.connect(_on_region_body_entered.bind(room_id))
@@ -422,6 +484,11 @@ func _on_region_body_entered(body: Node3D, room_id: String) -> void:
 
 func _enter_room(room_id: String, initial: bool = false) -> void:
     active_room_id = room_id
+    # Each room has an independent encounter stream, so revisiting or continuing
+    # cannot change its enemy composition based on how many earlier rooms were rolled.
+    var room_seed := int(run_model.get("seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
+    encounter_rng.seed = room_seed ^ 0xE11E5
+    mastery_rng.seed = room_seed ^ 0xB055
     var count := 0
     if room_id == "combat_01":
         count = 3
@@ -446,7 +513,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     if not room_cleared.has(room_id):
         if room_id == "guardian" and not bool(run_model.get("boss_defeated")):
             room_cleared[room_id] = false
-            _spawn_stage_enemy(ROOM_CENTERS[room_id] + Vector3(0, 0, -2.0), true)
+            _spawn_stage_enemy(room_centers[room_id] + Vector3(0, 0, -2.0), true)
         elif room_id == "guardian":
             room_cleared[room_id] = true
         elif count > 0:
@@ -461,7 +528,7 @@ func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
 
 func _environmental_spawn_position(room_id: String, index: int, count: int) -> Vector3:
-    var center: Vector3 = ROOM_CENTERS[room_id]
+    var center: Vector3 = room_centers[room_id]
     # Place enemies around recognizable cover/landmarks, not in the player's face.
     var cover_offset := Vector3(0, 0, -6.0)
     match room_id:
@@ -476,8 +543,8 @@ func _environmental_spawn_position(room_id: String, index: int, count: int) -> V
         "junction":
             cover_offset = Vector3(0, 0, -6.5)
     var base := center + cover_offset
-    var angle := TAU * float(index) / float(maxi(1, count)) + stage_rng.randf_range(-0.32, 0.32)
-    var side_step := Vector3(cos(angle), 0, sin(angle)) * stage_rng.randf_range(2.4, 3.8)
+    var angle := TAU * float(index) / float(maxi(1, count)) + encounter_rng.randf_range(-0.32, 0.32)
+    var side_step := Vector3(cos(angle), 0, sin(angle)) * encounter_rng.randf_range(2.4, 3.8)
     return base + side_step
 
 func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environmental: bool = false) -> void:
@@ -488,24 +555,30 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
-    enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < 0.30
-    if miniboss:
-        var vigor_pool: Array[String] = []
-        for vigor_key in Arsenal.VIGORS.keys():
-            if not unlocked_vigors.has(str(vigor_key)):
-                vigor_pool.append(str(vigor_key))
-        if vigor_pool.is_empty():
-            for vigor_key in Arsenal.VIGORS.keys():
-                vigor_pool.append(str(vigor_key))
-        enemy.vigor_id = vigor_pool[stage_rng.randi_range(0, vigor_pool.size() - 1)]
-    var ranged_pool := Arsenal.firearm_ids()
-    enemy.firearm_id = ranged_pool[stage_rng.randi_range(0, ranged_pool.size() - 1)]
-    enemy.health = 104 if boss else (78 if miniboss else 24)
-    enemy.move_speed = 1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))
+    enemy.is_ranged = not boss and not miniboss and encounter_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
+    var vigor_pool: Array = run_model.call("get_zone_vigor_pool")
+    var available_vigors: Array[String] = []
+    for vigor_id in vigor_pool:
+        if not unlocked_vigors.has(str(vigor_id)):
+            available_vigors.append(str(vigor_id))
+    var firearm_pool: Array = run_model.call("get_zone_firearm_pool")
+    if miniboss and not vigor_pool.is_empty():
+        var reward_pool: Array = available_vigors if not available_vigors.is_empty() else vigor_pool
+        enemy.vigor_id = str(reward_pool[encounter_rng.randi_range(0, reward_pool.size() - 1)])
+    if not firearm_pool.is_empty():
+        enemy.firearm_id = firearm_pool[encounter_rng.randi_range(0, firearm_pool.size() - 1)]
+    var stage_level := int(run_model.get("stage_index"))
+    var difficulty_scale := float(run_model.call("get_zone_difficulty_scale"))
+    enemy.health = int(round((104.0 if boss else (78.0 if miniboss else 24.0)) * difficulty_scale))
+    enemy.move_speed = (1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))) * (1.0 + float(stage_level) * 0.055)
+    enemy.ranged_attack_damage = int(round(float(7 + stage_level * 2) * difficulty_scale))
+    enemy.enemy_damage_scale = difficulty_scale
+    enemy.archetype_id = _stage_enemy_archetype(stage_level, bool(enemy.is_ranged), miniboss, boss)
+    enemy.stage_index = stage_level
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
     if environmental:
-        var entry_direction: Vector3 = (at - ROOM_CENTERS[active_room_id]).normalized()
+        var entry_direction: Vector3 = (at - room_centers[active_room_id]).normalized()
         if entry_direction.is_zero_approx():
             entry_direction = Vector3(0, 0, -1)
         var entry_position: Vector3 = at + entry_direction * 2.8 + Vector3(0, -0.45, 0)
@@ -520,6 +593,19 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
         vigor_title.modulate = Color("#f0c778")
         enemy.add_child(vigor_title)
     enemies.append(enemy)
+func _stage_enemy_archetype(stage_level: int, ranged: bool, miniboss: bool, boss: bool) -> String:
+    if boss:
+        return "rift_warden"
+    if miniboss:
+        return ["cinder_champion", "gilded_enforcer", "undertow_reaver", "rift_harbinger"][clampi(stage_level, 0, 3)]
+    var archetypes := [
+        ["cloudreach_guard", "cloudreach_marksman"],
+        ["gilded_enforcer", "gilded_gunhand"],
+        ["undertow_raider", "undertow_harpooner"],
+        ["riftbound_stalker", "riftbound_marksman"]
+    ]
+    return str(archetypes[clampi(stage_level, 0, 3)][1 if ranged else 0])
+
 func _has_live_enemies() -> bool:
     for enemy in enemies:
         if is_instance_valid(enemy):
@@ -546,7 +632,7 @@ func enemy_defeated(enemy: Node3D) -> void:
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
-        if run_model.call("claim_miniboss_vigor_reward"):
+        if run_model.call("claim_miniboss_vigor_reward") and not unlocked_vigors.has(enemy_vigor):
             _spawn_ground_pickup(death_position, "vigor", enemy_vigor)
             _show_notice("%s DEFEATED — VIGOR RECOVERED" % Arsenal.vigor_name(enemy_vigor).to_upper())
         else:
@@ -567,7 +653,7 @@ func enemy_defeated(enemy: Node3D) -> void:
         if not _has_live_enemies():
             room_cleared[active_room_id] = true
     else:
-        if stage_rng.randf() < 0.10:
+        if encounter_rng.randf() < 0.10:
             _spawn_ground_pickup(death_position, "health")
         if not _has_live_enemies():
             room_cleared[active_room_id] = true
@@ -857,12 +943,12 @@ func _rest_at_checkpoint() -> void:
         room_cleared["guardian"] = true
     if active_room_id == "checkpoint":
         run_model.call("reroll_stage_content")
-        stage_rng.seed = int(run_model.get("seed_value"))
+        _seed_run_random_streams()
         var old_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
         if old_stall != null:
             old_stall.queue_free()
         var new_merchant_id := str(run_model.get("merchant_room_id"))
-        _build_merchant_stall(ROOM_CENTERS[new_merchant_id])
+        _build_merchant_stall(room_centers[new_merchant_id])
         _populate_stage_loot()
     else:
         _restore_stage_loot()
@@ -881,7 +967,7 @@ func _ensure_boss_sigil_drop() -> void:
     for drop in run_drops:
         if is_instance_valid(drop) and str(drop.get("item_kind")) == "boss_sigil":
             return
-    _spawn_ground_pickup(ROOM_CENTERS["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
+    _spawn_ground_pickup(room_centers["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
 
 func _max_player_health() -> int:
     return 100 + int(run_model.get("permanent_upgrades").get("vitality", 0)) * 20
@@ -1078,7 +1164,7 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
         var max_hp := _max_player_health()
         player_health = mini(max_hp, player_health + healing)
     var ammo_rank := int(upgrades.get("ammo_scavenger", 0))
-    if ammo_rank > 0 and fire_unlocked and stage_rng.randf() < 0.15 * float(ammo_rank):
+    if ammo_rank > 0 and fire_unlocked and mastery_rng.randf() < 0.15 * float(ammo_rank):
         var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
         var ammo_type := str(weapon.get("ammo_type", "pistol"))
         ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + 1)
@@ -1204,15 +1290,15 @@ func _update_interaction_target() -> void:
         elif player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
             next_target = "sanctum"
     elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
-        var portal_position: Vector3 = ROOM_CENTERS["guardian"] + Vector3(0, 0.1, -8.0)
+        var portal_position: Vector3 = room_centers["guardian"] + Vector3(0, 0.1, -8.0)
         if player.global_position.distance_to(portal_position) <= 4.2:
             next_target = "archive_portal"
     if next_target.is_empty() and not in_archive_zone and _is_merchant_room():
-        var merchant_position: Vector3 = ROOM_CENTERS[active_room_id] + Vector3(0, 0, -5.8)
+        var merchant_position: Vector3 = room_centers[active_room_id] + Vector3(0, 0, -5.8)
         if player.global_position.distance_to(merchant_position) <= 5.4:
             next_target = "merchant"
     if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
-        if player.global_position.distance_to(ROOM_CENTERS["checkpoint"]) <= 5.0:
+        if player.global_position.distance_to(room_centers["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
     if next_target != interaction_target:
         if interaction_open:
@@ -1411,58 +1497,73 @@ func _physics_process(delta: float) -> void:
     if player_health > 0:
         _update_interaction_target()
     if player_health <= 0 and not death_handled:
-        death_handled = true
-        run_model.call("die_and_reset_run")
-        # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
-        if FileAccess.file_exists(PROFILE_PATH):
-            DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
-        active_room_id = "entrance"
-        stage_rng.seed = int(run_model.get("seed_value"))
-        for old_enemy in enemies.duplicate():
-            if is_instance_valid(old_enemy):
-                old_enemy.queue_free()
-        enemies.clear()
-        room_cleared.clear()
-        run_damage_bonus = 0
-        fire_unlocked = false
-        volt_unlocked = false
-        current_weapon = "Sky-Hook"
-        current_firearm_id = "broadsider_pistol"
-        current_vigor_id = "shock_jockey"
-        unlocked_firearms.clear()
-        unlocked_vigors.clear()
-        equipped_firearms.clear()
-        equipped_vigors.clear()
-        salts = Arsenal.STARTING_SALTS
-        shield_value = _max_shield()
-        shield_regen_delay_remaining = 0.0
-        dodge_remaining = 0.0
-        dodge_cooldown_remaining = 0.0
-        dodge_direction = Vector3.ZERO
-        player_invulnerability = 0.0
-        reload_in_progress = false
-        reload_time_remaining = 0.0
-        ammo_reserves.clear()
-        magazine_ammo.clear()
-        _set_action_unlocked("fire", false)
-        _set_action_unlocked("volt", false)
-        player_health = 100
-        var old_merchant_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
-        if old_merchant_stall != null:
-            old_merchant_stall.queue_free()
-        _build_merchant_stall(ROOM_CENTERS[str(run_model.get("merchant_room_id"))])
-        _populate_stage_loot()
-        player.global_position = ROOM_CENTERS["entrance"] + Vector3(0, 0.1, 3)
-        player.velocity = Vector3.ZERO
-        interaction_open = false
-        interaction_target = ""
-        _enter_room("entrance", true)
-        _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+        _reset_after_death()
     elif player_health > 0:
         death_handled = false
     if is_instance_valid(combat_hud):
         combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d  ·  %s" % [active_room_id.replace("_", " ").to_upper(), enemies.size(), "RUN" if sprint_active else "WALK"]
     _refresh_run_ui()
+
+func _reset_after_death() -> void:
+    death_handled = true
+    run_model.call("die_and_reset_run")
+    # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
+    if FileAccess.file_exists(PROFILE_PATH):
+        DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
+    active_room_id = "entrance"
+    _seed_run_random_streams()
+    for old_enemy in enemies.duplicate():
+        if is_instance_valid(old_enemy):
+            old_enemy.queue_free()
+    enemies.clear()
+    room_cleared.clear()
+    run_damage_bonus = 0
+    fire_unlocked = false
+    volt_unlocked = false
+    current_weapon = "Sky-Hook"
+    current_firearm_id = "broadsider_pistol"
+    current_vigor_id = "shock_jockey"
+    unlocked_firearms.clear()
+    unlocked_vigors.clear()
+    equipped_firearms.clear()
+    equipped_vigors.clear()
+    salts = Arsenal.STARTING_SALTS
+    shield_value = _max_shield()
+    shield_regen_delay_remaining = 0.0
+    dodge_remaining = 0.0
+    dodge_cooldown_remaining = 0.0
+    dodge_direction = Vector3.ZERO
+    player_invulnerability = 0.0
+    reload_in_progress = false
+    reload_time_remaining = 0.0
+    ammo_reserves.clear()
+    magazine_ammo.clear()
+    _set_action_unlocked("fire", false)
+    _set_action_unlocked("volt", false)
+    player_health = 100
+    # A death starts a genuinely new run, so rebuild every world-space
+    # element from the new map seed rather than retaining the previous layout.
+    for gate in room_gate_areas:
+        if is_instance_valid(gate):
+            gate.queue_free()
+    room_gate_areas.clear()
+    if is_instance_valid(world_root):
+        # Hide immediately; queue_free removes the old world and its colliders
+        # safely at frame end without mutating the physics space mid-step.
+        world_root.visible = false
+        world_root.queue_free()
+    room_centers = run_model.get("room_centers").duplicate(true)
+    room_sizes = run_model.get("room_sizes").duplicate(true)
+    _build_world()
+    _build_room_gates()
+    nearby_equipment_pickups.clear()
+    pending_equipment_pickup = null
+    player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
+    player.velocity = Vector3.ZERO
+    interaction_open = false
+    interaction_target = ""
+    _enter_room("entrance", true)
+    _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
 
 func _process(delta: float) -> void:
     if shield_regen_delay_remaining > 0.0:
@@ -1525,7 +1626,7 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
             damage = 11
             if distance > 0.1:
                 player.global_position = source_position + offset.normalized() * 2.0
-    take_player_damage(damage)
+    take_player_damage(int(round(float(damage) * float(run_model.call("get_zone_difficulty_scale")))))
     _show_notice("MINIBOSS CAST %s" % Arsenal.vigor_name(vigor_id).to_upper())
 
 func take_player_damage(amount: int) -> void:
@@ -1695,7 +1796,12 @@ func cast_volt() -> void:
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage", 0)) * 4 + mastery * 6
     if current_vigor_id == "possession":
-        possession_target.call("apply_possession", 4.0 + float(vigor.get("control_duration", 1.0)))
+        if vigor_rank < 2:
+            possession_target.call("apply_stun", float(vigor.get("stun_duration", 1.5)))
+            _show_notice("POSSESSION — HOSTILE STUNNED · RANK II UNLOCKS CONTROL")
+        else:
+            possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
+            _show_notice("POSSESSION — HOSTILE TURNED ALLY")
     else:
         for enemy in enemies.duplicate():
             if not is_instance_valid(enemy):

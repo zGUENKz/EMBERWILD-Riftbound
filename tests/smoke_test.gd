@@ -10,6 +10,11 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    var smoke_watchdog := create_timer(90.0)
+    smoke_watchdog.timeout.connect(func() -> void:
+        push_error("Gameplay smoke test watchdog expired after 90 seconds")
+        quit(1)
+    )
     var script_paths: Array[String] = [
         "res://scripts/game.gd",
         "res://scripts/roguelite_run.gd",
@@ -144,25 +149,57 @@ func _run() -> void:
 
         var run_model: RefCounted = run_model_script.new()
         run_model.call("begin_run", 424242, 0)
-        _expect(StageData.ROOM_IDS.size() == 9 and StageData.ROOM_CENTERS.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Central stage data defines one center and visual tint for every room")
-        _expect(StageData.ROOM_LINKS.size() == StageData.ROOM_IDS.size() and StageData.CORRIDOR_LINKS.size() == 7, "Stage graph and physical corridor links are maintained in one data catalog")
-        for room_id in StageData.ROOM_IDS:
-            _expect(StageData.ROOM_LINKS.has(room_id) and StageData.ROOM_CENTERS.has(room_id) and StageData.ROOM_TINTS.has(room_id), "Stage room %s has graph, position and visual data" % room_id)
-        for corridor in StageData.CORRIDOR_LINKS:
-            _expect(str(corridor[1]) in StageData.ROOM_LINKS[str(corridor[0])], "Physical corridor %s to %s matches a traversable graph edge" % [corridor[0], corridor[1]])
-        _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size(), "Roguelite run graph uses the shared stage room catalog")
-        var first_shop: String = str(run_model.get("merchant_room_id"))
-        _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a valid branch socket")
         var first_graph: Array = run_model.get("rooms").duplicate(true)
-        var first_miniboss_room := str(run_model.get("miniboss_room_id"))
+        var first_centers: Dictionary = run_model.get("room_centers").duplicate(true)
+        var first_sizes: Dictionary = run_model.get("room_sizes").duplicate(true)
+        var first_corridors: Array = run_model.call("get_corridor_links")
+        _expect(StageData.ROOM_IDS.size() == 9 and first_centers.size() == StageData.ROOM_IDS.size() and first_sizes.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Generated stage defines a coordinate and visual tint for every room")
+        _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size() and first_corridors.size() >= 7, "Procedural graph contains every room and a connected corridor network")
+        var graph_lookup: Dictionary = {}
+        for room in first_graph:
+            graph_lookup[str(room.get("id"))] = room.get("links", []).duplicate()
+        for room_id in StageData.ROOM_IDS:
+            _expect(graph_lookup.has(room_id) and first_centers.has(room_id) and StageData.ROOM_TINTS.has(room_id), "Generated room %s has graph, position and visual data" % room_id)
+            var generated_size: Vector2 = first_sizes[room_id]
+            _expect(generated_size.x >= 21.0 and generated_size.x <= 29.0 and generated_size.y >= 21.0 and generated_size.y <= 29.0, "Generated room %s stays within safe geometry bounds" % room_id)
+            _expect(run_model.call("_has_route", graph_lookup, "entrance", room_id), "Generated room %s is reachable from the entrance" % room_id)
+            for neighbor in graph_lookup.get(room_id, []):
+                _expect(graph_lookup.get(str(neighbor), []).has(room_id), "Generated graph edge %s to %s is bidirectional" % [room_id, neighbor])
+        _expect(run_model.call("_has_route", graph_lookup, "entrance", "rift_sanctum"), "Every generated stage has a guaranteed entrance-to-boss route")
+        var first_shop: String = str(run_model.get("merchant_room_id"))
+        _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a reachable branch socket")
+        run_model.call("begin_run", 424242, 0)
+        _expect(run_model.get("rooms") == first_graph and run_model.get("room_centers") == first_centers and run_model.get("room_sizes") == first_sizes and run_model.call("get_corridor_links") == first_corridors, "Same seed exactly reproduces graph, layout and corridors")
+        run_model.call("begin_run", 424243, 0)
+        _expect(run_model.get("room_centers") != first_centers or run_model.get("rooms") != first_graph, "Different seeds produce a different stage layout or topology")
+        var observed_layout_variants: Dictionary = {}
+        for seed_sample in range(1, 40):
+            run_model.call("begin_run", seed_sample, 0)
+            observed_layout_variants[int(run_model.get("layout_variant"))] = true
+        _expect(observed_layout_variants.size() == 3, "Seed sweep exercises all three procedural route topologies")
+        _expect(run_model.call("get_zone_firearm_pool") == ["broadsider_pistol"], "Zone 1 Early Game restricts firearm drops to the Broadsider Pistol")
+        _expect(run_model.call("get_zone_vigor_pool").size() == 2 and "devils_kiss" in run_model.call("get_zone_vigor_pool") and "possession" in run_model.call("get_zone_vigor_pool"), "Zone 1 Early Game restricts Vigor drops to Devil's Kiss and Possession")
+        run_model.call("begin_run", 424242, 1)
+        var zone_two_firearms: Array = run_model.call("get_zone_firearm_pool")
+        var zone_two_vigors: Array = run_model.call("get_zone_vigor_pool")
+        var zone_two_difficulty := float(run_model.call("get_zone_difficulty_scale"))
+        _expect("machine_gun" in zone_two_firearms and "china_broom_shotgun" in zone_two_firearms and "rpg" not in zone_two_firearms, "Zone 2 unlocks its mid-tier firearm families without exposing endgame weapons")
+        _expect("murder_of_crows" in zone_two_vigors and "undertow" not in zone_two_vigors, "Zone 2 unlocks its next Vigor while keeping later powers gated")
+        run_model.call("begin_run", 424242, 2)
+        _expect("huntsman_carbine" in run_model.call("get_zone_firearm_pool") and "volley_gun" in run_model.call("get_zone_firearm_pool") and "heater" in run_model.call("get_zone_firearm_pool") and "rpg" not in run_model.call("get_zone_firearm_pool") and "shock_jockey" in run_model.call("get_zone_vigor_pool"), "Zone 3 advances firearm and Vigor progression without exposing endgame ordnance")
+        run_model.call("begin_run", 424242, 3)
+        _expect("rpg" in run_model.call("get_zone_firearm_pool") and "undertow" in run_model.call("get_zone_vigor_pool") and float(run_model.call("get_zone_difficulty_scale")) > zone_two_difficulty, "Final zone unlocks the full arsenal and increases encounter difficulty")
         run_model.call("begin_run", 424242, 0)
         _expect(str(run_model.get("merchant_room_id")) == first_shop, "Same run seed reproduces merchant placement")
+        var first_miniboss_room := str(run_model.get("miniboss_room_id"))
+        _expect(first_shop != first_miniboss_room, "Generated miniboss encounter never overlaps the merchant room")
         var miniboss_reward_model: RefCounted = run_model_script.new()
         miniboss_reward_model.call("begin_run", 424243, 0)
         miniboss_reward_model.set("current_room_id", "elite")
         _expect(miniboss_reward_model.call("claim_miniboss_vigor_reward"), "First miniboss defeat claims the district's one-time Vigor reward")
         _expect(not miniboss_reward_model.call("claim_miniboss_vigor_reward"), "A respawned miniboss cannot claim a second Vigor reward")
         miniboss_reward_model.call("reroll_stage_content")
+        _expect(str(miniboss_reward_model.get("merchant_room_id")) != str(miniboss_reward_model.get("miniboss_room_id")), "SAFE rest keeps merchant and miniboss in separate rooms")
         _expect(bool(miniboss_reward_model.get("miniboss_vigor_claimed")), "SAFE rest preserves the one-time miniboss Vigor reward flag")
         _expect(not run_model.call("travel_to", "guardian"), "Stage graph blocks travel across disconnected room edges")
         _expect(run_model.call("collect_run_currency", 30) == 30, "Enemy reward adds temporary run currency")
@@ -213,7 +250,9 @@ func _run() -> void:
         _expect(int(checkpoint_data.get("banked_currency", -1)) == 13, "Checkpoint save data contains secured currency")
         run_model.call("collect_run_currency", 99)
         run_model.call("add_run_item", "temporary_blade")
+        var previous_death_map_seed := int(run_model.get("map_seed_value"))
         run_model.call("die_and_reset_run")
+        _expect(int(run_model.get("map_seed_value")) != previous_death_map_seed, "A full death reset creates a fresh procedural map seed")
         _expect(int(run_model.get("run_currency")) == 0 and run_model.get("run_items").is_empty(), "Death discards unbanked currency and temporary run items")
         _expect(int(run_model.get("banked_currency")) == 0, "Death wipes even banked currency")
         _expect(int(run_model.get("permanent_upgrades").get("vitality")) == 0, "Death wipes permanent upgrades")
@@ -520,6 +559,7 @@ func _run() -> void:
         for record in container_records:
             seen_drops.append(str(record.get("drop_kind")))
         _expect(not seen_drops.has("firearm") and seen_drops.has("salts") and seen_drops.any(func(kind: String) -> bool: return kind.begins_with("ammo_")) and not seen_drops.has("vigor") and not seen_drops.has("volt"), "Containers drop typed ammo, Salts and supplies but never firearms or Vigors")
+        _expect(not seen_drops.has("ammo_light") and not seen_drops.has("ammo_shells") and not seen_drops.has("ammo_rifle") and not seen_drops.has("ammo_heavy") and not seen_drops.has("ammo_explosive"), "Zone 1 containers cannot drop ammunition for firearms that have not entered progression")
         # Compare two fresh generations from the same explicit RNG seed. The
         # initial scene setup may already have consumed RNG values before this test.
         loot_rng.seed = loot_seed
@@ -572,7 +612,7 @@ func _run() -> void:
         var merchant_id := str(model.get("merchant_room_id"))
         model.set("current_room_id", merchant_id)
         roguelite.call("_enter_room", merchant_id, true)
-        var merchant_position := Vector3(-24, 0, -77.8) if merchant_id == "west_gallery" else Vector3(24, 0, -77.8)
+        var merchant_position: Vector3 = roguelite.get("room_centers")[merchant_id] + Vector3(0, 0, -5.8)
         stage_player_for_props.global_position = merchant_position
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and not roguelite.get("shop_brass_button").visible, "Merchant prompts interaction without opening the shop automatically")
@@ -609,11 +649,14 @@ func _run() -> void:
         var previous_shop_room := str(model.get("merchant_room_id"))
         var previous_miniboss_room := str(model.get("miniboss_room_id"))
         var previous_stage_seed := int(model.get("seed_value"))
+        var previous_map_seed := int(model.get("map_seed_value"))
+        var previous_map_centers: Dictionary = model.get("room_centers").duplicate(true)
         var previous_container_position: Vector3 = roguelite.get("stage_container_records")[0].get("position")
         roguelite.call("_interact")
         _expect(str(model.get("merchant_room_id")) != previous_shop_room, "SAFE rest relocates the travelling merchant to a different valid socket")
         _expect(str(model.get("miniboss_room_id")) != previous_miniboss_room, "SAFE rest relocates the miniboss to a different room in the same district")
-        _expect(int(model.get("seed_value")) != previous_stage_seed, "SAFE rest creates a new deterministic loot seed")
+        _expect(int(model.get("seed_value")) != previous_stage_seed and int(model.get("map_seed_value")) == previous_map_seed, "SAFE rest rerolls content seed while preserving the immutable map seed")
+        _expect(model.get("room_centers") == previous_map_centers, "SAFE rest preserves the generated stage layout and route topology")
         var rerolled_container_position: Vector3 = roguelite.get("stage_container_records")[0].get("position")
         _expect(not rerolled_container_position.is_equal_approx(previous_container_position), "SAFE rest rerolls destructible positions and assigned drops")
         _expect(roguelite.get("vitality_button").visible and roguelite.get("salt_capacity_button").visible and roguelite.get("shield_button").visible, "SAFEZONE exposes only HP, Salt capacity and Shield upgrades")
@@ -836,6 +879,8 @@ func _run() -> void:
         _expect(str(arsenal_script.MELEE["sky_hook"]["name"]) == "Sky-Hook", "Sky-Hook is the starting melee identity")
         _expect(int(arsenal_script.VIGORS["shock_jockey"]["cost"]) > 0, "Vigors define a Salts cost")
         _expect(bool(arsenal_script.vigor_upgraded("shock_jockey", 3).get("trap_variant", false)), "Vigor rank III unlocks its enhanced trap/control variant")
+        _expect(not bool(arsenal_script.vigor_upgraded("possession", 0).get("control_unlocked", false)) and float(arsenal_script.vigor_upgraded("possession", 0).get("stun_duration", 0.0)) > 0.0, "Base Possession only stuns enemies and cannot control them")
+        _expect(bool(arsenal_script.vigor_upgraded("possession", 2).get("control_unlocked", false)) and float(arsenal_script.vigor_upgraded("possession", 2).get("control_duration", 0.0)) >= 4.5, "Possession mastery rank II unlocks temporary enemy allegiance")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
         roguelite.free()
         await process_frame
@@ -855,6 +900,12 @@ func _run() -> void:
         resume_model.call("equip_firearm", "broadsider_pistol")
         resume_model.call("equip_vigor", "shock_jockey")
         resume_model.call("activate_checkpoint")
+        resume_model.call("reroll_stage_content")
+        var saved_resume_centers: Dictionary = resume_model.get("room_centers").duplicate(true)
+        var saved_resume_map_seed := int(resume_model.get("map_seed_value"))
+        var saved_resume_content_seed := int(resume_model.get("seed_value"))
+        var saved_resume_merchant := str(resume_model.get("merchant_room_id"))
+        var saved_resume_miniboss := str(resume_model.get("miniboss_room_id"))
         var resume_snapshot: Dictionary = resume_model.call("checkpoint_save_data")
         var resume_file := FileAccess.open("user://emberwild_roguelite.json", FileAccess.WRITE)
         resume_file.store_string(JSON.stringify(resume_snapshot))
@@ -864,7 +915,11 @@ func _run() -> void:
         await process_frame
         var resumed_player: CharacterBody3D = resumed_stage.get("player")
         _expect(str(resumed_stage.get("active_room_id")) == "checkpoint", "Continue loads the saved SAFE zone instead of the entrance")
-        _expect(resumed_player != null and resumed_player.global_position.distance_to(Vector3(0, 0.1, -117)) < 0.2, "Continue places the player at the saved SAFE spawn point")
+        _expect(resumed_stage.get("room_centers") == saved_resume_centers and int(resumed_stage.get("run_model").get("map_seed_value")) == saved_resume_map_seed, "Continue reconstructs the exact same seeded room layout after a SAFE content reroll")
+        _expect(int(resumed_stage.get("run_model").get("seed_value")) == saved_resume_content_seed, "Continue restores the separate rerolled content seed")
+        _expect(str(resumed_stage.get("run_model").get("merchant_room_id")) == saved_resume_merchant and str(resumed_stage.get("run_model").get("miniboss_room_id")) == saved_resume_miniboss, "Continue preserves the rerolled merchant and miniboss placements")
+        var expected_checkpoint_position: Vector3 = resumed_stage.get("room_centers")["checkpoint"] + Vector3(0, 0.1, 3)
+        _expect(resumed_player != null and resumed_player.global_position.distance_to(expected_checkpoint_position) < 0.2, "Continue places the player at the generated SAFE spawn point")
         _expect(bool(resumed_stage.get("fire_unlocked")) and bool(resumed_stage.get("volt_unlocked")), "Continue restores firearm and Volt power unlocks")
         _expect(str(resumed_stage.get("current_weapon")) == "Broadsider Pistol", "Continue restores the equipped BioShock Infinite firearm")
         _expect(int(resumed_stage.get("salts")) == 60, "Continue starts from the balanced Salts baseline when no explicit Salts field is in the model-only fixture")
