@@ -375,65 +375,92 @@ func checkpoint_save_data() -> Dictionary:
         "equipped_vigors": equipped_vigors.duplicate()
     }
 func load_checkpoint_data(data: Dictionary) -> bool:
-    # Only an explicit SAFE or post-boss Sanctum save is a valid continue point.
-    if int(data.get("profile_version", 0)) != SAVE_VERSION:
-        _reset_campaign_progress()
-        begin_run(-1, 0)
-        return false
+    # Only explicit SAFE or post-boss Sanctum snapshots are valid Continue points.
+    var raw_version: Variant = data.get("profile_version", 0)
+    var raw_stage: Variant = data.get("stage_index", -1)
+    var raw_seed: Variant = data.get("seed_value", null)
+    var raw_checkpoint_activations: Variant = data.get("checkpoint_activations", 0)
     var restored_point := str(data.get("save_point_id", ""))
     var restored_room := str(data.get("current_room_id", ""))
-    var valid_checkpoint := restored_point == "checkpoint" and restored_room == "checkpoint" and bool(data.get("checkpoint_activated", false))
-    var valid_sanctum := restored_point == "rift_sanctum" and restored_room == "rift_sanctum" and bool(data.get("boss_defeated", false))
+    var restored_checkpoint_room := str(data.get("checkpoint_room_id", ""))
+    var checkpoint_was_activated := bool(data.get("checkpoint_activated", false))
+    var boss_was_defeated := bool(data.get("boss_defeated", false))
+    var valid_header := (
+        typeof(raw_version) == TYPE_INT
+        and int(raw_version) == SAVE_VERSION
+        and typeof(raw_stage) == TYPE_INT
+        and int(raw_stage) >= 0
+        and int(raw_stage) < STAGE_DATA.size()
+        and typeof(raw_seed) == TYPE_INT
+        and typeof(raw_checkpoint_activations) == TYPE_INT
+        and int(raw_checkpoint_activations) >= 1
+        and restored_checkpoint_room == "checkpoint"
+        and checkpoint_was_activated
+    )
+    var valid_checkpoint := valid_header and restored_point == "checkpoint" and restored_room == "checkpoint" and not boss_was_defeated
+    var valid_sanctum := valid_header and restored_point == "rift_sanctum" and restored_room == "rift_sanctum" and boss_was_defeated
     if not valid_checkpoint and not valid_sanctum:
         _reset_campaign_progress()
         begin_run(-1, 0)
         return false
+
+    var restored_stage := int(raw_stage)
+    var restored_seed := int(raw_seed)
+    begin_run(restored_seed, restored_stage)
+
     banked_currency = clampi(int(data.get("banked_currency", 0)), 0, 999999)
     var upgrades: Variant = data.get("permanent_upgrades", {})
     if upgrades is Dictionary:
         for key in permanent_upgrades.keys():
             var cap := 10 if key in ["vitality", "salt_capacity"] else (5 if key == "shield" else 3)
             permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, cap)
-    var restored_stage := clampi(int(data.get("stage_index", 0)), 0, STAGE_DATA.size() - 1)
-    var restored_seed := int(data.get("seed_value", -1))
-    begin_run(restored_seed, restored_stage)
-    boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
-    boss_skill_point_awarded = bool(data.get("boss_skill_point_awarded", false))
-    var saved_weapon_upgrades: Variant = data.get("weapon_upgrades", {})
-    if saved_weapon_upgrades is Dictionary:
-        for weapon_id in saved_weapon_upgrades.keys():
-            if weapon_id in ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater", "birdseye_sniper", "rpg"]:
-                weapon_upgrades[str(weapon_id)] = clampi(int(saved_weapon_upgrades[weapon_id]), 0, 3)
-    var saved_vigor_upgrades: Variant = data.get("vigor_upgrades", {})
-    if saved_vigor_upgrades is Dictionary:
-        for vigor_id in saved_vigor_upgrades.keys():
-            if vigor_id in Arsenal.VIGORS:
-                vigor_upgrades[str(vigor_id)] = clampi(int(saved_vigor_upgrades[vigor_id]), 0, 3)
+
+    # Restore the full campaign collection before applying any per-item upgrade
+    # or equipped-slot references. Invalid and duplicate IDs are ignored.
     var saved_items: Variant = data.get("run_items", [])
     if saved_items is Array:
         for item in saved_items:
             var item_id := str(item)
             if (item_id in Arsenal.FIREARMS or item_id in Arsenal.VIGORS) and not run_items.has(item_id):
                 run_items.append(item_id)
+
+    var saved_weapon_upgrades: Variant = data.get("weapon_upgrades", {})
+    if saved_weapon_upgrades is Dictionary:
+        for weapon_id in saved_weapon_upgrades.keys():
+            var firearm_id := str(weapon_id)
+            if firearm_id in Arsenal.FIREARMS and run_items.has(firearm_id):
+                weapon_upgrades[firearm_id] = clampi(int(saved_weapon_upgrades[weapon_id]), 0, 3)
+
+    var saved_vigor_upgrades: Variant = data.get("vigor_upgrades", {})
+    if saved_vigor_upgrades is Dictionary:
+        for vigor_id in saved_vigor_upgrades.keys():
+            var power_id := str(vigor_id)
+            if power_id in Arsenal.VIGORS and run_items.has(power_id):
+                vigor_upgrades[power_id] = clampi(int(saved_vigor_upgrades[vigor_id]), 0, 3)
+
     var saved_firearms: Variant = data.get("equipped_firearms", [])
     if saved_firearms is Array:
         for item in saved_firearms:
             var firearm_id := str(item)
             if equipped_firearms.size() < 2 and run_items.has(firearm_id) and firearm_id in Arsenal.FIREARMS and not equipped_firearms.has(firearm_id):
                 equipped_firearms.append(firearm_id)
+
     var saved_vigors: Variant = data.get("equipped_vigors", [])
     if saved_vigors is Array:
         for item in saved_vigors:
             var vigor_id := str(item)
             if equipped_vigors.size() < 2 and run_items.has(vigor_id) and vigor_id in Arsenal.VIGORS and not equipped_vigors.has(vigor_id):
                 equipped_vigors.append(vigor_id)
+
     var restored_miniboss_room := str(data.get("miniboss_room_id", miniboss_room_id))
     miniboss_room_id = restored_miniboss_room if restored_miniboss_room in MINIBOSS_ROOMS else miniboss_room_id
     miniboss_vigor_claimed = bool(data.get("miniboss_vigor_claimed", false))
-    checkpoint_activated = valid_checkpoint
-    checkpoint_room_id = "checkpoint" if valid_checkpoint else "entrance"
-    checkpoint_activations = int(data.get("checkpoint_activations", 0))
+    checkpoint_activated = true
+    checkpoint_room_id = "checkpoint"
+    checkpoint_activations = clampi(int(raw_checkpoint_activations), 1, 1000000)
     boss_defeated = valid_sanctum
+    boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
+    boss_skill_point_awarded = bool(data.get("boss_skill_point_awarded", false))
     current_room_id = restored_room
     save_point_id = restored_point
     for index in range(rooms.size()):
