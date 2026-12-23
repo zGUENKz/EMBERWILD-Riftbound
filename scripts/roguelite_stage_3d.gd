@@ -1506,67 +1506,67 @@ func _physics_process(delta: float) -> void:
 
 func _reset_after_death() -> void:
     death_handled = true
-        run_model.call("die_and_reset_run")
-        # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
-        if FileAccess.file_exists(PROFILE_PATH):
-            DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
-        active_room_id = "entrance"
-        _seed_run_random_streams()
-        for old_enemy in enemies.duplicate():
-            if is_instance_valid(old_enemy):
-                old_enemy.queue_free()
-        enemies.clear()
-        room_cleared.clear()
-        run_damage_bonus = 0
-        fire_unlocked = false
-        volt_unlocked = false
-        current_weapon = "Sky-Hook"
-        current_firearm_id = "broadsider_pistol"
-        current_vigor_id = "shock_jockey"
-        unlocked_firearms.clear()
-        unlocked_vigors.clear()
-        equipped_firearms.clear()
-        equipped_vigors.clear()
-        salts = Arsenal.STARTING_SALTS
-        shield_value = _max_shield()
-        shield_regen_delay_remaining = 0.0
-        dodge_remaining = 0.0
-        dodge_cooldown_remaining = 0.0
-        dodge_direction = Vector3.ZERO
-        player_invulnerability = 0.0
-        reload_in_progress = false
-        reload_time_remaining = 0.0
-        ammo_reserves.clear()
-        magazine_ammo.clear()
-        _set_action_unlocked("fire", false)
-        _set_action_unlocked("volt", false)
-        player_health = 100
-        # A death starts a genuinely new run, so rebuild every world-space
-        # element from the new map seed rather than retaining the previous layout.
-        for gate in room_gate_areas:
-            if is_instance_valid(gate):
-                gate.queue_free()
-        room_gate_areas.clear()
-        if is_instance_valid(world_root):
-            world_root.visible = false
-            for collision_node in world_root.find_children("*", "CollisionObject3D", true, false):
-                if collision_node is CollisionObject3D:
-                    collision_node.set_deferred("collision_layer", 0)
-                    collision_node.set_deferred("collision_mask", 0)
-            world_root.queue_free()
-        room_centers = run_model.get("room_centers").duplicate(true)
-        room_sizes = run_model.get("room_sizes").duplicate(true)
-        _build_world()
-        _build_room_gates()
-        nearby_equipment_pickups.clear()
-        pending_equipment_pickup = null
-        player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
-        player.velocity = Vector3.ZERO
-        interaction_open = false
-        interaction_target = ""
-        _enter_room("entrance", true)
-        _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
- 
+    run_model.call("die_and_reset_run")
+    # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
+    if FileAccess.file_exists(PROFILE_PATH):
+        DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
+    active_room_id = "entrance"
+    _seed_run_random_streams()
+    for old_enemy in enemies.duplicate():
+        if is_instance_valid(old_enemy):
+            old_enemy.queue_free()
+    enemies.clear()
+    room_cleared.clear()
+    run_damage_bonus = 0
+    fire_unlocked = false
+    volt_unlocked = false
+    current_weapon = "Sky-Hook"
+    current_firearm_id = "broadsider_pistol"
+    current_vigor_id = "shock_jockey"
+    unlocked_firearms.clear()
+    unlocked_vigors.clear()
+    equipped_firearms.clear()
+    equipped_vigors.clear()
+    salts = Arsenal.STARTING_SALTS
+    shield_value = _max_shield()
+    shield_regen_delay_remaining = 0.0
+    dodge_remaining = 0.0
+    dodge_cooldown_remaining = 0.0
+    dodge_direction = Vector3.ZERO
+    player_invulnerability = 0.0
+    reload_in_progress = false
+    reload_time_remaining = 0.0
+    ammo_reserves.clear()
+    magazine_ammo.clear()
+    _set_action_unlocked("fire", false)
+    _set_action_unlocked("volt", false)
+    player_health = 100
+    # A death starts a genuinely new run, so rebuild every world-space
+    # element from the new map seed rather than retaining the previous layout.
+    for gate in room_gate_areas:
+        if is_instance_valid(gate):
+            gate.queue_free()
+    room_gate_areas.clear()
+    if is_instance_valid(world_root):
+        world_root.visible = false
+        for collision_node in world_root.find_children("*", "CollisionObject3D", true, false):
+            if collision_node is CollisionObject3D:
+                collision_node.set_deferred("collision_layer", 0)
+                collision_node.set_deferred("collision_mask", 0)
+        world_root.queue_free()
+    room_centers = run_model.get("room_centers").duplicate(true)
+    room_sizes = run_model.get("room_sizes").duplicate(true)
+    _build_world()
+    _build_room_gates()
+    nearby_equipment_pickups.clear()
+    pending_equipment_pickup = null
+    player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
+    player.velocity = Vector3.ZERO
+    interaction_open = false
+    interaction_target = ""
+    _enter_room("entrance", true)
+    _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+
 func _process(delta: float) -> void:
     if shield_regen_delay_remaining > 0.0:
         shield_regen_delay_remaining = maxf(0.0, shield_regen_delay_remaining - delta)
