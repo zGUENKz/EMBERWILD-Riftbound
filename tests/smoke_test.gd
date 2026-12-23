@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
+const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const RunPickup = preload("res://scripts/roguelite_item_pickup_3d.gd")
 var failures: Array[String] = []
 
@@ -11,6 +12,7 @@ func _run() -> void:
     var script_paths: Array[String] = [
         "res://scripts/game.gd",
         "res://scripts/roguelite_run.gd",
+        "res://scripts/roguelite_stage_data.gd",
         "res://scripts/infinite_arsenal.gd",
         "res://scripts/roguelite_item_pickup_3d.gd",
         "res://scripts/infinite_arsenal.gd",
@@ -87,7 +89,9 @@ func _run() -> void:
 
         var run_model: RefCounted = run_model_script.new()
         run_model.call("begin_run", 424242, 0)
-        _expect(run_model.get("rooms").size() == 9, "Roguelite stage graph creates eight traversal regions plus the post-boss sanctum")
+        _expect(StageData.ROOM_IDS.size() == 9 and StageData.ROOM_CENTERS.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Central stage data defines one center and visual tint for every room")
+        _expect(StageData.ROOM_LINKS.size() == StageData.ROOM_IDS.size() and StageData.CORRIDOR_LINKS.size() == 7, "Stage graph and physical corridor links are maintained in one data catalog")
+        _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size(), "Roguelite run graph uses the shared stage room catalog")
         var first_shop: String = str(run_model.get("merchant_room_id"))
         _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a valid branch socket")
         var first_graph: Array = run_model.get("rooms").duplicate(true)
