@@ -805,7 +805,7 @@ func _run() -> void:
             var melee_threat_indicator := combat_enemy.get("melee_threat_indicator") as MeshInstance3D
             _expect(float(combat_enemy.get("attack_windup")) > 0.0 and is_instance_valid(melee_threat_indicator) and melee_threat_indicator.visible, "Melee windup shows a Spider-Sense direction indicator on the player")
             _expect(player_threat_root != null and melee_threat_indicator.position.z < 0.0, "Melee threat indicator points toward the attacking enemy")
-            _expect(not (combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Melee windup no longer displays a ground marker beneath the enemy")
+            _expect(combat_enemy.get("attack_telegraph") == null or not (combat_enemy.get("attack_telegraph") as MeshInstance3D).visible, "Melee windup no longer displays a ground marker beneath the enemy")
             _expect(int(visual_slice.get("player_health")) == health_before_telegraph, "Melee windup does not damage the player before its telegraph completes")
             combat_enemy.call("_resolve_pending_attack")
             _expect(not melee_threat_indicator.visible, "Spider-Sense direction indicator clears immediately after the melee strike")
