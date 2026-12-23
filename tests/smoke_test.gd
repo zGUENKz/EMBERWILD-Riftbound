@@ -2,6 +2,7 @@ extends SceneTree
 
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
+const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const RunPickup = preload("res://scripts/roguelite_item_pickup_3d.gd")
 var failures: Array[String] = []
 
@@ -13,6 +14,7 @@ func _run() -> void:
         "res://scripts/game.gd",
         "res://scripts/roguelite_run.gd",
         "res://scripts/roguelite_stage_data.gd",
+        "res://scripts/roguelite_save_store.gd",
         "res://scripts/infinite_arsenal.gd",
         "res://scripts/roguelite_item_pickup_3d.gd",
         "res://scripts/infinite_arsenal.gd",
@@ -42,6 +44,29 @@ func _run() -> void:
             continue
         var parse_result: Error = script_resource.reload()
         _expect(parse_result == OK, "Script parses: " + script_path)
+
+    var save_test_path := "user://emberwild_save_store_test.json"
+    var save_test_absolute := ProjectSettings.globalize_path(save_test_path)
+    var save_test_backup_absolute := save_test_absolute + ".bak"
+    var save_test_temp_absolute := save_test_absolute + ".tmp"
+    for test_path in [save_test_absolute, save_test_backup_absolute, save_test_temp_absolute]:
+        if FileAccess.file_exists(test_path):
+            DirAccess.remove_absolute(test_path)
+    _expect(ProfileStore.save_profile(save_test_path, {"profile_version": 8, "marker": "first"}, 8), "Active roguelite save store writes a versioned profile")
+    _expect(ProfileStore.save_profile(save_test_path, {"profile_version": 8, "marker": "second"}, 8), "Active roguelite save store rotates a valid backup before replacing the primary")
+    var corrupt_file := FileAccess.open(save_test_path, FileAccess.WRITE)
+    if corrupt_file != null:
+        corrupt_file.store_string("{ invalid json")
+        corrupt_file.flush()
+        corrupt_file.close()
+    var recovered_profile: Dictionary = ProfileStore.load_profile(save_test_path, 8)
+    _expect(str(recovered_profile.get("marker", "")) == "first", "Corrupt primary profile falls back to the last valid backup")
+    _expect(ProfileStore.save_profile(save_test_path, {"profile_version": 8, "marker": "third"}, 8), "A new save replaces a corrupt primary without destroying the valid backup")
+    _expect(str(ProfileStore.load_profile(save_test_path, 8).get("marker", "")) == "third", "New primary profile loads after backup recovery")
+    _expect(ProfileStore.load_profile(save_test_path, 7).is_empty(), "Save store rejects profiles from an unsupported schema version")
+    for test_path in [save_test_absolute, save_test_backup_absolute, save_test_temp_absolute]:
+        if FileAccess.file_exists(test_path):
+            DirAccess.remove_absolute(test_path)
 
     _expect(RunPickup.can_magnetize("currency") and RunPickup.can_magnetize("health") and RunPickup.can_magnetize("ammo") and RunPickup.can_magnetize("salts") and RunPickup.can_magnetize("boss_sigil"), "Combat resources and rewards use pickup magnet attraction")
     _expect(not RunPickup.can_magnetize("firearm") and not RunPickup.can_magnetize("vigor"), "Firearm and Vigor drops stay in place for deliberate swap interaction")
