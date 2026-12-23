@@ -84,3 +84,8 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Regular melee enemies and the Rift Warden now use a visible ground danger ring during a short pre-strike windup; damage is applied only when the windup completes and the player remains in reach.
 - Ranged enemies show an amber firing lane during their windup and release their projectile only after the warning period. The cue tracks the target and is cancelled when the player leaves the enemy's preferred firing band.
 - Telegraphs use unshaded, high-contrast amber materials for visibility against Cloudreach's bright architecture. Added regression tests for windup timing, delayed damage, and delayed projectile release.
+
+### Melee threat direction indicators
+- Replaced ground-based melee attack circles with Spider-Sense-style directional arrows attached above the player. Each active melee windup points from the player toward its attacker, including multiple simultaneous threats; indicators pulse and clear immediately when the attack is cancelled or resolved.
+- Ranged enemies retain their amber ground firing lane, since it communicates projectile direction more precisely.
+- Regression tests cover player attachment, attacker direction, removal of the old melee ground marker, and indicator cleanup after the strike. This is a combat-telegraph usability refinement within v0.9.3; no version bump.
