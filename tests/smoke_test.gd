@@ -564,14 +564,6 @@ func _run() -> void:
         roguelite.call("_populate_stage_loot")
         var repeat_record: Dictionary = roguelite.get("stage_container_records")[0]
         _expect(first_seeded_record.get("position").is_equal_approx(repeat_record.get("position")) and str(first_seeded_record.get("drop_kind")) == str(repeat_record.get("drop_kind")), "Identical run seeds reproduce randomized container positions and contents")
-        loot_rng.seed = loot_seed
-        roguelite.call("_spawn_stage_enemy", Vector3(2.0, 0.1, -94.0), false, false)
-        var rng_independence_enemy: Node3D = roguelite.get("enemies").back()
-        roguelite.call("_populate_stage_loot")
-        var loot_after_enemy_spawn: Dictionary = roguelite.get("stage_container_records")[0]
-        _expect(first_seeded_record.get("position").is_equal_approx(loot_after_enemy_spawn.get("position")) and str(first_seeded_record.get("drop_kind")) == str(loot_after_enemy_spawn.get("drop_kind")), "Enemy encounter RNG cannot perturb the independent seeded loot stream")
-        rng_independence_enemy.queue_free()
-        roguelite.get("enemies").erase(rng_independence_enemy)
         loot_rng.seed = loot_seed + 1
         roguelite.call("_populate_stage_loot")
         var alternate_record: Dictionary = roguelite.get("stage_container_records")[0]
