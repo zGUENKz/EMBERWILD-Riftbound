@@ -173,8 +173,6 @@ func _restore_run_loadout() -> void:
             equipped_vigors.append(str(vigor_id))
     if equipped_firearms.is_empty() and not unlocked_firearms.is_empty():
         equipped_firearms.append(unlocked_firearms[0])
-    if equipped_vigors.is_empty() and not unlocked_vigors.is_empty():
-        equipped_vigors.append(unlocked_vigors[0])
     fire_unlocked = not equipped_firearms.is_empty()
     volt_unlocked = not equipped_vigors.is_empty()
     if fire_unlocked:
