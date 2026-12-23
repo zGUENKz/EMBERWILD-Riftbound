@@ -9,7 +9,7 @@ const KNOB_RADIUS := 16.0
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
-    custom_minimum_size = Vector2(160, 160)
+    custom_minimum_size = Vector2(124, 124)
     knob_position = size * 0.5
 
 func _gui_input(event: InputEvent) -> void:
