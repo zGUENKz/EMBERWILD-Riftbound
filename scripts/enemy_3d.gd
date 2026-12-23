@@ -317,7 +317,8 @@ func _update_attack_telegraph() -> void:
         aim.y = 0.0
         if aim.length() > 0.01:
             attack_telegraph.rotation.y = atan2(aim.x, aim.z)
-            attack_telegraph.scale.z = maxf(1.0, aim.length())
+            attack_telegraph.position = Vector3(0.0, 0.055, aim.length() * 0.5)
+            attack_telegraph.scale.z = aim.length()
         var pulse := 0.78 + 0.22 * sin(Time.get_ticks_msec() * 0.018)
         attack_telegraph_material.albedo_color.a = 0.35 + 0.3 * pulse
 
