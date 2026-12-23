@@ -583,7 +583,7 @@ func _run() -> void:
         var merchant_id := str(model.get("merchant_room_id"))
         model.set("current_room_id", merchant_id)
         roguelite.call("_enter_room", merchant_id, true)
-        var merchant_position := Vector3(-24, 0, -77.8) if merchant_id == "west_gallery" else Vector3(24, 0, -77.8)
+        var merchant_position: Vector3 = roguelite.get("room_centers")[merchant_id] + Vector3(0, 0, -5.8)
         stage_player_for_props.global_position = merchant_position
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and not roguelite.get("shop_brass_button").visible, "Merchant prompts interaction without opening the shop automatically")
@@ -847,6 +847,8 @@ func _run() -> void:
         _expect(str(arsenal_script.MELEE["sky_hook"]["name"]) == "Sky-Hook", "Sky-Hook is the starting melee identity")
         _expect(int(arsenal_script.VIGORS["shock_jockey"]["cost"]) > 0, "Vigors define a Salts cost")
         _expect(bool(arsenal_script.vigor_upgraded("shock_jockey", 3).get("trap_variant", false)), "Vigor rank III unlocks its enhanced trap/control variant")
+        _expect(not bool(arsenal_script.vigor_upgraded("possession", 0).get("control_unlocked", false)) and float(arsenal_script.vigor_upgraded("possession", 0).get("stun_duration", 0.0)) > 0.0, "Base Possession only stuns enemies and cannot control them")
+        _expect(bool(arsenal_script.vigor_upgraded("possession", 2).get("control_unlocked", false)) and float(arsenal_script.vigor_upgraded("possession", 2).get("control_duration", 0.0)) >= 4.5, "Possession mastery rank II unlocks temporary enemy allegiance")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
         roguelite.free()
         await process_frame
@@ -875,7 +877,8 @@ func _run() -> void:
         await process_frame
         var resumed_player: CharacterBody3D = resumed_stage.get("player")
         _expect(str(resumed_stage.get("active_room_id")) == "checkpoint", "Continue loads the saved SAFE zone instead of the entrance")
-        _expect(resumed_player != null and resumed_player.global_position.distance_to(Vector3(0, 0.1, -117)) < 0.2, "Continue places the player at the saved SAFE spawn point")
+        var expected_checkpoint_position: Vector3 = resumed_stage.get("room_centers")["checkpoint"] + Vector3(0, 0.1, 3)
+        _expect(resumed_player != null and resumed_player.global_position.distance_to(expected_checkpoint_position) < 0.2, "Continue places the player at the generated SAFE spawn point")
         _expect(bool(resumed_stage.get("fire_unlocked")) and bool(resumed_stage.get("volt_unlocked")), "Continue restores firearm and Volt power unlocks")
         _expect(str(resumed_stage.get("current_weapon")) == "Broadsider Pistol", "Continue restores the equipped BioShock Infinite firearm")
         _expect(int(resumed_stage.get("salts")) == 60, "Continue starts from the balanced Salts baseline when no explicit Salts field is in the model-only fixture")
