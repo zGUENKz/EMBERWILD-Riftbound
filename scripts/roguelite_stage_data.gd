@@ -1,8 +1,8 @@
 extends RefCounted
 class_name EmberRogueliteStageData
 
-## Single source of truth for campaign stages, room topology and Cloudreach blockout layout.
-## Keep gameplay graph edges and physical corridor edges aligned; the smoke suite checks this.
+## Static campaign catalog and room identity metadata.
+## Runtime topology, room coordinates and geometry are generated from each run seed.
 
 const STAGES := [
     {"id": "cloudreach", "name": "Cloudreach", "district": "Floating Civic Quarter"},
