@@ -69,3 +69,8 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Added a directional dodge to the Cloudreach combat loop. Desktop uses Shift; Android uses a dedicated compact DODGE touch target alongside MELEE.
 - Dodge follows the current movement direction, or the Pathfinder's facing direction when no direction is held. It uses CharacterBody3D collision movement, a short invulnerability window and a cooldown rather than teleporting through level geometry.
 - Automated smoke coverage checks action registration, touch-button presence, dash state, cooldown gating and damage immunity.
+
+### v0.9.2 Cloudreach combat mobility
+- Added a directional dodge action with collision-respecting CharacterBody3D movement, brief invulnerability and a cooldown.
+- Added a compact DODGE touch button for Android and Shift for desktop; dodge direction follows the movement stick or current facing when stationary.
+- Added automated coverage for touch availability, cooldown gating, invulnerability and camera-relative direction.
