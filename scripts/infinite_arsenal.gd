@@ -86,7 +86,9 @@ static func vigor_upgraded(id: String, rank: int) -> Dictionary:
     power["trap_variant"] = level >= 3
     match id:
         "possession":
-            power["control_duration"] = 4.0 + float(level) * 0.75
+            power["stun_duration"] = 1.5 + float(level) * 0.35
+            power["control_unlocked"] = level >= 2
+            power["control_duration"] = 4.5 + float(maxi(0, level - 2)) * 0.75
         "murder_of_crows":
             power["control_duration"] = 1.55 + float(level) * 0.45
         "shock_jockey":
