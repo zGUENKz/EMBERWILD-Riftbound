@@ -4,8 +4,8 @@ signal move_changed(value: Vector2)
 var active_touch := -1
 var stick_vector := Vector2.ZERO
 var knob_position := Vector2.ZERO
-const RADIUS := 66.0
-const KNOB_RADIUS := 25.0
+const RADIUS := 43.0
+const KNOB_RADIUS := 16.0
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
