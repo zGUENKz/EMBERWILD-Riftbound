@@ -55,7 +55,7 @@ Merchant/shop rooms spawn at randomized eligible sockets, never blocking critica
 
 ## Camera, art and stage environments
 
-- Keep the real 3D orthographic 3/4 camera (Hades-like readability), with camera-relative controls and stable world-space geometry.
+- Keep the real 3D orthographic 3/4 camera (Hades-like readability), with camera-relative controls and stable world-space geometry. The Bird's Eye Sniper Rifle expands the camera's visible battlefield by about 29% while equipped as the active firearm, smoothly returning to standard framing when switched away; its rounds also remain in flight longer to support long sightlines. This is a weapon-specific tactical visibility benefit, not a global camera or movement change.
 - Render the game in a cohesive pixel-art language: readable pixel clusters, controlled palette, deliberate outline/value hierarchy, animated sprites, tileable surfaces and pixel-consistent VFX. Avoid mixing smooth placeholder primitives with finished pixel-art assets in the same presentation.
 - 3D geometry may be used for world depth, collision, lighting and camera composition; character/environment presentation should use a consistent pixel-art pipeline (including Blender render-to-sprite where it improves consistency).
 - Stage themes:
