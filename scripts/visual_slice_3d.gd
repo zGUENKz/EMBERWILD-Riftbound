@@ -24,6 +24,13 @@ var player_invulnerability := 0.0
 var melee_cooldown := 0.0
 var fire_cooldown := 0.0
 var volt_cooldown := 0.0
+var dodge_remaining := 0.0
+var dodge_cooldown_remaining := 0.0
+var dodge_direction := Vector3.ZERO
+const DODGE_DURATION := 0.22
+const DODGE_COOLDOWN := 0.9
+const DODGE_SPEED := 10.5
+const DODGE_IFRAMES := 0.24
 var defeated_count := 0
 var combat_hud: Label
 var audio_manager: Node
@@ -49,6 +56,8 @@ func _physics_process(delta: float) -> void:
     melee_cooldown = maxf(0.0, melee_cooldown - delta)
     fire_cooldown = maxf(0.0, fire_cooldown - delta)
     volt_cooldown = maxf(0.0, volt_cooldown - delta)
+    dodge_cooldown_remaining = maxf(0.0, dodge_cooldown_remaining - delta)
+    dodge_remaining = maxf(0.0, dodge_remaining - delta)
     player_invulnerability = maxf(0.0, player_invulnerability - delta)
     if Input.is_action_just_pressed("attack"):
         perform_melee()
@@ -63,12 +72,18 @@ func _physics_process(delta: float) -> void:
             Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
         )
     input_dir = input_dir.limit_length(1.0)
+    if Input.is_action_just_pressed("dodge"):
+        begin_dodge(input_dir)
     # Camera-relative ground movement. The camera looks from the south-east.
     var forward := Vector3(-0.707, 0.0, -0.707)
     var right := Vector3(0.707, 0.0, -0.707)
     var wish := (right * input_dir.x + forward * -input_dir.y).normalized()
-    player.velocity.x = wish.x * 4.2
-    player.velocity.z = wish.z * 4.2
+    if dodge_remaining > 0.0:
+        player.velocity.x = dodge_direction.x * DODGE_SPEED
+        player.velocity.z = dodge_direction.z * DODGE_SPEED
+    else:
+        player.velocity.x = wish.x * 4.2
+        player.velocity.z = wish.z * 4.2
     player.velocity.y -= 18.0 * delta
     player.move_and_slide()
     if wish.length() > 0.05:
@@ -214,6 +229,27 @@ func enemy_defeated(enemy: Node3D) -> void:
     defeated_count += 1
     audio_manager.call("play_sfx", "enemy_down")
 
+func begin_dodge(input_dir: Vector2 = Vector2.ZERO) -> bool:
+    if player_health <= 0 or dodge_cooldown_remaining > 0.0:
+        return false
+    if bool(get("interaction_open")):
+        return false
+    var direction := Vector3.ZERO
+    if input_dir.length() > 0.08:
+        var forward := Vector3(-0.707, 0.0, -0.707)
+        var right := Vector3(0.707, 0.0, -0.707)
+        direction = (right * input_dir.x + forward * -input_dir.y).normalized()
+    if direction.is_zero_approx():
+        direction = player_facing.normalized()
+    if direction.is_zero_approx():
+        direction = Vector3(0.0, 0.0, -1.0)
+    dodge_direction = direction
+    dodge_remaining = DODGE_DURATION
+    dodge_cooldown_remaining = DODGE_COOLDOWN
+    player_invulnerability = maxf(player_invulnerability, DODGE_IFRAMES)
+    player.rotation.y = atan2(direction.x, direction.z)
+    return true
+
 func take_player_damage(amount: int) -> void:
     if player_invulnerability > 0.0 or player_health <= 0:
         return
@@ -292,8 +328,9 @@ func _build_mobile_ui() -> void:
     layer.add_child(combat_touch_layer)
     var view_size: Vector2 = get_viewport().get_visible_rect().size
     TouchPad.add_button(combat_touch_layer, "attack", "MELEE", Vector2(view_size.x - 43.0, view_size.y - 38.0), 22.0)
-    TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(view_size.x - 96.0, view_size.y - 38.0), 21.0)
-    TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(view_size.x - 149.0, view_size.y - 38.0), 21.0)
+    TouchPad.add_button(combat_touch_layer, "dodge", "DODGE", Vector2(view_size.x - 96.0, view_size.y - 38.0), 20.0)
+    TouchPad.add_button(combat_touch_layer, "fire", "FIRE", Vector2(view_size.x - 149.0, view_size.y - 38.0), 21.0)
+    TouchPad.add_button(combat_touch_layer, "volt", "VOLT", Vector2(view_size.x - 202.0, view_size.y - 38.0), 21.0)
     var title_button := Button.new()
     title_button.text = "TITLE"
     title_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
