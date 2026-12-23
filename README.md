@@ -15,7 +15,8 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 - The current layout is still an early prototype. The first post-boss Portal now opens the central Rift Sanctum Hub; it is not a walkable overworld room. The Hub is unavailable until the first boss is defeated and is the post-boss save point.
 - Bird's Eye Sniper Rifle provides a weapon-specific tactical view: the orthographic camera smoothly expands from 17 to 22 units (about 29% more visible battlefield) while it is active, then returns to normal framing when another firearm is selected. Its projectile lifetime is extended to support the longer sightline; this behavior has been physically confirmed on Android.
 - Common combat drops (currency, health, ammunition, Salts and Boss Sigils) gently magnetize toward the player within a short radius, accelerating as they approach. Firearm and Vigor drops deliberately remain stationary so the player's two-slot swap interaction is preserved.
-- Enemy hits display brief, camera-facing floating damage values with faction-tier color treatment; the existing hit flash remains active, and the labels fade/move out quickly to avoid obscuring mobile combat.
+- Enemy hits display brief, camera-facing floating damage values with faction-tier color treatment; the existing hit flash remains active, and the labels fade/move out quickly to avoid obscuring mobile combat. Damage typography is scaled down for phone viewing.
+- Mobile HUD v0.9.1 uses a compact 124×124 logical joystick, smaller combat touch buttons, edge-anchored reload/loadout controls, and a condensed status readout. The central playfield is deliberately kept clear for simultaneous movement and attacks.
 - Automated Godot 4.8 validation covers the stage graph, economy, explicit save-point validation, full-campaign death reset, interaction flow, destructible props, loot placement and combat smoke tests. Android export is built through GitHub Actions; physical-device testing is still required for each new APK.
 - District route: Cloudreach → Gilded Ward → The Undertow → The Rift Scar.
 - Offline-first: no accounts, backend, analytics, ads, paid APIs or runtime internet requirement.
@@ -56,3 +57,9 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Fixed the v0.8.9 enemy-script parse error that prevented the 3D enemy script from loading.
 - Combat-room enemies now stage around room-specific environmental cover and emerge through a short reveal animation before activating combat AI.
 - Added smoke coverage for encounter population and environmental spawn state.
+
+### v0.9.1 responsive mobile HUD
+- Reduced joystick and combat-button footprint for landscape phone screens; anchored controls to screen edges rather than placing them across the combat area.
+- Condensed HUD typography and spacing, with a compact contextual notice area.
+- Reduced floating damage-number typography and outline weight.
+- Added automated regression checks for mobile control and damage-label sizing.
