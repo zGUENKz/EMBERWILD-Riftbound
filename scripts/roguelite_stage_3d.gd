@@ -1897,14 +1897,12 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     var button := combat_touch_layer.get_node_or_null("Touch_" + action_name)
     if button != null:
         button.visible = unlocked
-    if button != null:
-        button.visible = true
-        button.modulate = Color(1, 1, 1, 1) if unlocked else Color(0.58, 0.58, 0.58, 0.9)
+        button.modulate = Color(1, 1, 1, 1)
     var action_label := combat_touch_layer.get_node_or_null("Label_" + action_name)
     if action_label is Label:
-        action_label.visible = true
-        action_label.text = action_name.to_upper() if unlocked else action_name.to_upper() + " · LOCK"
-        action_label.add_theme_color_override("font_color", Color("#fff0ce") if unlocked else Color("#c5b99f"))
+        action_label.visible = unlocked
+        action_label.text = action_name.to_upper()
+        action_label.add_theme_color_override("font_color", Color("#fff0ce"))
 
 func _read_profile() -> Dictionary:
     # Pre-v8 profiles are intentionally rejected during pre-1.0 development.
