@@ -544,9 +544,14 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.is_miniboss = miniboss
     enemy.is_ranged = not boss and not miniboss and stage_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
     var vigor_pool: Array = run_model.call("get_zone_vigor_pool")
+    var available_vigors: Array[String] = []
+    for vigor_id in vigor_pool:
+        if not unlocked_vigors.has(str(vigor_id)):
+            available_vigors.append(str(vigor_id))
     var firearm_pool: Array = run_model.call("get_zone_firearm_pool")
     if miniboss and not vigor_pool.is_empty():
-        enemy.vigor_id = vigor_pool[stage_rng.randi_range(0, vigor_pool.size() - 1)]
+        var reward_pool: Array = available_vigors if not available_vigors.is_empty() else vigor_pool
+        enemy.vigor_id = str(reward_pool[stage_rng.randi_range(0, reward_pool.size() - 1)])
     if not firearm_pool.is_empty():
         enemy.firearm_id = firearm_pool[stage_rng.randi_range(0, firearm_pool.size() - 1)]
     var stage_level := int(run_model.get("stage_index"))
@@ -613,7 +618,7 @@ func enemy_defeated(enemy: Node3D) -> void:
     _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
-        if run_model.call("claim_miniboss_vigor_reward"):
+        if run_model.call("claim_miniboss_vigor_reward") and not unlocked_vigors.has(enemy_vigor):
             _spawn_ground_pickup(death_position, "vigor", enemy_vigor)
             _show_notice("%s DEFEATED — VIGOR RECOVERED" % Arsenal.vigor_name(enemy_vigor).to_upper())
         else:
