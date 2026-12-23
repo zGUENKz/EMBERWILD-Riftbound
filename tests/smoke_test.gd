@@ -82,6 +82,35 @@ func _run() -> void:
         legacy_profile_model.get("permanent_upgrades")["vitality"] = 3
         legacy_profile_model.call("load_checkpoint_data", {"profile_version": 7, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
+        var invalid_stage_model: RefCounted = run_model_script.new()
+        var invalid_stage_snapshot := {
+            "profile_version": 8, "save_point_id": "checkpoint", "current_room_id": "checkpoint",
+            "checkpoint_room_id": "checkpoint", "checkpoint_activated": true, "checkpoint_activations": 1,
+            "stage_index": 999, "seed_value": 12345, "boss_defeated": false
+        }
+        _expect(not invalid_stage_model.call("load_checkpoint_data", invalid_stage_snapshot) and int(invalid_stage_model.get("stage_index")) == 0, "Out-of-range stage indices invalidate a checkpoint instead of being silently clamped")
+        var mismatched_save_model: RefCounted = run_model_script.new()
+        var mismatched_snapshot := invalid_stage_snapshot.duplicate(true)
+        mismatched_snapshot["stage_index"] = 0
+        mismatched_snapshot["current_room_id"] = "rift_sanctum"
+        _expect(not mismatched_save_model.call("load_checkpoint_data", mismatched_snapshot), "A save-point ID cannot be paired with a different current room")
+
+        var sanitized_model: RefCounted = run_model_script.new()
+        sanitized_model.call("begin_run", 424240, 0)
+        sanitized_model.call("add_run_item", "broadsider_pistol")
+        sanitized_model.call("add_run_item", "shock_jockey")
+        sanitized_model.set("current_room_id", "checkpoint")
+        sanitized_model.call("activate_checkpoint")
+        var sanitized_snapshot: Dictionary = sanitized_model.call("checkpoint_save_data")
+        sanitized_snapshot["run_items"] = ["broadsider_pistol", "shock_jockey", "not_a_weapon", "broadsider_pistol"]
+        sanitized_snapshot["equipped_firearms"] = ["rpg", "broadsider_pistol", "machine_gun"]
+        sanitized_snapshot["equipped_vigors"] = ["devils_kiss", "shock_jockey", "possession"]
+        sanitized_snapshot["weapon_upgrades"] = {"rpg": 3, "broadsider_pistol": 9}
+        sanitized_snapshot["vigor_upgrades"] = {"possession": 3, "shock_jockey": 2}
+        var sanitized_continue: RefCounted = run_model_script.new()
+        _expect(sanitized_continue.call("load_checkpoint_data", sanitized_snapshot), "A structurally valid checkpoint can be restored after sanitizing item references")
+        _expect(sanitized_continue.get("run_items").size() == 2 and sanitized_continue.get("equipped_firearms") == ["broadsider_pistol"] and sanitized_continue.get("equipped_vigors") == ["shock_jockey"], "Continue filters unknown items and enforces collection-backed two-slot loadouts")
+        _expect(int(sanitized_continue.get("weapon_upgrades").get("broadsider_pistol")) == 3 and not sanitized_continue.get("weapon_upgrades").has("rpg") and not sanitized_continue.get("vigor_upgrades").has("possession"), "Continue restores upgrades only for collected equipment and clamps upgrade ranks")
         legacy_profile_model.call("collect_run_currency", 7)
         legacy_profile_model.call("die_and_reset_run")
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance", "Death before first checkpoint restarts at the stage entrance")
