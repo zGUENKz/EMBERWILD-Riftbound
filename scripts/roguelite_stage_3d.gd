@@ -500,6 +500,15 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false) -> void
     enemy.move_speed = 1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
+    if miniboss:
+        var vigor_title := Label3D.new()
+        vigor_title.name = "MinibossVigorTitle"
+        vigor_title.text = Arsenal.vigor_name(str(enemy.vigor_id)).to_upper()
+        vigor_title.font_size = 28
+        vigor_title.pixel_size = 0.006
+        vigor_title.position = Vector3(0, 2.8, 0)
+        vigor_title.modulate = Color("#f0c778")
+        enemy.add_child(vigor_title)
     enemies.append(enemy)
 func _has_live_enemies() -> bool:
     for enemy in enemies:
@@ -1234,6 +1243,9 @@ func _process(delta: float) -> void:
         room_notice.visible = room_notice.text != "" and not victory
     _refresh_run_ui()
 
+func miniboss_vigor_telegraph(vigor_id: String) -> void:
+    _show_notice("MINIBOSS CHANNELING %s" % Arsenal.vigor_name(vigor_id).to_upper())
+
 func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
     if player_health <= 0:
         return
@@ -1246,6 +1258,20 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
     var damage := 10
     match vigor_id:
         "possession":
+            var nearest_hostile: Node3D
+            var nearest_distance := radius
+            for candidate in enemies:
+                if not is_instance_valid(candidate) or bool(candidate.get("is_boss")) or bool(candidate.get("is_miniboss")):
+                    continue
+                var candidate_offset: Vector3 = candidate.global_position - source_position
+                candidate_offset.y = 0.0
+                if candidate_offset.length() < nearest_distance:
+                    nearest_distance = candidate_offset.length()
+                    nearest_hostile = candidate
+            if is_instance_valid(nearest_hostile):
+                nearest_hostile.call("apply_possession", 4.0)
+                _show_notice("MINIBOSS POSSESSES A HOSTILE")
+                return
             damage = 8
             player.velocity += -offset.normalized() * 3.0
         "devils_kiss":
