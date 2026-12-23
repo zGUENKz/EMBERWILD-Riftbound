@@ -266,7 +266,7 @@ func _run() -> void:
         roguelite.call("_refresh_run_ui")
         _expect(roguelite.get("firearm_cycle_button").visible, "Firearm cycle control appears once both weapon slots are occupied")
         roguelite.get("magazine_ammo")["machine_gun"] = 0
-        roguelite.get("ammo_reserves")["rifle"] = 10
+        roguelite.get("ammo_reserves")["light"] = 10
         roguelite.call("_refresh_run_ui")
         _expect(roguelite.get("reload_button").visible, "Reload control appears only when the magazine is not full and reserve ammo exists")
         pickup_model.call("add_run_item", "shock_jockey")
