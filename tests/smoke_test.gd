@@ -209,6 +209,22 @@ func _run() -> void:
         quit(1)
         return
 
+    var launcher_scene: PackedScene = load("res://scenes/main.tscn")
+    _expect(launcher_scene != null, "Cloudreach title launcher scene loads")
+    if launcher_scene != null:
+        var launcher: Node2D = launcher_scene.instantiate()
+        root.add_child(launcher)
+        await process_frame
+        _expect(launcher.get("menu_start_button") is Button and launcher.get("menu_start_button").text == "ENTER CLOUDREACH", "Title menu exposes Cloudreach as its only gameplay entry")
+        var title_panel: Node = launcher.get("menu_start_button").get_parent()
+        var retired_lab_button := false
+        for child in title_panel.get_children():
+            if child is Button and child.text == "ADD-ON LAB":
+                retired_lab_button = true
+        _expect(not retired_lab_button, "Retired Add-on Lab is absent from the title menu")
+        launcher.free()
+        await process_frame
+
     var breakable_script: GDScript = load("res://scripts/breakable_prop_3d.gd")
     _expect(breakable_script != null, "Breakable prop script parses")
     var roguelite_scene: PackedScene = load("res://scenes/roguelite_stage_3d.tscn")
@@ -229,6 +245,29 @@ func _run() -> void:
         _expect(roguelite.get("reload_button") is Button and roguelite.get("reload_button").visible and roguelite.get("reload_button").disabled, "Reload control remains visible but locked before collecting a firearm")
         _expect(roguelite.get("firearm_cycle_button") is Button and roguelite.get("firearm_cycle_button").visible and roguelite.get("firearm_cycle_button").disabled, "Firearm cycle control remains visible while the second slot is empty")
         _expect(roguelite.get("vigor_cycle_button") is Button and roguelite.get("vigor_cycle_button").visible and roguelite.get("vigor_cycle_button").disabled, "Vigor cycle control remains visible while the second slot is empty")
+        _expect(roguelite.get("interact_button").z_index >= 50 and roguelite.get("interact_button").mouse_filter == Control.MOUSE_FILTER_STOP, "Contextual Interact control is raised above touch overlays and accepts taps")
+        _expect(roguelite.get("combat_touch_layer").visible and roguelite.get("combat_touch_layer").get_parent() is CanvasLayer and roguelite.get("combat_touch_layer").get_parent().layer == 19, "Mobile combat pad renders on its dedicated overlay layer")
+        for action_name in ["attack", "dodge", "fire", "volt"]:
+            var touch_control: TouchScreenButton = roguelite.get("combat_touch_layer").get_node_or_null("Touch_" + action_name)
+            var touch_caption: Label = roguelite.get("combat_touch_layer").get_node_or_null("Label_" + action_name)
+            _expect(touch_control is TouchScreenButton and touch_control.visible and touch_caption is Label and touch_caption.visible, "Mobile %s button and caption remain visible" % action_name)
+        var pickup_model: RefCounted = roguelite.get("run_model")
+        pickup_model.call("add_run_item", "broadsider_pistol")
+        pickup_model.call("equip_firearm", "broadsider_pistol")
+        roguelite.set("unlocked_firearms", ["broadsider_pistol"])
+        roguelite.set("equipped_firearms", ["broadsider_pistol"])
+        roguelite.set("current_firearm_id", "broadsider_pistol")
+        roguelite.call("collect_item_pickup", "firearm", "machine_gun")
+        _expect(roguelite.get("equipped_firearms").size() == 2 and roguelite.get("equipped_firearms")[1] == "machine_gun", "New firearm automatically fills empty slot 2 while slot 1 stays equipped")
+        _expect(roguelite.get("current_firearm_id") == "machine_gun" and roguelite.get("unlocked_firearms").has("broadsider_pistol"), "New firearm becomes active while the previous gun remains collected")
+        pickup_model.call("add_run_item", "shock_jockey")
+        pickup_model.call("equip_vigor_from_pickup", "shock_jockey")
+        roguelite.set("unlocked_vigors", ["shock_jockey"])
+        roguelite.set("equipped_vigors", ["shock_jockey"])
+        roguelite.set("current_vigor_id", "shock_jockey")
+        roguelite.call("collect_item_pickup", "vigor", "possession")
+        _expect(roguelite.get("equipped_vigors").size() == 2 and roguelite.get("equipped_vigors")[1] == "possession", "New Vigor automatically fills empty slot 2 while slot 1 stays equipped")
+        _expect(roguelite.get("current_vigor_id") == "possession" and roguelite.get("unlocked_vigors").has("shock_jockey"), "New Vigor becomes active while the previous Vigor remains collected")
         _expect(roguelite.call("_pickup_equip_slot", ["broadsider_pistol"], "broadsider_pistol") == 1, "A pickup targets empty slot 2 when slot 1 is occupied")
         _expect(roguelite.call("_pickup_equip_slot", ["shock_jockey"], "shock_jockey") == 1, "A new Vigor targets empty slot 2 when slot 1 is occupied")
         _expect(roguelite.call("_pickup_equip_slot", ["broadsider_pistol", "machine_gun"], "machine_gun") == 1, "A full two-gun loadout replaces the currently selected slot only")
