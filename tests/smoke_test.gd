@@ -91,6 +91,10 @@ func _run() -> void:
         run_model.call("begin_run", 424242, 0)
         _expect(StageData.ROOM_IDS.size() == 9 and StageData.ROOM_CENTERS.size() == StageData.ROOM_IDS.size() and StageData.ROOM_TINTS.size() == StageData.ROOM_IDS.size(), "Central stage data defines one center and visual tint for every room")
         _expect(StageData.ROOM_LINKS.size() == StageData.ROOM_IDS.size() and StageData.CORRIDOR_LINKS.size() == 7, "Stage graph and physical corridor links are maintained in one data catalog")
+        for room_id in StageData.ROOM_IDS:
+            _expect(StageData.ROOM_LINKS.has(room_id) and StageData.ROOM_CENTERS.has(room_id) and StageData.ROOM_TINTS.has(room_id), "Stage room %s has graph, position and visual data" % room_id)
+        for corridor in StageData.CORRIDOR_LINKS:
+            _expect(str(corridor[1]) in StageData.ROOM_LINKS[str(corridor[0])], "Physical corridor %s to %s matches a traversable graph edge" % [corridor[0], corridor[1]])
         _expect(run_model.get("rooms").size() == StageData.ROOM_IDS.size(), "Roguelite run graph uses the shared stage room catalog")
         var first_shop: String = str(run_model.get("merchant_room_id"))
         _expect(first_shop in ["west_gallery", "east_foundry"], "Merchant is assigned to a valid branch socket")
