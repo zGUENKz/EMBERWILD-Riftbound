@@ -262,6 +262,7 @@ func _run() -> void:
         var damage_feedback: Label3D = feedback_enemy.get("last_damage_feedback")
         _expect(damage_feedback is Label3D and damage_feedback.text == "-13", "Enemy hits create readable floating damage feedback")
         _expect(damage_feedback != null and damage_feedback.billboard == BaseMaterial3D.BILLBOARD_ENABLED and damage_feedback.no_depth_test, "Damage feedback faces the camera and stays legible over combat geometry")
+        _expect(damage_feedback != null and damage_feedback.font_size <= 34 and damage_feedback.outline_size <= 4, "Floating damage numbers remain compact on mobile screens")
         feedback_enemy.queue_free()
         await process_frame
         _expect(roguelite.get("run_model").get("run_items").is_empty() and not bool(roguelite.get("fire_unlocked")) and not bool(roguelite.get("volt_unlocked")), "A fresh campaign starts with no weapons or special powers")
@@ -716,8 +717,10 @@ func _run() -> void:
         _expect(slice_player != null, "3D slice creates a CharacterBody3D player")
         _expect(slice_camera != null and slice_camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "3D slice uses an orthographic camera")
         _expect(slice_joystick != null, "3D slice creates a mobile analog joystick")
+        _expect(slice_joystick != null and slice_joystick.size == Vector2(124, 124) and is_equal_approx(float(slice_joystick.get_script().get_script_constant_map().get("RADIUS", 0.0)), 43.0), "Mobile joystick uses a compact touch footprint")
         var slice_touch_pad: Node2D = visual_slice.get("combat_touch_layer")
         _expect(slice_touch_pad != null and slice_touch_pad.get_node_or_null("Touch_attack") is TouchScreenButton and slice_touch_pad.get_node_or_null("Touch_fire") is TouchScreenButton and slice_touch_pad.get_node_or_null("Touch_volt") is TouchScreenButton, "3D slice uses independent multi-touch combat buttons")
+        _expect(slice_touch_pad != null and is_equal_approx((slice_touch_pad.get_node("Touch_attack") as TouchScreenButton).scale.x, 22.0 / 48.0), "Mobile combat buttons use reduced visual size while retaining independent touch input")
         var world_root: Node3D = visual_slice.get_node_or_null("CloudreachArtDecoDistrict")
         _expect(world_root != null, "3D architecture is parented to a stationary world root")
         _expect(bool(visual_slice.get("blender_model_loaded")), "3D slice imports the Blender-authored Cloudreach GLB")
