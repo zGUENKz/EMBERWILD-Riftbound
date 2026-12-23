@@ -28,20 +28,20 @@ The active game is an Android-first, offline 3D orthographic action roguelite pr
 
 ### Structural findings and cleanup actions
 
-- Room identifiers, room graph, stage names, shop/miniboss sockets, room centers, room tints and physical corridor links were duplicated across the run model and stage scene. These are consolidated into scripts/roguelite_stage_data.gd, with automated consistency checks.
+- Room identifiers, room graph, stage names, shop/miniboss sockets, room centers, room tints and physical corridor links are consolidated into scripts/roguelite_stage_data.gd, with automated consistency checks.
 - scripts/roguelite_stage_3d.gd remains a large orchestration script. Avoid a risky wholesale rewrite; extract cohesive systems incrementally behind tests.
-- scripts/save_system.gd belongs to the retired legacy 2D save path; the active roguelite currently stores its checkpoint profile directly in roguelite_stage_3d.gd. Do not assume the legacy save helper protects the active profile. A dedicated active save-store with atomic writes, backup recovery and corruption tests is the next persistence hardening task.
+- scripts/save_system.gd belongs to the retired legacy 2D save path. The active roguelite now routes profile I/O through scripts/roguelite_save_store.gd, which validates the schema, writes a temporary profile before replacement, retains a last-known-good backup and recovers from a corrupt primary. Further validation of semantic save invariants and lifecycle interruption remains the next persistence task.
 - README.md and the design brief previously described the obsolete Interact-to-swap equipment behavior; those descriptions are corrected to the current shared GUN/VIGOR hold behavior.
 - Keep aspirational design requirements clearly separate from implemented functionality. The current room blockout is not yet a finished handcrafted semi-open district.
 
 ## Remaining engineering risks / next gates
 
-1. **Active save reliability:** profile writes currently occur in the stage controller. Move I/O to a dedicated active roguelite save-store; use temp-write/flush/atomic replacement, retain a backup, validate the schema and recover from a corrupt primary when a valid backup exists.
-2. **Save invariants:** validate allowed save points, stage/room consistency, seed, collection identifiers, equipped-slot membership/limits, upgrade caps, currency bounds, ammo types and current equipment before applying a profile.
-3. **Lifecycle coverage:** test save/continue across app close, background/resume and interrupted writes; preserve the rule that only SAFE and post-boss Sanctum are valid save points.
-4. **Stage architecture:** replace the current prototype's fixed room blockout with authored district data and portal-loaded zones only after the shared topology and transition contracts are stable.
-5. **Combat architecture:** gradually separate combat state, damage resolution, enemy behavior and presentation where boundaries are clear; avoid extracting code solely to reduce line count.
-6. **Mobile QA:** the user has tested v0.9.3 without issues. Re-test device input, sustained performance and lifecycle after significant changes to touch, rendering, scene transitions or persistence.
+1. **Save invariants:** validate allowed save points, stage/room consistency, seed, collection identifiers, equipped-slot membership/limits, upgrade caps, currency bounds, ammo types and current equipment before applying a profile.
+2. **Lifecycle coverage:** test save/continue across app close, background/resume and interrupted writes; preserve the rule that only SAFE and post-boss Sanctum are valid save points.
+3. **Stage architecture:** replace the current prototype's fixed room blockout with authored district data and portal-loaded zones only after the shared topology and transition contracts are stable.
+4. **Combat architecture:** gradually separate combat state, damage resolution, enemy behavior and presentation where boundaries are clear; avoid extracting code solely to reduce line count.
+5. **Mobile QA:** the user has tested v0.9.3 without issues. Re-test device input, sustained performance and lifecycle after significant changes to touch, rendering, scene transitions or persistence.
+
 
 ## Audit policy
 
