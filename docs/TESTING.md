@@ -21,6 +21,7 @@ The smoke suite checks script parsing, title-menu construction, LDtk manifest lo
 - [ ] Game opens in landscape orientation.
 - [ ] Touch movement responds; diagonal movement works when two direction buttons are held together.
 - [ ] Melee, firearm, Vigor and reload controls respond; movement and attacks work simultaneously.
+- [ ] DODGE follows the held movement direction (or current facing direction when stationary), respects collision and briefly avoids incoming damage; confirm its cooldown prevents repeated dashes.
 - [ ] New ranged-enemy firearms can replace an equipped slot when both slots are full; the previous firearm remains in the collection.
 - [ ] Vigor loadout can be changed only at SAFEZONE or the Rift Sanctum Hub, with no more than two equipped.
 - [ ] Shield loses capacity when hit and begins regenerating only after three seconds without another hit.
