@@ -1103,10 +1103,13 @@ func _refresh_run_ui() -> void:
         vitality_button.disabled = hp_cost < 0
         salt_capacity_button.disabled = salt_cost < 0
         shield_button.disabled = shield_cost < 0
-        pickup_slot_one_button.visible = pickup_menu and (equipped_firearms.size() >= 2 if str(pending_equipment_pickup.get("item_kind")) == "firearm" else equipped_vigors.size() >= 2)
+        var has_pending_pickup := pickup_menu and is_instance_valid(pending_equipment_pickup)
+        var pickup_is_firearm := has_pending_pickup and str(pending_equipment_pickup.get("item_kind")) == "firearm"
+        var pickup_slots_full := equipped_firearms.size() >= 2 if pickup_is_firearm else equipped_vigors.size() >= 2
+        pickup_slot_one_button.visible = has_pending_pickup and pickup_slots_full
         pickup_slot_two_button.visible = pickup_slot_one_button.visible
-        pickup_cancel_button.visible = pickup_menu and pickup_slot_one_button.visible
-        if pickup_menu and pickup_slot_one_button.visible:
+        pickup_cancel_button.visible = pickup_slot_one_button.visible
+        if pickup_slot_one_button.visible:
             var pickup_kind_for_slots := str(pending_equipment_pickup.get("item_kind"))
             var slot_one_name := Arsenal.firearm_name(equipped_firearms[0]) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(equipped_vigors[0])
             var slot_two_name := Arsenal.firearm_name(equipped_firearms[1]) if pickup_kind_for_slots == "firearm" else Arsenal.vigor_name(equipped_vigors[1])
