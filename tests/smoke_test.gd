@@ -389,15 +389,19 @@ func _run() -> void:
         for record in container_records:
             seen_drops.append(str(record.get("drop_kind")))
         _expect(not seen_drops.has("firearm") and seen_drops.has("salts") and seen_drops.any(func(kind: String) -> bool: return kind.begins_with("ammo_")) and not seen_drops.has("vigor") and not seen_drops.has("volt"), "Containers drop typed ammo, Salts and supplies but never firearms or Vigors")
-        var first_record: Dictionary = container_records[0]
+        # Compare two fresh generations from the same explicit RNG seed. The
+        # initial scene setup may already have consumed RNG values before this test.
+        loot_rng.seed = loot_seed
+        roguelite.call("_populate_stage_loot")
+        var first_seeded_record: Dictionary = roguelite.get("stage_container_records")[0].duplicate(true)
         loot_rng.seed = loot_seed
         roguelite.call("_populate_stage_loot")
         var repeat_record: Dictionary = roguelite.get("stage_container_records")[0]
-        _expect(first_record.get("position").is_equal_approx(repeat_record.get("position")) and str(first_record.get("drop_kind")) == str(repeat_record.get("drop_kind")), "Identical run seeds reproduce randomized container positions and contents")
+        _expect(first_seeded_record.get("position").is_equal_approx(repeat_record.get("position")) and str(first_seeded_record.get("drop_kind")) == str(repeat_record.get("drop_kind")), "Identical run seeds reproduce randomized container positions and contents")
         loot_rng.seed = loot_seed + 1
         roguelite.call("_populate_stage_loot")
         var alternate_record: Dictionary = roguelite.get("stage_container_records")[0]
-        _expect(not first_record.get("position").is_equal_approx(alternate_record.get("position")) or str(first_record.get("drop_kind")) != str(alternate_record.get("drop_kind")), "Different run seeds randomize container positions and contents")
+        _expect(not first_seeded_record.get("position").is_equal_approx(alternate_record.get("position")) or str(first_seeded_record.get("drop_kind")) != str(alternate_record.get("drop_kind")), "Different run seeds randomize container positions and contents")
         var boss_test: CharacterBody3D = CharacterBody3D.new()
         boss_test.set_script(load("res://scripts/enemy_3d.gd"))
         boss_test.is_boss = true
