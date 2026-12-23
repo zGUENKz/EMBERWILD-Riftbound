@@ -1624,7 +1624,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                     replace_slot = equipped_vigors.find(current_vigor_id)
                     if replace_slot < 0:
                         replace_slot = 0
-                run_model.call("equip_vigor_from_pickup", item_id)
+                run_model.call("equip_vigor_from_pickup", item_id, replace_slot)
                 equipped_vigors = run_model.get("equipped_vigors").duplicate()
                 current_vigor_id = item_id
                 volt_unlocked = not equipped_vigors.is_empty()
