@@ -472,16 +472,35 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
         elif count > 0:
             room_cleared[room_id] = false
             for index in range(count):
-                var angle := TAU * float(index) / float(count)
-                var spawn: Vector3 = ROOM_CENTERS[room_id] + Vector3(cos(angle) * 5.5, 0, sin(angle) * 5.5)
-                _spawn_stage_enemy(spawn, false, room_id == str(run_model.get("miniboss_room_id")) and index == 0)
+                var spawn: Vector3 = _environmental_spawn_position(room_id, index, count)
+                _spawn_stage_enemy(spawn, false, room_id == str(run_model.get("miniboss_room_id")) and index == 0, true)
         else:
             room_cleared[room_id] = true
     _refresh_run_ui()
 func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
 
-func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false) -> void:
+func _environmental_spawn_position(room_id: String, index: int, count: int) -> Vector3:
+    var center: Vector3 = ROOM_CENTERS[room_id]
+    # Place enemies around recognizable cover/landmarks, not in the player's face.
+    var cover_offset := Vector3(0, 0, -6.0)
+    match room_id:
+        "west_gallery":
+            cover_offset = Vector3(0, 0, -7.0)
+        "east_foundry":
+            cover_offset = Vector3(0, 0, -8.0)
+        "elite":
+            cover_offset = Vector3(0, 0, -7.5)
+        "guardian":
+            cover_offset = Vector3(0, 0, -8.0)
+        "junction":
+            cover_offset = Vector3(0, 0, -6.5)
+    var base := center + cover_offset
+    var angle := TAU * float(index) / float(maxi(1, count)) + stage_rng.randf_range(-0.32, 0.32)
+    var side_step := Vector3(cos(angle), 0, sin(angle)) * stage_rng.randf_range(2.4, 3.8)
+    return base + side_step
+
+func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environmental: bool = false) -> void:
     var enemy: Variant = CharacterBody3D.new()
     enemy.set_script(load("res://scripts/enemy_3d.gd"))
     enemy.game = self
@@ -505,6 +524,12 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false) -> void
     enemy.move_speed = 1.55 if boss else (1.8 if miniboss else (1.9 if enemy.is_ranged else 2.25))
     enemy.scale = Vector3(1.55, 1.55, 1.55) if boss else (Vector3(1.22, 1.22, 1.22) if miniboss else Vector3.ONE)
     add_child(enemy)
+    if environmental:
+        var entry_direction := (at - ROOM_CENTERS[active_room_id]).normalized()
+        if entry_direction.is_zero_approx():
+            entry_direction = Vector3(0, 0, -1)
+        var entry_position := at + entry_direction * 2.8 + Vector3(0, -0.45, 0)
+        enemy.call("begin_environmental_spawn", entry_position, at)
     if miniboss:
         var vigor_title := Label3D.new()
         vigor_title.name = "MinibossVigorTitle"
