@@ -232,8 +232,6 @@ func enemy_defeated(enemy: Node3D) -> void:
 func begin_dodge(input_dir: Vector2 = Vector2.ZERO) -> bool:
     if player_health <= 0 or dodge_cooldown_remaining > 0.0:
         return false
-    if bool(get("interaction_open")):
-        return false
     var direction := Vector3.ZERO
     if input_dir.length() > 0.08:
         var forward := Vector3(-0.707, 0.0, -0.707)
