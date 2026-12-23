@@ -108,6 +108,9 @@ var victory := false
 var profile_saved := false
 var pending_notice := ""
 
+func get_breakable_props() -> Array[Node3D]:
+    return breakable_props
+
 func _ready() -> void:
     run_model = RunModel.new()
     var profile := _read_profile()
