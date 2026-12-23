@@ -749,9 +749,9 @@ func _layout_mobile_action_controls() -> void:
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
     interact_button.offset_left = -52.0
     # Contextual Interact appears only while a valid nearby target exists.
-    interact_button.offset_top = -72.0
+    interact_button.offset_top = -116.0
     interact_button.offset_right = 52.0
-    interact_button.offset_bottom = -38.0
+    interact_button.offset_bottom = -82.0
     # Keep every contextual control above the inherited touch pad and world UI.
     for control in [reload_button, firearm_cycle_button, vigor_cycle_button, interact_button]:
         control.z_index = 50
@@ -1141,8 +1141,8 @@ func _refresh_run_ui() -> void:
         reload_button.visible = not interaction_open and (can_reload or reload_in_progress)
         reload_button.disabled = reload_in_progress or not can_reload
         reload_button.text = "LOADING" if reload_in_progress else "RELOAD"
-        firearm_cycle_button.text = "GUN · " + current_weapon.to_upper().substr(0, 5)
-        vigor_cycle_button.text = "VIGOR · " + Arsenal.vigor_name(current_vigor_id).to_upper().substr(0, 5)
+        firearm_cycle_button.text = "GUN"
+        vigor_cycle_button.text = "VIGOR"
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
