@@ -698,24 +698,39 @@ func _build_roguelite_ui() -> void:
     if not get_viewport().size_changed.is_connected(_layout_mobile_action_controls):
         get_viewport().size_changed.connect(_layout_mobile_action_controls)
     _layout_mobile_action_controls()
+    call_deferred("_layout_mobile_action_controls")
     # FIRE and VOLT remain visible while locked and become active on unlock.
     _refresh_run_ui()
 
 func _layout_mobile_action_controls() -> void:
-    if not is_instance_valid(reload_button):
+    if not is_instance_valid(reload_button) or not is_instance_valid(interact_button):
         return
+    # Re-apply explicit anchor offsets after Android resolves its real viewport.
+    # The game uses a 480x270 logical canvas, including on 1340x800 tablets.
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.position = Vector2(-194, 38)
-    reload_button.size = Vector2(88, 34)
+    reload_button.offset_left = -194.0
+    reload_button.offset_top = 38.0
+    reload_button.offset_right = -106.0
+    reload_button.offset_bottom = 72.0
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.position = Vector2(-194, 76)
-    firearm_cycle_button.size = Vector2(88, 34)
+    firearm_cycle_button.offset_left = -194.0
+    firearm_cycle_button.offset_top = 78.0
+    firearm_cycle_button.offset_right = -106.0
+    firearm_cycle_button.offset_bottom = 112.0
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.position = Vector2(-100, 76)
-    vigor_cycle_button.size = Vector2(88, 34)
+    vigor_cycle_button.offset_left = -100.0
+    vigor_cycle_button.offset_top = 78.0
+    vigor_cycle_button.offset_right = -12.0
+    vigor_cycle_button.offset_bottom = 112.0
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-    interact_button.position = Vector2(-60, -52)
-    interact_button.size = Vector2(120, 40)
+    interact_button.offset_left = -66.0
+    interact_button.offset_top = -58.0
+    interact_button.offset_right = 66.0
+    interact_button.offset_bottom = -14.0
+    # Keep every contextual control above the inherited touch pad and world UI.
+    for control in [reload_button, firearm_cycle_button, vigor_cycle_button, interact_button]:
+        control.z_index = 50
+        control.mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
     var button := Button.new()
@@ -1726,6 +1741,16 @@ func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
         _spawn_ground_pickup(at, "ammo", ammo_type, ammo_amount)
     else:
         _spawn_ground_pickup(at, drop_kind)
+func _pickup_equip_slot(equipped_items: Array, selected_item_id: String, requested_slot: int = -1) -> int:
+    if requested_slot >= 0 and requested_slot < 2:
+        return requested_slot
+    # The loadout arrays are compact: size 0 means slot 1 is free;
+    # size 1 means slot 2 is free. Only a full pair may be replaced.
+    if equipped_items.size() < 2:
+        return equipped_items.size()
+    var selected_slot := equipped_items.find(selected_item_id)
+    return selected_slot if selected_slot >= 0 else 0
+
 func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, replace_slot: int = -1) -> void:
     match kind:
         "health":
@@ -1743,7 +1768,8 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, re
                 _show_notice("DUPLICATE WEAPON — AMMO RECOVERED")
             elif run_model.call("add_run_item", item_id):
                 unlocked_firearms.append(item_id)
-                var firearm_slot := replace_slot if replace_slot >= 0 else (equipped_firearms.find(current_firearm_id) if equipped_firearms.size() >= 2 else -1)
+                # Fill the first empty combat slot before replacing anything.
+                var firearm_slot := _pickup_equip_slot(equipped_firearms, current_firearm_id, replace_slot)
                 run_model.call("equip_firearm", item_id, firearm_slot)
                 equipped_firearms = run_model.get("equipped_firearms").duplicate()
                 _ensure_ammo_for_unlocked_weapons()
@@ -1766,11 +1792,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, re
                 unlocked_vigors.append(item_id)
                 # Miniboss Vigor rewards are immediately combat-ready. Fill an
                 # empty slot, otherwise replace the currently selected Vigor.
-                var vigor_slot := replace_slot
-                if vigor_slot < 0 and equipped_vigors.size() >= 2:
-                    vigor_slot = equipped_vigors.find(current_vigor_id)
-                    if vigor_slot < 0:
-                        vigor_slot = 0
+                var vigor_slot := _pickup_equip_slot(equipped_vigors, current_vigor_id, replace_slot)
                 run_model.call("equip_vigor_from_pickup", item_id, vigor_slot)
                 equipped_vigors = run_model.get("equipped_vigors").duplicate()
                 current_vigor_id = item_id
