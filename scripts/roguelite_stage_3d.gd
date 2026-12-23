@@ -1548,11 +1548,9 @@ func _reset_after_death() -> void:
             gate.queue_free()
     room_gate_areas.clear()
     if is_instance_valid(world_root):
+        # Hide immediately; queue_free removes the old world and its colliders
+        # safely at frame end without mutating the physics space mid-step.
         world_root.visible = false
-        for collision_node in world_root.find_children("*", "CollisionObject3D", true, false):
-            if collision_node is CollisionObject3D:
-                collision_node.set_deferred("collision_layer", 0)
-                collision_node.set_deferred("collision_mask", 0)
         world_root.queue_free()
     room_centers = run_model.get("room_centers").duplicate(true)
     room_sizes = run_model.get("room_sizes").duplicate(true)
