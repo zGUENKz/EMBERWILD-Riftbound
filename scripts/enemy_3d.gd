@@ -16,6 +16,8 @@ var burn_tick := 0.0
 var possessed_time := 0.0
 var move_speed := 2.25
 var attack_cooldown := 0.0
+var vigor_cast_windup := 0.0
+var vigor_cast_pending := false
 var flash_time := 0.0
 var body_material: StandardMaterial3D
 var base_body_color := Color('#76504a')
@@ -149,6 +151,13 @@ func _physics_process(delta: float) -> void:
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     flash_time = maxf(0.0, flash_time - delta)
+    if is_miniboss and vigor_cast_pending:
+        vigor_cast_windup = maxf(0.0, vigor_cast_windup - delta)
+        if vigor_cast_windup <= 0.0:
+            vigor_cast_pending = false
+            if game.has_method("miniboss_vigor_attack"):
+                game.call("miniboss_vigor_attack", vigor_id, global_position)
+            attack_cooldown = 4.8
     if is_instance_valid(body_material):
         body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
 
@@ -208,10 +217,11 @@ func _physics_process(delta: float) -> void:
         else:
             velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.0)
             velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.0)
-            if attack_cooldown <= 0.0:
-                if game.has_method("miniboss_vigor_attack"):
-                    game.call("miniboss_vigor_attack", vigor_id, global_position)
-                attack_cooldown = 4.8
+            if attack_cooldown <= 0.0 and not vigor_cast_pending:
+                vigor_cast_pending = true
+                vigor_cast_windup = 0.65
+                if game.has_method("miniboss_vigor_telegraph"):
+                    game.call("miniboss_vigor_telegraph", vigor_id)
         if distance > 0.1:
             rotation.y = atan2(offset.x, offset.z)
     elif is_ranged and not is_boss:
