@@ -1132,7 +1132,7 @@ func _interact() -> void:
     elif interaction_target == "merchant":
         _show_notice("THE WAYFARER — SELECT YOUR SUPPLIES")
     elif interaction_target == "armory":
-        _show_notice("RIFT ARMORY — UPGRADE YOUR OWNED FIREARMS")
+        _show_notice("RIFT ARMORY — FIREARM & VIGOR MASTERY")
     elif interaction_target == "sanctum":
         _rest_at_checkpoint()
         _save_profile()
@@ -1556,12 +1556,9 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 _set_action_unlocked("fire", fire_unlocked)
                 _show_notice("%s COLLECTED · LOADOUT UPDATED" % Arsenal.firearm_name(item_id).to_upper())
         "volt":
-            # Legacy compatibility pickup: this is not part of the world loot table.
+            # Legacy compatibility pickup only unlocks the Vigor; equip at SAFE/Hub.
             if not unlocked_vigors.has("shock_jockey") and run_model.call("add_run_item", "shock_jockey"):
                 unlocked_vigors.append("shock_jockey")
-                if equipped_vigors.size() < 2:
-                    run_model.call("equip_vigor", "shock_jockey")
-                    equipped_vigors = run_model.get("equipped_vigors").duplicate()
             volt_unlocked = not equipped_vigors.is_empty()
             _set_action_unlocked("volt", volt_unlocked)
         "vigor":
@@ -1569,12 +1566,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0) ->
                 return
             if not unlocked_vigors.has(item_id) and run_model.call("add_run_item", item_id):
                 unlocked_vigors.append(item_id)
-                # Newly collected Vigors join the collection; equip only at SAFE/Hub.
-                if equipped_vigors.size() < 2:
-                    run_model.call("equip_vigor", item_id)
-                    equipped_vigors = run_model.get("equipped_vigors").duplicate()
-                    if equipped_vigors.size() == 1:
-                        current_vigor_id = item_id
+                # Newly collected Vigors join the collection; equip only at SAFEZONE/Hub.
                 volt_unlocked = not equipped_vigors.is_empty()
                 _show_notice("%s VIGOR COLLECTED" % Arsenal.vigor_name(item_id).to_upper())
             else:
@@ -1617,8 +1609,8 @@ func _read_profile() -> Dictionary:
         return {}
     var parsed: Variant = JSON.parse_string(file.get_as_text())
     file.close()
-    # v0.7.x profile data predates explicit checkpoint activation and the
-    # separate skill sanctum. Reset once during pre-1.0 development.
+    # Pre-v8 profiles do not contain independent collection/loadout data.
+    # Reset once during pre-1.0 development to avoid ambiguous inventory state.
     if not parsed is Dictionary or int(parsed.get("profile_version", 0)) != RunModel.SAVE_VERSION:
         return {}
     return parsed
