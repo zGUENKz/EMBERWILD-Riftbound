@@ -38,11 +38,9 @@ var checkpoint_activated: bool = false
 var boss_defeated: bool = false
 var save_point_id: String = ""
 var run_active: bool = false
-var rng := RandomNumberGenerator.new()
 
 func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     seed_value = run_seed if run_seed >= 0 else int(Time.get_unix_time_from_system()) ^ randi()
-    rng.seed = seed_value
     map_seed_value = seed_value
     stage_index = clampi(selected_stage, 0, STAGE_DATA.size() - 1)
     run_currency = 0
@@ -440,7 +438,6 @@ func complete_stage() -> bool:
     boss_skill_point_awarded = false
     miniboss_vigor_claimed = false
     save_point_id = ""
-    rng.seed = rng.randi()
     _build_stage_graph()
     current_room_id = "entrance"
     return true
