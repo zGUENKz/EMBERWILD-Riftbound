@@ -18,7 +18,6 @@ var move_vector := Vector2.ZERO
 var joystick: Control
 var world_root: Node3D
 var enemies: Array = []
-var breakable_props: Array[Node3D] = []
 var player_facing := Vector3(0.0, 0.0, -1.0)
 var player_health := 100
 var player_invulnerability := 0.0
@@ -249,6 +248,9 @@ func _spawn_enemy(at: Vector3) -> void:
     enemy.position = at
     add_child(enemy)
     enemies.append(enemy)
+
+func get_breakable_props() -> Array[Node3D]:
+    return []
 
 func enemy_defeated(enemy: Node3D) -> void:
     enemies.erase(enemy)
