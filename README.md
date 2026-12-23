@@ -11,7 +11,7 @@ The authoritative design brief is [`docs/GAME_DESIGN_V2.md`](docs/GAME_DESIGN_V2
 ## Current implementation status
 - Godot 4.8 Stable, GL Compatibility renderer, landscape Android.
 - The main menu's **ENTER CLOUDREACH** button launches the 3D Cloudreach roguelite directly. The legacy 2D camp/extraction campaign has been retired from the application startup and is no longer an available gameplay mode.
-- Cloudreach's current prototype has seven overworld traversal/encounter regions. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops, moves the travelling merchant and relocates the roaming miniboss to a different valid room in the same district. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
+- Cloudreach's current prototype has eight traversal/encounter room nodes. The post-boss Rift Sanctum is a single dedicated portal-loaded scene that also serves as the central Hub; no Hub portal or Sanctum room exists at campaign start. Each new run and each SAFE rest randomizes destructible positions/types/drops, moves the travelling merchant and relocates the roaming miniboss to a different valid room in the same district. SAFE rest restores ordinary enemies and containers; defeated bosses remain defeated until death.
 - The current layout is still an early prototype. The first post-boss Portal now opens the central Rift Sanctum Hub; it is not a walkable overworld room. The Hub is unavailable until the first boss is defeated and is the post-boss save point.
 - Bird's Eye Sniper Rifle provides a weapon-specific tactical view: the orthographic camera smoothly expands from 17 to 22 units (about 29% more visible battlefield) while it is active, then returns to normal framing when another firearm is selected. Its projectile lifetime is extended to support the longer sightline; this behavior has been physically confirmed on Android.
 - Common combat drops (currency, health, ammunition, Salts and Boss Sigils) gently magnetize toward the player within a short radius, accelerating as they approach. Firearm and Vigor drops deliberately remain stationary so the player's two-slot swap interaction is preserved.
@@ -49,6 +49,13 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Broad atmospheric inspiration only; no copied characters, locations, logos or game assets.
 - Free tools and no mandatory network services.
 
+
+### v0.9.4 foundation and persistence hardening
+- Centralized campaign stage names, room IDs, graph edges, merchant/miniboss sockets, room positions, tints and corridor definitions in one stage data catalog.
+- Routed active roguelite checkpoint persistence through a dedicated save store with temporary writes, last-known-good backup rotation and corrupt-primary recovery.
+- Hardened Continue validation for stage bounds, SAFE/Sanctum save-point rules, collection IDs, two-slot equipment and per-item upgrade ownership.
+- Corrected Sanctum continuation so it remains a valid save point even if the player never rested at the earlier SAFE checkpoint.
+- Kept locked firearm/Vigor touch controls hidden until unlocked and expanded the smoke suite to 353 passing checks.
 
 ### v0.9.0 encounter spawning
 - Fixed the v0.8.9 enemy-script parse error that prevented the 3D enemy script from loading.
