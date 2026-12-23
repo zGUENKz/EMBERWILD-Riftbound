@@ -26,7 +26,7 @@ Download the latest version from [GitHub Releases](https://github.com/zGUENKz/EM
 
 ## Controls
 **Cloudreach Run**
-- Move: on-screen analog joystick / WASD / arrow keys.
+- Move: on-screen analog joystick / WASD / arrow keys. On mobile, partial stick pressure gives a variable walking pace and pushing close to the rim automatically ramps into a sprint. On PC, sustained directional input automatically changes from walking to sprinting after about 1.2 seconds; releasing movement resets the timer. Acceleration and deceleration are smoothed, and neither mode needs a separate sprint button.
 - Melee: MELEE button / Space (available from the start).
 - Dodge: DODGE touch button / Shift. A short directional dash grants brief invulnerability and has a cooldown; move the joystick while pressing Dodge to choose its direction, or dodge in the current facing direction while stationary.
 - Interact: contextual SHOP / SAFE / SANCTUM / ARMORY / ENTER SANCTUM / LEAVE SANCTUM button / E (merchant, checkpoint, post-boss Hub and portal).
@@ -74,3 +74,8 @@ All music and SFX playback is intentionally disabled at the user's request. Do n
 - Added a directional dodge action with collision-respecting CharacterBody3D movement, brief invulnerability and a cooldown.
 - Added a compact DODGE touch button for Android and Shift for desktop; dodge direction follows the movement stick or current facing when stationary.
 - Added automated coverage for touch availability, cooldown gating, invulnerability and camera-relative direction.
+
+### Cloudreach movement refinement
+- Added pressure-sensitive analog movement: light joystick deflection walks at a proportional pace, while near-full deflection blends into sprint without a separate button.
+- Desktop directional movement begins at walk speed and automatically sprints after 1.2 seconds of continuous movement; releasing movement resets the timer.
+- Acceleration/deceleration are smoothed and the HUD indicates WALK or RUN. This is a minor movement refinement and remains within v0.9.2.
