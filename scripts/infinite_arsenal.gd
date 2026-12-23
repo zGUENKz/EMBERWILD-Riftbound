@@ -78,9 +78,19 @@ static func vigor_upgraded(id: String, rank: int) -> Dictionary:
     power["radius"] = float(power.get("radius", 5.0)) + float(level) * 0.35
     power["cooldown"] = maxf(1.0, float(power.get("cooldown", 4.0)) * (1.0 - 0.04 * float(level)))
     power["control_duration"] = 1.0 + float(level) * 0.35
-    # Rank III converts the Vigor into a stronger placed/area-control variant.
+    power["burn_duration"] = 3.4 + float(level) * 0.6
+    power["launch_height"] = 6.5 + float(level) * 0.75
+    power["pull_strength"] = 1.2 + float(level) * 0.4
+    power["chain_targets"] = 1 + level * 2
+    # Rank III converts each Vigor into its own placed crowd-control variant.
     power["trap_variant"] = level >= 3
-    power["chain_targets"] = 1 + level
+    match id:
+        "possession":
+            power["control_duration"] = 4.0 + float(level) * 0.75
+        "murder_of_crows":
+            power["control_duration"] = 1.55 + float(level) * 0.45
+        "shock_jockey":
+            power["chain_targets"] = 1 + level * 2
     return power
 
 static func firearm_name(id: String) -> String:
