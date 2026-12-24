@@ -417,12 +417,25 @@ func _show_toast(message: String) -> void:
 		toast_timer.start()
 
 func _fire_weapon() -> void:
+	if selected_weapon >= weapons.size():
+		_show_toast("NO FIREARM EQUIPPED IN THIS SLOT")
+		return
 	if ammo <= 0:
 		_show_toast("MAGAZINE EMPTY  ·  RELOAD PREVIEW")
 		return
 	ammo -= 1
 	_refresh_all()
 	_show_toast("FIRE  ·  MOCK SHOT REGISTERED")
+
+func _reload_preview() -> void:
+	var loaded := mini(12 - ammo, reserve_ammo)
+	if loaded <= 0:
+		_show_toast("RELOAD UNAVAILABLE")
+		return
+	ammo += loaded
+	reserve_ammo -= loaded
+	_refresh_all()
+	_show_toast("RELOAD  ·  %d ROUNDS" % loaded)
 
 func _select_weapon(index: int) -> void:
 	if index >= weapons.size():
@@ -503,6 +516,8 @@ func _cast_vigor() -> void:
 
 func _toggle_scenario_panel() -> void:
 	scenario_panel.visible = not scenario_panel.visible
+	if scenario_panel.visible:
+		pause_panel.visible = false
 
 func _toggle_pause_panel() -> void:
 	pause_panel.visible = not pause_panel.visible
