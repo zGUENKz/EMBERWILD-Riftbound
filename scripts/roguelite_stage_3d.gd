@@ -1328,8 +1328,8 @@ func _refresh_run_ui() -> void:
         reload_button.visible = not interaction_open and (can_reload or reload_in_progress)
         reload_button.disabled = reload_in_progress or not can_reload
         reload_button.text = "LOADING" if reload_in_progress else "RELOAD"
-        firearm_cycle_button.text = "HOLD GUN" if _has_pending_full_equipment_pickup("firearm") else "GUN"
-        vigor_cycle_button.text = "HOLD VIGOR" if _has_pending_full_equipment_pickup("vigor") else "VIGOR"
+        firearm_cycle_button.text = "HOLD · REPLACE" if _has_pending_full_equipment_pickup("firearm") else "WEAPON  ↻"
+        vigor_cycle_button.text = "HOLD · REPLACE" if _has_pending_full_equipment_pickup("vigor") else "VIGOR  ↻"
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
@@ -1503,7 +1503,7 @@ func _has_pending_full_equipment_pickup(kind: String) -> bool:
 
 func _on_firearm_cycle_button_down() -> void:
     firearm_hold_consumed = false
-    if _has_pending_full_equipment_pickup("firearm") and is_instance_valid(firearm_hold_timer):
+    if not interaction_open and _has_pending_full_equipment_pickup("firearm") and is_instance_valid(firearm_hold_timer):
         firearm_hold_timer.start()
 
 func _on_firearm_cycle_button_up() -> void:
@@ -1524,7 +1524,7 @@ func _on_firearm_hold_timeout() -> void:
 
 func _on_vigor_cycle_button_down() -> void:
     vigor_hold_consumed = false
-    if _has_pending_full_equipment_pickup("vigor") and is_instance_valid(vigor_hold_timer):
+    if not interaction_open and _has_pending_full_equipment_pickup("vigor") and is_instance_valid(vigor_hold_timer):
         vigor_hold_timer.start()
 
 func _on_vigor_cycle_button_up() -> void:
@@ -1602,8 +1602,8 @@ func _close_interaction() -> void:
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = false
     if is_instance_valid(interact_button):
-        interact_button.visible = true
-        interact_button.disabled = interaction_target.is_empty()
+        interact_button.visible = not interaction_target.is_empty()
+        interact_button.disabled = not interact_button.visible
     _refresh_run_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
