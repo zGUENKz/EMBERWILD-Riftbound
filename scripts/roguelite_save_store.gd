@@ -63,8 +63,7 @@ static func load_profile(path: String, expected_version: int) -> Dictionary:
     if not primary.is_empty():
         return primary
 
-    var backup_path := path + ".bak"
-    var backup := _read_valid_profile(backup_path, expected_version)
+    var backup := load_backup_profile(path, expected_version)
     if not backup.is_empty():
         push_warning("Primary roguelite save is invalid; recovered the last valid backup.")
         return backup
@@ -72,6 +71,13 @@ static func load_profile(path: String, expected_version: int) -> Dictionary:
     if FileAccess.file_exists(path):
         push_warning("Roguelite save and backup are invalid; starting a fresh campaign.")
     return {}
+
+## Exposes the last-known-good snapshot so the run model can try it when the
+## primary JSON is valid but fails semantic checkpoint validation.
+static func load_backup_profile(path: String, expected_version: int) -> Dictionary:
+    if path.strip_edges().is_empty() or expected_version <= 0:
+        return {}
+    return _read_valid_profile(path + ".bak", expected_version)
 
 static func _read_valid_profile(path: String, expected_version: int) -> Dictionary:
     if not FileAccess.file_exists(path):
