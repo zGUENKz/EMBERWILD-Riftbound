@@ -38,125 +38,165 @@ func _build_mobile_ui() -> void:
 	layer.layer = 20
 	add_child(layer)
 
-	# Upper-left vitals card: dark glass, brass frame and readable segmented meters.
+	# Reference layout: portrait + HP/MP at upper left.
 	var vitals := _panel()
-	vitals.anchor_left = 0.025
-	vitals.anchor_right = 0.405
+	vitals.anchor_left = 0.018
+	vitals.anchor_right = 0.335
 	vitals.anchor_top = 0.035
-	vitals.anchor_bottom = 0.285
-	vitals.add_theme_stylebox_override("panel", _frame_style(Color("#0a1a22", 0.94), HUD_BRASS, 2, 5))
+	vitals.anchor_bottom = 0.225
+	vitals.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.94), HUD_BRASS, 1, 2))
 	layer.add_child(vitals)
+	var vitals_row := HBoxContainer.new()
+	vitals_row.add_theme_constant_override("separation", 5)
+	vitals.add_child(vitals_row)
+	var portrait := _panel()
+	portrait.custom_minimum_size = Vector2(48, 48)
+	portrait.add_theme_stylebox_override("panel", _frame_style(Color("#182630"), HUD_BRASS, 2, 22))
+	vitals_row.add_child(portrait)
+	var portrait_mark := _make_label("✦", 24, Color("#d99a9b"))
+	portrait_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	portrait_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	portrait.add_child(portrait_mark)
 	var vitals_stack := VBoxContainer.new()
+	vitals_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vitals_stack.add_theme_constant_override("separation", 3)
-	vitals.add_child(vitals_stack)
-	var identity := HBoxContainer.new()
-	identity.add_child(_make_label("FIELD STATUS", 8, HUD_BRASS))
-	var identity_spacer := Control.new()
-	identity_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity.add_child(identity_spacer)
-	identity.add_child(_make_label("01  /  PATHFINDER", 6, MUTED))
-	vitals_stack.add_child(identity)
-	hp_value = _make_label("HEALTH  100 / 100", 7, IVORY)
+	vitals_row.add_child(vitals_stack)
+	var name_row := HBoxContainer.new()
+	name_row.add_child(_make_label("PATHFINDER", 7, IVORY))
+	var name_spacer := Control.new()
+	name_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_row.add_child(name_spacer)
+	name_row.add_child(_make_label("LV. 12", 6, HUD_BRASS))
+	vitals_stack.add_child(name_row)
+	hp_value = _make_label("HP   850 / 1000", 7, IVORY)
 	vitals_stack.add_child(hp_value)
-	var hp_bar := _meter(Color("#bd6659"))
+	var hp_bar := _meter(Color("#b94f55"))
 	hp_bar.name = "HealthMeter"
+	hp_bar.custom_minimum_size.y = 7
 	vitals_stack.add_child(hp_bar)
-	shield_value = _make_label("SHIELD  100 / 100", 7, Color("#91d5d5"))
+	shield_value = _make_label("MP   120 / 150", 7, Color("#b9d7ed"))
 	vitals_stack.add_child(shield_value)
-	var shield_bar := _meter(Color("#55aeb7"))
-	shield_bar.name = "ShieldMeter"
-	vitals_stack.add_child(shield_bar)
+	var mp_bar := _meter(Color("#477fba"))
+	mp_bar.name = "ManaMeter"
+	mp_bar.custom_minimum_size.y = 7
+	vitals_stack.add_child(mp_bar)
 
-	# Upper-right identity plaque and pause control.
-	var title_plate := _panel()
-	title_plate.anchor_left = 0.60
-	title_plate.anchor_right = 0.865
-	title_plate.anchor_top = 0.035
-	title_plate.anchor_bottom = 0.15
-	title_plate.add_theme_stylebox_override("panel", _frame_style(Color("#0a1a22", 0.88), Color("#547f82"), 1, 3))
-	layer.add_child(title_plate)
-	var title_stack := VBoxContainer.new()
-	title_stack.add_theme_constant_override("separation", 0)
-	title_stack.add_child(_make_label("EMBERWILD", 10, IVORY))
-	var subtitle := _make_label("RIFTBOUND  /  FIELD TEST", 6, HUD_BRASS)
-	title_stack.add_child(subtitle)
-	title_plate.add_child(title_stack)
+	# Upper-right minimap with a brass cartographic frame.
+	var map_panel := _panel()
+	map_panel.anchor_left = 0.855
+	map_panel.anchor_right = 0.982
+	map_panel.anchor_top = 0.035
+	map_panel.anchor_bottom = 0.315
+	map_panel.add_theme_stylebox_override("panel", _frame_style(Color("#081a27", 0.90), HUD_BRASS, 1, 3))
+	layer.add_child(map_panel)
+	var map_stack := VBoxContainer.new()
+	map_stack.add_theme_constant_override("separation", 0)
+	map_panel.add_child(map_stack)
+	var compass := _make_label("       N", 6, HUD_BRASS)
+	compass.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_stack.add_child(compass)
+	var map_art := _make_label("  ╱───╲\n╱  ◆  ├─╮\n├─╮  ╱  │\n│ ╰─┤  ◆\n╰───╯", 8, Color("#8cc8d7"))
+	map_art.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_art.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	map_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_stack.add_child(map_art)
 
-	var menu_button := _make_button("Ⅱ", Vector2(27, 27), HUD_BRASS)
-	menu_button.anchor_left = 1.0
-	menu_button.anchor_right = 1.0
-	menu_button.anchor_top = 0.035
-	menu_button.anchor_bottom = 0.035
-	menu_button.position = Vector2(-37, 0)
-	menu_button.pressed.connect(_toggle_menu)
-	layer.add_child(menu_button)
+	# Quest tracker sits directly below the minimap, as in the supplied concept.
+	var quest_panel := _panel()
+	quest_panel.anchor_left = 0.755
+	quest_panel.anchor_right = 0.982
+	quest_panel.anchor_top = 0.335
+	quest_panel.anchor_bottom = 0.585
+	quest_panel.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.91), Color("#806846"), 1, 2))
+	layer.add_child(quest_panel)
+	var quest_stack := VBoxContainer.new()
+	quest_stack.add_theme_constant_override("separation", 3)
+	quest_panel.add_child(quest_stack)
+	quest_stack.add_child(_make_label("◇  MAIN QUEST", 7, HUD_BRASS))
+	quest_stack.add_child(_make_label("Investigate the\nGrand Spire", 7, IVORY))
+	quest_stack.add_child(_make_label("◇  SIDE QUEST", 7, HUD_BRASS))
+	quest_stack.add_child(_make_label("Find the Lost Archive", 6, IVORY))
 
-	# Lower-left weapon and Vigor readout, visually separated from movement input.
-	var loadout := _panel()
-	loadout.anchor_left = 0.025
-	loadout.anchor_right = 0.36
-	loadout.anchor_top = 0.715
-	loadout.anchor_bottom = 0.925
-	loadout.add_theme_stylebox_override("panel", _frame_style(Color("#0a1a22", 0.91), HUD_BRASS, 1, 4))
-	layer.add_child(loadout)
-	var loadout_stack := VBoxContainer.new()
-	loadout_stack.add_theme_constant_override("separation", 4)
-	loadout.add_child(loadout_stack)
-	var loadout_heading := _make_label("EQUIPPED  /  LOADOUT", 6, MUTED)
-	loadout_stack.add_child(loadout_heading)
-	weapon_value = _make_label("01   SKY-HOOK", 8, IVORY)
-	loadout_stack.add_child(weapon_value)
-	vigor_value = _make_label("VIGOR  DEVIL'S KISS", 7, HUD_RIFT)
-	loadout_stack.add_child(vigor_value)
+	# Vigor ability strip: four jewel-like slots anchored bottom-left.
+	var vigor_panel := _panel()
+	vigor_panel.anchor_left = 0.018
+	vigor_panel.anchor_right = 0.455
+	vigor_panel.anchor_top = 0.755
+	vigor_panel.anchor_bottom = 0.982
+	vigor_panel.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.93), HUD_BRASS, 1, 3))
+	layer.add_child(vigor_panel)
+	var vigor_stack := VBoxContainer.new()
+	vigor_stack.add_theme_constant_override("separation", 2)
+	vigor_panel.add_child(vigor_stack)
+	var vigor_heading := HBoxContainer.new()
+	vigor_heading.add_child(_make_label("ABILITY & VIGOR", 6, HUD_BRASS))
+	var vigor_spacer := Control.new()
+	vigor_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vigor_heading.add_child(vigor_spacer)
+	vigor_heading.add_child(_make_label("3 / 3", 6, IVORY))
+	vigor_stack.add_child(vigor_heading)
+	var vigor_slots := HBoxContainer.new()
+	vigor_slots.add_theme_constant_override("separation", 5)
+	vigor_stack.add_child(vigor_slots)
+	for slot in ["✧\nQ", "✦\nW", "✧\nE", "✥\nR"]:
+		var gem := _make_button(slot, Vector2(38, 42), HUD_RIFT)
+		gem.add_theme_font_size_override("font_size", 12)
+		gem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gem.pressed.connect(_demo_vigor)
+		vigor_slots.add_child(gem)
 
-	# Analog movement stays on the left; add a small label plaque above it.
+	# Mobile movement control remains at lower-left, offset to avoid the Vigor tray.
 	joystick = Control.new()
 	joystick.name = "HUDTestJoystick"
 	joystick.set_script(load("res://scripts/analog_joystick.gd"))
 	joystick.move_changed.connect(_on_joystick_changed)
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	joystick.size = Vector2(118, 118)
-	joystick.position = Vector2(5, -112)
+	joystick.size = Vector2(92, 92)
+	joystick.position = Vector2(5, -102)
 	layer.add_child(joystick)
-	var move_label := _make_label("MOVEMENT", 6, HUD_BRASS)
-	move_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	move_label.position = Vector2(31, -15)
-	layer.add_child(move_label)
 
-	# Action cluster: high-contrast glass buttons with individual accent colors.
-	var actions := HBoxContainer.new()
-	actions.anchor_left = 1.0
-	actions.anchor_right = 1.0
-	actions.anchor_top = 1.0
-	actions.anchor_bottom = 1.0
-	actions.position = Vector2(-210, -63)
-	actions.size = Vector2(202, 55)
-	actions.add_theme_constant_override("separation", 4)
-	layer.add_child(actions)
-	var interact := _make_button("USE", Vector2(45, 45), Color("#77b7b4"))
-	interact.pressed.connect(func() -> void: _show_status("INTERACTION PROMPT  /  PREVIEW"))
-	actions.add_child(interact)
-	var fire := _make_button("FIRE", Vector2(45, 45), Color("#d18b65"))
-	fire.pressed.connect(func() -> void: _show_status("WEAPON ACTION  /  UI PREVIEW"))
-	actions.add_child(fire)
-	var vigor := _make_button("VIGOR", Vector2(52, 45), HUD_RIFT)
-	vigor.pressed.connect(_demo_vigor)
-	actions.add_child(vigor)
-	var swap := _make_button("SWAP", Vector2(45, 45), HUD_BRASS)
-	swap.pressed.connect(_cycle_weapon)
-	actions.add_child(swap)
+	# Right-hand weapon/action cluster mirrors the large weapon button in the concept.
+	var action_cluster := VBoxContainer.new()
+	action_cluster.anchor_left = 1.0
+	action_cluster.anchor_right = 1.0
+	action_cluster.anchor_top = 1.0
+	action_cluster.anchor_bottom = 1.0
+	action_cluster.position = Vector2(-104, -103)
+	action_cluster.size = Vector2(96, 96)
+	action_cluster.add_theme_constant_override("separation", 3)
+	layer.add_child(action_cluster)
+	var weapon_button := _make_button("⚔", Vector2(62, 62), HUD_BRASS)
+	weapon_button.add_theme_font_size_override("font_size", 25)
+	weapon_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	weapon_button.pressed.connect(_cycle_weapon)
+	action_cluster.add_child(weapon_button)
+	var weapon_caption := _make_label("WEAPON  /  SWAP", 6, IVORY)
+	weapon_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_cluster.add_child(weapon_caption)
+	var action_row := HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 3)
+	action_cluster.add_child(action_row)
+	var fire := _make_button("FIRE", Vector2(43, 22), Color("#bd705e"))
+	fire.pressed.connect(func() -> void: _show_status("WEAPON ACTION  /  PREVIEW"))
+	action_row.add_child(fire)
+	var interact := _make_button("E  USE", Vector2(43, 22), Color("#6faaa7"))
+	interact.pressed.connect(func() -> void: _show_status("INTERACTION  /  PREVIEW"))
+	action_row.add_child(interact)
 
-	status_value = _make_label("CLOUDREACH  •  EXPLORATION PREVIEW", 6, IVORY)
-	status_value.anchor_left = 0.37
-	status_value.anchor_right = 0.72
-	status_value.anchor_top = 0.94
-	status_value.anchor_bottom = 0.99
+	var status_plate := _panel()
+	status_plate.anchor_left = 0.43
+	status_plate.anchor_right = 0.72
+	status_plate.anchor_top = 0.945
+	status_plate.anchor_bottom = 0.99
+	status_plate.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.82), Color("#806846"), 1, 2))
+	layer.add_child(status_plate)
+	status_value = _make_label("CLOUDREACH  •  EXPLORATION", 6, IVORY)
 	status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layer.add_child(status_value)
+	status_plate.add_child(status_value)
 
-	# Pause overlay is intentionally self-contained and never touches production menus.
+	# Pause menu uses the same dark navy / antique brass treatment.
 	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.035, 0.045, 0.84)
+	shade.color = Color(0.008, 0.018, 0.03, 0.86)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.visible = false
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -165,31 +205,36 @@ func _build_mobile_ui() -> void:
 	menu_panel = _panel()
 	menu_panel.anchor_left = 0.32
 	menu_panel.anchor_right = 0.68
-	menu_panel.anchor_top = 0.20
-	menu_panel.anchor_bottom = 0.82
+	menu_panel.anchor_top = 0.16
+	menu_panel.anchor_bottom = 0.86
 	menu_panel.visible = false
 	menu_panel.process_mode = Node.PROCESS_MODE_ALWAYS
-	menu_panel.add_theme_stylebox_override("panel", _frame_style(Color("#0a1b24", 0.98), HUD_BRASS, 2, 6))
+	menu_panel.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.98), HUD_BRASS, 2, 3))
 	layer.add_child(menu_panel)
 	var menu_content := VBoxContainer.new()
-	menu_content.add_theme_constant_override("separation", 5)
+	menu_content.add_theme_constant_override("separation", 4)
 	menu_panel.add_child(menu_content)
-	var menu_title := _make_label("FIELD MENU", 11, IVORY)
+	var menu_title := _make_label("EMBERWILD", 13, IVORY)
 	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_content.add_child(menu_title)
-	var menu_subtitle := _make_label("CLOUDREACH  /  PAUSED", 6, HUD_BRASS)
+	var menu_subtitle := _make_label("RIFTBOUND", 7, HUD_BRASS)
 	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_content.add_child(menu_subtitle)
-	var rule := ColorRect.new()
-	rule.custom_minimum_size = Vector2(0, 1)
-	rule.color = HUD_BRASS
-	menu_content.add_child(rule)
-	for item in ["INVENTORY", "MAP / QUEST", "VIGOR LOADOUT", "SETTINGS", "RESUME"]:
-		var entry := _make_button(item, Vector2(0, 24), HUD_BRASS)
+	for item in ["RESUME", "INVENTORY", "MAP / QUEST", "SETTINGS", "SAVE GAME", "EXIT TO MAIN MENU"]:
+		var entry := _make_button(item, Vector2(0, 22), HUD_BRASS)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		entry.pressed.connect(_menu_item.bind(item))
+		entry.pressed.connect(_menu_item.bind("RESUME" if item == "RESUME" else item))
 		menu_content.add_child(entry)
 	menu_panel.set_meta("shade", shade)
+
+	var menu_button := _make_button("Ⅱ", Vector2(25, 25), HUD_BRASS)
+	menu_button.anchor_left = 0.5
+	menu_button.anchor_right = 0.5
+	menu_button.anchor_top = 0.025
+	menu_button.anchor_bottom = 0.025
+	menu_button.position = Vector2(-12, 0)
+	menu_button.pressed.connect(_toggle_menu)
+	layer.add_child(menu_button)
 
 func _meter(fill_color: Color) -> ProgressBar:
 	var meter := ProgressBar.new()
