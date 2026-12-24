@@ -81,6 +81,29 @@ func _run() -> void:
 
     var run_model_script: GDScript = load("res://scripts/roguelite_run.gd")
     if run_model_script != null:
+        # A schema-valid but semantically invalid primary must not hide a
+        # valid last-known-good checkpoint. Exercise the same recovery path
+        # used by the active 3D campaign startup.
+        var lifecycle_source: RefCounted = run_model_script.new()
+        lifecycle_source.call("begin_run", 90101, 0)
+        lifecycle_source.call("add_run_item", "broadsider_pistol")
+        lifecycle_source.set("current_room_id", "checkpoint")
+        lifecycle_source.call("activate_checkpoint")
+        var valid_lifecycle_snapshot: Dictionary = lifecycle_source.call("checkpoint_save_data")
+        _expect(ProfileStore.save_profile(save_test_path, valid_lifecycle_snapshot, 9), "Lifecycle recovery fixture writes a valid SAFE checkpoint")
+        var invalid_primary_snapshot: Dictionary = valid_lifecycle_snapshot.duplicate(true)
+        invalid_primary_snapshot["current_room_id"] = "rift_sanctum"
+        _expect(ProfileStore.save_profile(save_test_path, invalid_primary_snapshot, 9), "Lifecycle recovery fixture writes a schema-valid but semantically invalid primary")
+        var invalid_primary_model: RefCounted = run_model_script.new()
+        var invalid_primary_data: Dictionary = ProfileStore.load_profile(save_test_path, 9)
+        _expect(not bool(invalid_primary_model.call("load_checkpoint_data", invalid_primary_data)), "Run model rejects a schema-valid primary with mismatched save-point state")
+        var backup_lifecycle_data: Dictionary = ProfileStore.load_backup_profile(save_test_path, 9)
+        var recovered_lifecycle_model: RefCounted = run_model_script.new()
+        _expect(not backup_lifecycle_data.is_empty() and bool(recovered_lifecycle_model.call("load_checkpoint_data", backup_lifecycle_data)), "Continue can recover the last-known-good SAFE checkpoint after semantic primary rejection")
+        _expect(int(recovered_lifecycle_model.get("seed_value")) == 90101 and str(recovered_lifecycle_model.get("current_room_id")) == "checkpoint", "Recovered checkpoint preserves its original seed and safe room")
+        for test_path in [save_test_absolute, save_test_backup_absolute, save_test_temp_absolute]:
+            if FileAccess.file_exists(test_path):
+                DirAccess.remove_absolute(test_path)
         var legacy_profile_model: RefCounted = run_model_script.new()
         _expect(legacy_profile_model.call("get_stage_count") == 4, "Boss progression reward pool has a bounded next-stage range")
         _expect(legacy_profile_model.call("get_zone_firearm_pool", 1).has("machine_gun") and legacy_profile_model.call("get_zone_firearm_pool", 1).has("china_broom_shotgun"), "Boss firearm rewards can draw only from the next stage firearm pool")

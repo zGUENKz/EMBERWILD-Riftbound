@@ -110,10 +110,20 @@ func get_breakable_props() -> Array[Node3D]:
 func _ready() -> void:
     run_model = RunModel.new()
     var profile := _read_profile()
-    if profile.is_empty():
+    var profile_loaded := false
+    if not profile.is_empty():
+        profile_loaded = bool(run_model.call("load_checkpoint_data", profile))
+    # JSON/schema validity is not enough: a profile may still violate the
+    # campaign's SAFE/Sanctum checkpoint rules. Try the last-known-good
+    # snapshot before falling back to a fresh campaign.
+    if not profile_loaded:
+        var backup_profile := _read_backup_profile()
+        if not backup_profile.is_empty():
+            profile = backup_profile
+            profile_loaded = bool(run_model.call("load_checkpoint_data", backup_profile))
+    if not profile_loaded:
+        profile = {}
         run_model.call("begin_run")
-    else:
-        run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
     room_centers = run_model.get("room_centers").duplicate(true)
     room_sizes = run_model.get("room_sizes").duplicate(true)
@@ -2196,8 +2206,10 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
 
 func _read_profile() -> Dictionary:
     # Pre-v8 profiles are intentionally rejected during pre-1.0 development.
-    # A valid backup is used automatically if the primary profile is corrupt.
     return ProfileStore.load_profile(PROFILE_PATH, RunModel.SAVE_VERSION)
+
+func _read_backup_profile() -> Dictionary:
+    return ProfileStore.load_backup_profile(PROFILE_PATH, RunModel.SAVE_VERSION)
 
 func _save_profile() -> void:
     if not run_model.call("can_save_here"):
