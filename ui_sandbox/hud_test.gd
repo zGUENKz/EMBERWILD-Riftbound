@@ -181,8 +181,8 @@ func _build_hud() -> void:
 	joystick.set_script(load("res://ui_sandbox/hud_test_joystick.gd"))
 	joystick.anchor_left = 0.025
 	joystick.anchor_right = 0.025
-	joystick.anchor_top = 0.69
-	joystick.anchor_bottom = 0.69
+	joystick.anchor_top = 0.665
+	joystick.anchor_bottom = 0.665
 	joystick.offset_right = 88
 	joystick.offset_bottom = 88
 	add_child(joystick)
@@ -236,7 +236,7 @@ func _build_hud() -> void:
 	cast.pressed.connect(_cast_vigor)
 	var dodge := _action_button("DODGE", Vector2(41, 41), TEAL, Vector2(0.755, 0.865))
 	dodge.pressed.connect(func() -> void: _show_toast("DODGE  ·  INPUT PREVIEW"))
-	var melee := _action_button("MELEE", Vector2(39, 39), BRASS, Vector2(0.865, 0.925))
+	var melee := _action_button("MELEE", Vector2(39, 39), BRASS, Vector2(0.865, 0.90))
 	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
 
 	interact_button = _button("INTERACT", Vector2(76, 22), TEAL)
