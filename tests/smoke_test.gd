@@ -179,6 +179,27 @@ func _run() -> void:
         _expect(observed_layout_variants.size() == 3, "Seed sweep exercises all three procedural route topologies")
         _expect(run_model.call("get_zone_firearm_pool") == ["broadsider_pistol"], "Zone 1 Early Game restricts firearm drops to the Broadsider Pistol")
         _expect(run_model.call("get_zone_vigor_pool").size() == 2 and "devils_kiss" in run_model.call("get_zone_vigor_pool") and "possession" in run_model.call("get_zone_vigor_pool"), "Zone 1 Early Game restricts Vigor drops to Devil's Kiss and Possession")
+        var loot_table_script: GDScript = load("res://scripts/roguelite_loot_table.gd")
+        var loot_rng := RandomNumberGenerator.new()
+        loot_rng.seed = 881122
+        var normal_min := 999
+        var normal_max := 0
+        var miniboss_min := 999
+        var miniboss_max := 0
+        for roll_index in range(1000):
+            var normal_amount := int(loot_table_script.roll_currency_amount(0, loot_rng, "enemy"))
+            var container_amount := int(loot_table_script.roll_currency_amount(0, loot_rng, "container"))
+            var miniboss_amount := int(loot_table_script.roll_currency_amount(0, loot_rng, "miniboss"))
+            normal_min = mini(normal_min, mini(normal_amount, container_amount))
+            normal_max = maxi(normal_max, maxi(normal_amount, container_amount))
+            miniboss_min = mini(miniboss_min, miniboss_amount)
+            miniboss_max = maxi(miniboss_max, miniboss_amount)
+        _expect(normal_min >= 1 and normal_max <= 100, "Zone 1 ordinary enemy and container currency rolls stay within 1-100")
+        _expect(miniboss_min >= 50 and miniboss_max <= 100, "Zone 1 miniboss currency rolls stay within 50-100")
+        _expect(int(loot_table_script.roll_currency_amount(0, loot_rng, "boss")) == 100, "Boss always drops exactly 100 currency")
+        var later_currency_caps := [100, 150, 200, 250]
+        for currency_stage in range(4):
+            _expect(int(loot_table_script.currency_ceiling(currency_stage)) == later_currency_caps[currency_stage], "Stage %d currency ceiling is progression-bounded" % (currency_stage + 1))
         run_model.call("begin_run", 424242, 1)
         var zone_two_firearms: Array = run_model.call("get_zone_firearm_pool")
         var zone_two_vigors: Array = run_model.call("get_zone_vigor_pool")
