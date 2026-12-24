@@ -126,16 +126,16 @@ func _build_mobile_ui() -> void:
 	joystick.anchor_top = 1.0
 	joystick.anchor_bottom = 1.0
 	joystick.offset_left = 0
-	joystick.offset_right = 96
-	joystick.offset_top = -106
+	joystick.offset_right = 124
+	joystick.offset_top = -134
 	joystick.offset_bottom = -10
 	layer.add_child(joystick)
 
 	# Vigor slots sit to the right of the movement pad, with 44px touch targets.
 	var vigor_panel := _panel()
-	vigor_panel.anchor_left = 0.245
-	vigor_panel.anchor_right = 0.685
-	vigor_panel.anchor_top = 0.785
+	vigor_panel.anchor_left = 0.29
+	vigor_panel.anchor_right = 0.72
+	vigor_panel.anchor_top = 0.73
 	vigor_panel.anchor_bottom = 0.982
 	vigor_panel.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.94), HUD_BRASS, 1, 3))
 	layer.add_child(vigor_panel)
@@ -164,7 +164,7 @@ func _build_mobile_ui() -> void:
 	var action_panel := _panel()
 	action_panel.anchor_left = 0.705
 	action_panel.anchor_right = 0.982
-	action_panel.anchor_top = 0.765
+	action_panel.anchor_top = 0.73
 	action_panel.anchor_bottom = 0.982
 	action_panel.add_theme_stylebox_override("panel", _frame_style(Color("#081521", 0.92), HUD_BRASS, 1, 3))
 	layer.add_child(action_panel)
@@ -205,8 +205,8 @@ func _build_mobile_ui() -> void:
 	status_value = _make_label("CLOUDREACH  •  EXPLORATION", 7, IVORY)
 	status_value.anchor_left = 0.38
 	status_value.anchor_right = 0.66
-	status_value.anchor_top = 0.955
-	status_value.anchor_bottom = 0.995
+	status_value.anchor_top = 0.15
+	status_value.anchor_bottom = 0.21
 	status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	status_value.add_theme_color_override("font_shadow_color", Color.BLACK)
