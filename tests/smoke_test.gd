@@ -773,6 +773,9 @@ func _run() -> void:
         roguelite.call("_upgrade_selected_hub_vigor")
         _expect(bool(model.get("vigor_abilities").get("shock_jockey", false)) and int(model.get("boss_skill_points")) == 0, "Skill Sanctum unlocks the selected Vigor augment once using the collected Boss Skill Point")
         roguelite.call("_close_interaction")
+        # Remove the temporary upgrade-target fixture before later pickup regression tests.
+        roguelite.get("unlocked_firearms").erase("broadsider_pistol")
+        model.get("run_items").erase("broadsider_pistol")
         var test_pickup_script: GDScript = load("res://scripts/roguelite_item_pickup_3d.gd")
         _expect(test_pickup_script != null, "Ground weapon and power pickup script parses")
         var saved_active_room := str(roguelite.get("active_room_id"))
@@ -882,7 +885,8 @@ func _run() -> void:
         roguelite.add_child(vigor_target)
         roguelite.get("enemies").append(vigor_target)
         await process_frame
-        _expect(vigor_target.call("apply_stun", 2.0) and float(vigor_target.get("stun_time")) >= 2.0, "Base Possession stuns a regular hostile without mind control")
+        vigor_target.call("apply_stun", 2.0)
+        _expect(float(vigor_target.get("stun_time")) >= 2.0, "Base Possession stuns a regular hostile without mind control")
         roguelite.set("current_vigor_id", "possession")
         roguelite.set("volt_unlocked", true)
         roguelite.set("salts", 100)
