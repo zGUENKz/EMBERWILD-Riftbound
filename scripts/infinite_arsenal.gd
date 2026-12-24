@@ -79,6 +79,10 @@ static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Di
     power["pull_strength"] = 1.2
     power["chain_targets"] = 1
     power["control_unlocked"] = id == "possession"
+    if id == "murder_of_crows":
+        power["control_duration"] = 1.55
+    elif id == "shock_jockey":
+        power["control_duration"] = 0.85
     power["trap_variant"] = false
     if not ability_unlocked:
         return power
@@ -106,8 +110,8 @@ static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Di
 static func vigor_ability_name(id: String) -> String:
     var names := {
         "possession": "Human Possession",
-        "devils_kiss": "Afterburn Trap",
-        "murder_of_crows": "Murder of Crows Trap",
+        "devils_kiss": "Afterburn",
+        "murder_of_crows": "Crow Snare",
         "bucking_bronco": "Chain Lift",
         "shock_jockey": "Chain Lightning",
         "undertow": "Undertow Slam"
