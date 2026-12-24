@@ -77,6 +77,15 @@
 - Possession controls a hostile at base; its augment extends control and unlocks the enhanced human-control capability. Devil's Kiss remains fire/damage.
 - Save schema v9 stores unlocked Special Skills and Vigor augments. Earlier pre-1.0 saves are intentionally rejected.
 
+## Progression model update — v0.11.0
+
+- Only HP, Salt capacity and Shield use conventional player-stat upgrades purchased with banked currency at SAFE checkpoint.
+- Firearms retain three weapon-specific upgrade ranks purchased with banked currency in the Sanctum armory.
+- Vigors have no ranks. Each collected Vigor can unlock one distinct augment once using a Boss Skill Point.
+- Special Skills are one-time campaign purchases: Weapon Specialist (per named firearm), Burning Halo, Electric Touch, Reaper's Due, Ammo Scavenger and Salt Harvest.
+- Possession controls a hostile at base; its augment extends control. Devil's Kiss remains fire/damage.
+- Save schema v9 stores unlocked Special Skills and Vigor augments; older pre-1.0 profiles are rejected.
+
 ## Next engineering sequence
 
 1. Complete lifecycle-safe checkpoint behavior: process interruption and interrupted-write recovery on Android; app background pause/resume now has a dedicated input/UI path.
