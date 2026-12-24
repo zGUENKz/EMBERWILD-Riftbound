@@ -949,10 +949,10 @@ func _layout_mobile_action_controls() -> void:
         control.z_index = 50
         control.mouse_filter = Control.MOUSE_FILTER_STOP
 
-func _apply_text_contrast(label: Label, text_color: Color, outline_size: int = 2) -> void:
-    label.add_theme_color_override("font_color", text_color)
-    label.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE)
-    label.add_theme_constant_override("outline_size", outline_size)
+func _apply_text_contrast(control: Control, text_color: Color, outline_size: int = 2) -> void:
+    control.add_theme_color_override("font_color", text_color)
+    control.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE)
+    control.add_theme_constant_override("outline_size", outline_size)
 
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
     var button := Button.new()
@@ -2236,7 +2236,7 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     if action_label is Label:
         action_label.visible = unlocked
         action_label.text = action_name.to_upper()
-        action_label.add_theme_color_override("font_color", Color("#fff0ce"))
+        _apply_text_contrast(action_label, HUD_TEXT_COLOR, 2)
 
 func _read_profile() -> Dictionary:
     # Pre-v8 profiles are intentionally rejected during pre-1.0 development.
