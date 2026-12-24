@@ -606,6 +606,13 @@ func _run() -> void:
         _expect(roguelite.get("chronicle_save_button").visible, "Chronicle interaction exposes the manual SAVE action")
         roguelite.call("_save_at_chronicle_desk")
         _expect(bool(roguelite.get("profile_saved")) and FileAccess.file_exists("user://emberwild_roguelite.json"), "Manual Chronicle save commits the current Sanctum campaign profile")
+        var title_launcher := Node2D.new()
+        title_launcher.set_script(load("res://scripts/game.gd"))
+        root.add_child(title_launcher)
+        await process_frame
+        _expect(title_launcher.get("continue_button").visible, "Title screen exposes CONTINUE after a valid Sanctum manual save")
+        title_launcher.queue_free()
+        await process_frame
         roguelite.call("_close_interaction")
         stage_player.global_position = Vector3(0, 0.1, 8.0)
         roguelite.call("_update_interaction_target")
