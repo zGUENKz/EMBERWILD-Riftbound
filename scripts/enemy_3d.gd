@@ -43,6 +43,11 @@ var base_body_color := Color('#76504a')
 func _ready() -> void:
     if is_boss:
         _build_boss()
+        if not firearm_id.is_empty():
+            _add_box("Warden firearm receiver", Vector3(0.9, 1.62, -0.42), Vector3(0.28, 0.34, 0.9), Color("#b58b53"), 0.35)
+            _add_box("Warden firearm barrel", Vector3(0.9, 1.62, -0.92), Vector3(0.12, 0.12, 0.55), Color("#293a42"), 0.25)
+        elif not vigor_id.is_empty():
+            _add_sphere("Warden Vigor focus", Vector3(0.92, 1.55, -0.48), 0.24, Color("#b47be4"), 0.0, true)
     else:
         _build_regular()
         if is_miniboss:
@@ -198,7 +203,7 @@ func _physics_process(delta: float) -> void:
         if vigor_cast_windup <= 0.0:
             vigor_cast_pending = false
             if game.has_method("miniboss_vigor_attack"):
-                game.call("miniboss_vigor_attack", vigor_id, global_position)
+                game.call("miniboss_vigor_attack", vigor_id, global_position, is_boss)
             attack_cooldown = 5.2 if is_boss else 4.8
     if is_instance_valid(body_material):
         body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
@@ -379,7 +384,7 @@ func _build_melee_threat_indicator() -> void:
 func _update_melee_threat_indicator() -> void:
     if not is_instance_valid(melee_threat_indicator) or not is_instance_valid(target):
         return
-    melee_threat_indicator.visible = pending_attack_kind == "melee" and attack_windup > 0.0
+    melee_threat_indicator.visible = (pending_attack_kind == "melee" or pending_attack_kind.begins_with("elite_")) and attack_windup > 0.0
     if not melee_threat_indicator.visible:
         return
     var direction := target.to_local(global_position)
