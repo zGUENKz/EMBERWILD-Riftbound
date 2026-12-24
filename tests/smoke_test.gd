@@ -1150,9 +1150,10 @@ func _run() -> void:
             _expect(int(combat_enemy.health) == after_melee - 44, "Fast player projectiles detect enemies crossed between physics frames")
 
             combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -2.0)
+            var health_before_volt: int = int(combat_enemy.health)
             visual_slice.set("volt_cooldown", 0.0)
             visual_slice.call("cast_volt")
-            _expect(int(combat_enemy.health) == after_melee - 40, "Volt burst damages nearby enemies")
+            _expect(int(combat_enemy.health) == health_before_volt - 18, "Volt burst damages nearby enemies")
 
             visual_slice.set("player_invulnerability", 0.0)
             combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -1.2)
