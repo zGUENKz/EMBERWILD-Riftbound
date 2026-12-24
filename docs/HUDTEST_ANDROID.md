@@ -15,7 +15,7 @@ HUDTEST is a **design and interaction preview only**. It is not a playable game 
 
 ## Test drawer
 
-Tap TEST (or the pause-mark icon) to open the scenario drawer. It can spawn a mock firearm drop, a mock Vigor drop, toggle an interaction target, create one empty slot in each loadout, or reset the preview. These controls only mutate local HUD preview state.
+Tap TEST to open the scenario drawer. It can spawn a mock firearm drop, a mock Vigor drop, toggle an interaction target, create one empty slot in each loadout, or reset the preview. The pause-mark icon opens a separate pause-menu preview with Resume, Inventory, Map / Quest and Settings placeholders. These controls only mutate local HUD preview state.
 
 ## Architecture boundary
 
