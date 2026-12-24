@@ -27,6 +27,7 @@ var pending_equipment_pickup: Area3D
 var stage_container_records: Array[Dictionary] = []
 var stage_rng := RandomNumberGenerator.new() # Loot/container stream (kept for deterministic loot tests).
 var encounter_rng := RandomNumberGenerator.new()
+var ranged_firearm_drop_chance := 0.35
 var mastery_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
@@ -644,8 +645,14 @@ func enemy_defeated(enemy: Node3D) -> void:
         var enemy_weapon: Dictionary = Arsenal.firearm(enemy_firearm)
         var ammo_type := str(enemy_weapon.get("ammo_type", "light"))
         if not unlocked_firearms.has(enemy_firearm):
-            _spawn_ground_pickup(death_position, "firearm", enemy_firearm)
-            _show_notice("RANGED HOSTILE DOWN — %s DROPPED" % Arsenal.firearm_name(enemy_firearm).to_upper())
+            # The first firearm is guaranteed; later new guns are occasional drops.
+            var guaranteed_first_firearm := unlocked_firearms.is_empty()
+            if guaranteed_first_firearm or encounter_rng.randf() < ranged_firearm_drop_chance:
+                _spawn_ground_pickup(death_position, "firearm", enemy_firearm)
+                _show_notice("RANGED HOSTILE DOWN — %s DROPPED" % Arsenal.firearm_name(enemy_firearm).to_upper())
+            else:
+                _spawn_ground_pickup(death_position, "salts")
+                _show_notice("RANGED HOSTILE DOWN — SALTS RECOVERED")
         else:
             var ammo_amount := int(enemy_weapon.get("pickup_ammo", Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12)))
             _spawn_ground_pickup(death_position, "ammo", ammo_type, ammo_amount)
