@@ -1,0 +1,121 @@
+name: HUDTEST Android APK
+
+on:
+  push:
+    branches: [ui/hudtest-android]
+    paths:
+      - "ui_sandbox/**"
+      - "scenes/ui_sandbox/**"
+      - ".github/workflows/hudtest-apk.yml"
+      - "scripts/visual_slice_3d.gd"
+      - "scripts/analog_joystick.gd"
+      - "scripts/touch_action_pad.gd"
+      - "assets/**"
+      - "project.godot"
+      - "export_presets.cfg"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hudtest-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-hudtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout HUD test branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Create isolated debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/hudtest-debug.keystore" \
+            -storepass hudtestpass -keypass hudtestpass -alias hudtest \
+            -dname "CN=EMBERWILD HUDTEST" -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Download Godot 4.8 editor
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version | grep -E '^4\.8\.stable'
+
+      - name: Install matching Android export templates
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz \
+            --output /tmp/godot-templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable" /tmp/godot-templates
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          test -f "$HOME/.local/share/godot/export_templates/4.8.stable/android_debug.apk"
+
+      - name: Configure HUDTEST build in runner workspace only
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("project.godot")
+          s = p.read_text()
+          s = s.replace('config/name="EMBERWILD: Riftbound"', 'config/name="EMBERWILD HUD TEST"')
+          s = s.replace('run/main_scene="res://scenes/main.tscn"', 'run/main_scene="res://scenes/ui_sandbox/hud_test.tscn"')
+          p.write_text(s)
+          p = Path("export_presets.cfg")
+          s = p.read_text()
+          s = s.replace('export_path="build/EMBERWILD-Riftbound-v0.8.4.apk"', 'export_path="build/HUDTEST.apk"')
+          s = s.replace('version/name="0.8.4"', 'version/name="0.1.0"')
+          s = s.replace('version/code=804', 'version/code=100')
+          s = s.replace('package/unique_name="com.zguenkz.emberwildriftbound"', 'package/unique_name="com.zguenkz.emberwildriftbound.hudtest"')
+          s = s.replace('package/name="EMBERWILD: Riftbound"', 'package/name="EMBERWILD HUD TEST"')
+          p.write_text(s)
+          PY
+          mkdir -p build
+
+      - name: Import project and parse scripts
+        run: godot --headless --editor --path . --quit
+
+      - name: Run HUDTEST scene smoke check
+        run: godot --headless --path . --quit-after 5 res://scenes/ui_sandbox/hud_test.tscn
+
+      - name: Export standalone HUDTEST APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/hudtest-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: hudtest
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: hudtestpass
+        run: |
+          cp "$HOME/.android/hudtest-debug.keystore" "$RUNNER_TEMP/hudtest-debug.keystore"
+          godot --headless --path . --export-debug "Android" "build/HUDTEST.apk"
+          test -s build/HUDTEST.apk
+          unzip -t build/HUDTEST.apk >/dev/null
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/HUDTEST.apk
+
+      - name: Upload HUDTEST APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUDTEST-Android
+          path: build/HUDTEST.apk
+          if-no-files-found: error
+          retention-days: 30
