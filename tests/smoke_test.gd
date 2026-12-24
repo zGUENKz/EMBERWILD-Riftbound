@@ -812,7 +812,7 @@ func _run() -> void:
         roguelite.set("interaction_target", "checkpoint")
         roguelite.call("_refresh_run_ui")
         _expect(not roguelite.get("hub_mode_button").visible and not roguelite.get("loadout_vigor_one_button").visible and not roguelite.get("loadout_vigor_two_button").visible, "SAFE checkpoint does not expose the manual loadout page")
-        var checkpoint_vigor_loadout := roguelite.get("equipped_vigors").duplicate()
+        var checkpoint_vigor_loadout: Array = roguelite.get("equipped_vigors").duplicate()
         roguelite.call("_cycle_loadout_vigor", 1)
         _expect(roguelite.get("equipped_vigors") == checkpoint_vigor_loadout, "Manual Vigor loadout changes are blocked outside the Armory")
         roguelite.set("interaction_open", false)
