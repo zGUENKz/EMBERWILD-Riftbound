@@ -6,7 +6,7 @@ const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const ROOM_IDS := StageData.ROOM_IDS
 const SHOP_SOCKETS := StageData.SHOP_SOCKETS
 const MINIBOSS_ROOMS := StageData.MINIBOSS_ROOMS
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const STAGE_DATA := StageData.STAGES
 
@@ -29,11 +29,13 @@ var banked_currency: int = 0
 var run_items: Array[String] = [] # All firearms and Vigors ever collected this campaign.
 var equipped_firearms: Array[String] = []
 var equipped_vigors: Array[String] = []
-var permanent_upgrades: Dictionary = {"vitality": 0, "salt_capacity": 0, "shield": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
+var permanent_upgrades: Dictionary = {"vitality": 0, "salt_capacity": 0, "shield": 0}
+var special_skills: Dictionary = {}
+var vigor_abilities: Dictionary = {}
 var boss_skill_points: int = 0
 var boss_skill_point_awarded: bool = false
 var weapon_upgrades: Dictionary = {}
-var vigor_upgrades: Dictionary = {}
+
 var checkpoint_room_id: String = "entrance"
 var checkpoint_activations: int = 0
 var checkpoint_activated: bool = false
@@ -52,7 +54,8 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     boss_skill_points = 0
     boss_skill_point_awarded = false
     weapon_upgrades.clear()
-    vigor_upgrades.clear()
+    vigor_abilities.clear()
+    special_skills.clear()
     current_room_id = "entrance"
     checkpoint_room_id = "entrance"
     checkpoint_activations = 0
@@ -402,14 +405,30 @@ func purchase_permanent_upgrade(upgrade_id: String, requested_cost: int = -1) ->
     return true
 
 func purchase_special_upgrade(upgrade_id: String, cost: int = 1) -> bool:
-    if current_room_id != "rift_sanctum" or not boss_defeated:
+    if current_room_id != "rift_sanctum" or not boss_defeated or cost != 1 or boss_skill_points < 1:
         return false
-    if upgrade_id not in ["voltage", "rift_mastery", "reapers_due", "ammo_scavenger", "salt_harvest", "vigor_efficiency"]:
+    var skill_id := upgrade_id
+    if upgrade_id.begins_with("weapon_specialist:"):
+        var firearm_id := upgrade_id.trim_prefix("weapon_specialist:")
+        if firearm_id not in Arsenal.FIREARMS or not run_items.has(firearm_id):
+            return false
+    elif upgrade_id not in ["burning_halo", "electric_touch", "reapers_due", "ammo_scavenger", "salt_harvest"]:
         return false
-    if cost != 1 or boss_skill_points < 1 or int(permanent_upgrades.get(upgrade_id, 0)) >= 3:
+    if bool(special_skills.get(skill_id, false)):
         return false
     boss_skill_points -= 1
-    permanent_upgrades[upgrade_id] = int(permanent_upgrades.get(upgrade_id, 0)) + 1
+    special_skills[skill_id] = true
+    return true
+
+func purchase_vigor_ability(vigor_id: String, requested_cost: int = 1) -> bool:
+    if current_room_id != "rift_sanctum" or not boss_defeated or requested_cost != 1 or boss_skill_points < 1:
+        return false
+    if vigor_id.strip_edges().is_empty() or not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
+        return false
+    if bool(vigor_abilities.get(vigor_id, false)):
+        return false
+    boss_skill_points -= 1
+    vigor_abilities[vigor_id] = true
     return true
 
 func purchase_weapon_upgrade(firearm_id: String, requested_cost: int = -1) -> bool:
@@ -425,17 +444,7 @@ func purchase_weapon_upgrade(firearm_id: String, requested_cost: int = -1) -> bo
     weapon_upgrades[firearm_id] = level + 1
     return true
 
-func purchase_vigor_upgrade(vigor_id: String, requested_cost: int = 1) -> bool:
-    if current_room_id != "rift_sanctum" or not boss_defeated:
-        return false
-    if vigor_id.strip_edges().is_empty() or not run_items.has(vigor_id) or vigor_id not in Arsenal.VIGORS:
-        return false
-    var level := int(vigor_upgrades.get(vigor_id, 0))
-    if level >= 3 or requested_cost != 1 or boss_skill_points < 1:
-        return false
-    boss_skill_points -= 1
-    vigor_upgrades[vigor_id] = level + 1
-    return true
+
 
 func complete_stage() -> bool:
     if current_room_id != "rift_sanctum" or not boss_defeated or stage_index >= STAGE_DATA.size() - 1: return false
@@ -475,8 +484,9 @@ func _reset_campaign_progress() -> void:
     boss_skill_points = 0
     boss_skill_point_awarded = false
     weapon_upgrades.clear()
-    vigor_upgrades.clear()
-    permanent_upgrades = {"vitality": 0, "salt_capacity": 0, "shield": 0, "voltage": 0, "rift_mastery": 0, "reapers_due": 0, "ammo_scavenger": 0, "salt_harvest": 0, "vigor_efficiency": 0}
+    vigor_abilities.clear()
+    special_skills.clear()
+    permanent_upgrades = {"vitality": 0, "salt_capacity": 0, "shield": 0}
     stage_index = 0
 
 func die_and_reset_run() -> void:
@@ -511,7 +521,8 @@ func checkpoint_save_data() -> Dictionary:
         "boss_skill_points": boss_skill_points,
         "boss_skill_point_awarded": boss_skill_point_awarded,
         "weapon_upgrades": weapon_upgrades.duplicate(true),
-        "vigor_upgrades": vigor_upgrades.duplicate(true),
+        "special_skills": special_skills.duplicate(true),
+        "vigor_abilities": vigor_abilities.duplicate(true),
         "permanent_upgrades": permanent_upgrades.duplicate(true),
         "run_items": run_items.duplicate(),
         "equipped_firearms": equipped_firearms.duplicate(),
@@ -587,7 +598,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var upgrades: Variant = data.get("permanent_upgrades", {})
     if upgrades is Dictionary:
         for key in permanent_upgrades.keys():
-            var cap := 10 if key in ["vitality", "salt_capacity"] else (5 if key == "shield" else 3)
+            var cap := 10 if key in ["vitality", "salt_capacity"] else 5
             permanent_upgrades[key] = clampi(int(upgrades.get(key, 0)), 0, cap)
 
     # Restore the full campaign collection before applying any per-item upgrade
@@ -606,12 +617,23 @@ func load_checkpoint_data(data: Dictionary) -> bool:
             if firearm_id in Arsenal.FIREARMS and run_items.has(firearm_id):
                 weapon_upgrades[firearm_id] = clampi(int(saved_weapon_upgrades[weapon_id]), 0, 3)
 
-    var saved_vigor_upgrades: Variant = data.get("vigor_upgrades", {})
-    if saved_vigor_upgrades is Dictionary:
-        for vigor_id in saved_vigor_upgrades.keys():
+    var saved_skills: Variant = data.get("special_skills", {})
+    if saved_skills is Dictionary:
+        for skill_id in saved_skills.keys():
+            var key := str(skill_id)
+            var valid_skill := key in ["burning_halo", "electric_touch", "reapers_due", "ammo_scavenger", "salt_harvest"]
+            if key.begins_with("weapon_specialist:"):
+                var firearm_id := key.trim_prefix("weapon_specialist:")
+                valid_skill = firearm_id in Arsenal.FIREARMS and run_items.has(firearm_id)
+            if valid_skill and bool(saved_skills[skill_id]):
+                special_skills[key] = true
+
+    var saved_vigor_abilities: Variant = data.get("vigor_abilities", {})
+    if saved_vigor_abilities is Dictionary:
+        for vigor_id in saved_vigor_abilities.keys():
             var power_id := str(vigor_id)
-            if power_id in Arsenal.VIGORS and run_items.has(power_id):
-                vigor_upgrades[power_id] = clampi(int(saved_vigor_upgrades[vigor_id]), 0, 3)
+            if power_id in Arsenal.VIGORS and run_items.has(power_id) and bool(saved_vigor_abilities[vigor_id]):
+                vigor_abilities[power_id] = true
 
     var saved_firearms: Variant = data.get("equipped_firearms", [])
     if saved_firearms is Array:
