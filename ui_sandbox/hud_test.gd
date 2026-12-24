@@ -307,11 +307,15 @@ func _update_test_hud() -> void:
 	if not is_instance_valid(hp_value):
 		return
 	hp_value.text = "HEALTH  %03d / 100" % player_health
-	shield_value.text = "SHIELD  %03d / 100" % 100
-	weapon_value.text = "WEAPON  %s" % weapon_names[selected_weapon]
+	shield_value.text = "SHIELD  100 / 100"
+	weapon_value.text = "%02d   %s" % [selected_weapon + 1, weapon_names[selected_weapon]]
 	var vigor_state := "READY" if vigor_cooldown <= 0.0 else "%.1fS" % vigor_cooldown
 	vigor_value.text = "VIGOR  %s  /  %d SALTS  /  %s" % [vigor_names[selected_vigor], demo_salts, vigor_state]
-
+	var health_meter := get_node_or_null("HUDTestLayer/HealthMeter")
+	if health_meter == null:
+		health_meter = find_child("HealthMeter", true, false)
+	if health_meter is ProgressBar:
+		health_meter.value = player_health
 func _demo_vigor() -> void:
 	if vigor_cooldown > 0.0:
 		_show_status("VIGOR COOLDOWN  /  %.1fS" % vigor_cooldown)
@@ -329,20 +333,32 @@ func _cycle_weapon() -> void:
 
 func _toggle_menu() -> void:
 	menu_panel.visible = not menu_panel.visible
+	var shade := menu_panel.get_meta("shade") as ColorRect
+	if is_instance_valid(shade):
+		shade.visible = menu_panel.visible
 	get_tree().paused = menu_panel.visible
 
 func _open_pause_menu() -> void:
 	if is_instance_valid(menu_panel):
 		menu_panel.visible = true
+		var shade := menu_panel.get_meta("shade") as ColorRect
+		if is_instance_valid(shade):
+			shade.visible = true
 		get_tree().paused = true
 
 func _menu_item(item: String) -> void:
 	if item == "RESUME":
 		menu_panel.visible = false
+		var shade := menu_panel.get_meta("shade") as ColorRect
+		if is_instance_valid(shade):
+			shade.visible = false
 		get_tree().paused = false
 	else:
 		_show_status(item + "  /  UI PLACEHOLDER")
 		menu_panel.visible = false
+		var shade := menu_panel.get_meta("shade") as ColorRect
+		if is_instance_valid(shade):
+			shade.visible = false
 
 func _show_status(message: String) -> void:
 	if is_instance_valid(status_value):
@@ -350,14 +366,7 @@ func _show_status(message: String) -> void:
 
 func _panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(PANEL, 0.94)
-	style.border_color = BRASS
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(0)
-	style.shadow_color = Color(0, 0, 0, 0.45)
-	style.shadow_size = 5
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", _frame_style(Color(PANEL, 0.94), HUD_BRASS, 1, 4))
 	return panel
 
 func _make_label(value: String, font_size: int, tint: Color) -> Label:
@@ -367,6 +376,26 @@ func _make_label(value: String, font_size: int, tint: Color) -> Label:
 	label.add_theme_color_override("font_color", tint)
 	return label
 
+func _make_button(caption: String, minimum: Vector2, accent: Color = HUD_BRASS) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = minimum
+	button.add_theme_font_size_override("font_size", 7)
+	button.add_theme_color_override("font_color", IVORY)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", IVORY)
+	var normal := _frame_style(Color("#112b34", 0.96), accent, 1, 4)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#25434a", 0.98)
+	hover.border_color = IVORY
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#4a3c34", 0.98)
+	pressed.border_color = accent.lightened(0.18)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", normal)
+	return button
 func _make_button(caption: String, minimum: Vector2) -> Button:
 	var button := Button.new()
 	button.text = caption
