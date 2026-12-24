@@ -240,8 +240,8 @@ func _build_hud() -> void:
 	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
 
 	interact_button = _button("INTERACT", Vector2(76, 22), TEAL)
-	interact_button.anchor_left = 0.70
-	interact_button.anchor_right = 0.70
+	interact_button.anchor_left = 0.55
+	interact_button.anchor_right = 0.55
 	interact_button.anchor_top = 0.59
 	interact_button.anchor_bottom = 0.59
 	interact_button.offset_left = -38
