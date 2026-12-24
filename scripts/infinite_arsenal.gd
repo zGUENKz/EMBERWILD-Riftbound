@@ -73,12 +73,13 @@ static func vigor(id: String) -> Dictionary:
 
 static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Dictionary:
     var power := vigor(id)
-    power["control_duration"] = 4.5
+    power["control_duration"] = 0.0
+    power["stun_duration"] = 2.0
     power["burn_duration"] = 3.4
     power["launch_height"] = 6.5
     power["pull_strength"] = 1.2
     power["chain_targets"] = 1
-    power["control_unlocked"] = id == "possession"
+    power["control_unlocked"] = false
     if id == "murder_of_crows":
         power["control_duration"] = 1.55
     elif id == "shock_jockey":
@@ -88,7 +89,8 @@ static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Di
         return power
     match id:
         "possession":
-            power["control_duration"] = 7.0
+            power["control_duration"] = 4.5
+            power["control_unlocked"] = true
             power["human_control_unlocked"] = true
         "devils_kiss":
             power["burn_duration"] = 6.0
