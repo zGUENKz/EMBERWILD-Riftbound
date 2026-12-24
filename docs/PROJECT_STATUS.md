@@ -1,9 +1,9 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.9.5  
+**Current source baseline:** v0.11.0  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** main menu → Cloudreach 3D roguelite  
-**Save schema:** v8  
+**Save schema:** v9  
 **Runtime model:** offline-first, local save only
 
 ## Current playable scope
@@ -38,7 +38,7 @@
 
 - Stage topology and visual blockout data must be authored in roguelite_stage_data.gd, not duplicated in the run model or scene controller.
 - Weapon/Vigor definitions belong in infinite_arsenal.gd, not in HUD or scene-specific code.
-- Campaign state belongs in roguelite_run.gd. The scene controller may mirror runtime-facing values but must not become a second authority for progression rules.
+- Campaign state, banked currency, firearm ranks, one-time Special Skills and Vigor augments belong in roguelite_run.gd. The scene controller may mirror runtime-facing values but must not become a second authority for progression rules.
 - Profile serialization and filesystem operations belong in roguelite_save_store.gd. The run model defines the allowed snapshot; the store handles safe persistence and schema gating.
 - UI labels and interaction prompts are presentation only. They must not independently mutate campaign rules.
 - The legacy 2D scripts and scripts/save_system.gd are retained for reference/compatibility but are not the active campaign state or save path.
@@ -67,6 +67,15 @@
 - Semantic save validation (all fields and cross-field invariants), app lifecycle interruption, soak/performance testing and fresh-APK device QA remain follow-up gates.
 - Audio is intentionally disabled; do not modify or re-enable it without a separate user review.
 - Do not add narrative/mission pickup systems until the gameplay foundation is stable.
+
+## Progression model update — v0.11.0
+
+- HP, Salt capacity and Shield are the only conventional player-stat upgrades; they use banked currency at SAFE checkpoint.
+- Firearms retain conventional, weapon-specific upgrade ranks purchased with banked currency in the Sanctum armory.
+- Vigors have no ranks. Each collected Vigor has one unique optional augment purchased once with a Boss Skill Point.
+- Special Skills are one-time campaign purchases: Weapon Specialist (per named firearm), Burning Halo, Electric Touch, Reaper's Due, Ammo Scavenger and Salt Harvest.
+- Possession controls a hostile at base; its augment extends control and unlocks the enhanced human-control capability. Devil's Kiss remains fire/damage.
+- Save schema v9 stores unlocked Special Skills and Vigor augments. Earlier pre-1.0 saves are intentionally rejected.
 
 ## Next engineering sequence
 
