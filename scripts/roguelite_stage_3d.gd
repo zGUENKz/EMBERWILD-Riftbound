@@ -673,14 +673,16 @@ func enemy_defeated(enemy: Node3D) -> void:
         _spawn_currency(death_position + Vector3(0, 0.5, 0), LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "boss"))
         run_model.call("secure_boss_rewards")
         var progression_reward := _roll_boss_progression_reward(enemy_firearm, enemy_vigor)
+        var reward_notice := "RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED"
         if not progression_reward.is_empty():
             run_model.set("boss_equipment_reward_kind", str(progression_reward.get("kind", "")))
             run_model.set("boss_equipment_reward_id", str(progression_reward.get("id", "")))
             _spawn_ground_pickup(death_position + Vector3(0, 0.0, 0.8), str(progression_reward.get("kind", "")), str(progression_reward.get("id", "")))
+            reward_notice = "RIFT WARDEN DEFEATED — SIGIL + NEXT-STAGE %s" % str(progression_reward.get("kind", "")).to_upper()
         room_cleared["guardian"] = true
         _build_archive_portal()
         _spawn_ground_pickup(death_position, "boss_sigil")
-        _show_notice("RIFT WARDEN DEFEATED — SIGIL + PROGRESSION REWARD")
+        _show_notice(reward_notice)
         return
     var currency_source := "miniboss" if was_miniboss else "enemy"
     var currency_reward := LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, currency_source)
@@ -1716,8 +1718,8 @@ func elite_attack(pattern: String, source_position: Vector3, attack_direction: V
     else:
         _show_notice("ATTACK EVADED — COUNTER WINDOW")
 
-func miniboss_vigor_telegraph(vigor_id: String) -> void:
-    _show_notice("MINIBOSS CHANNELING %s" % Arsenal.vigor_name(vigor_id).to_upper())
+func miniboss_vigor_telegraph(vigor_id: String, boss: bool = false) -> void:
+    _show_notice("%s CHANNELING %s" % ["WARDEN" if boss else "MINIBOSS", Arsenal.vigor_name(vigor_id).to_upper()])
 
 func miniboss_vigor_attack(vigor_id: String, source_position: Vector3, boss: bool = false) -> void:
     if player_health <= 0:
