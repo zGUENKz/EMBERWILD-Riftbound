@@ -358,7 +358,9 @@ func _build_mobile_ui() -> void:
     combat_hud.position = Vector2(16, 12)
     combat_hud.size = Vector2(330, 16)
     combat_hud.add_theme_font_size_override("font_size", 7)
-    combat_hud.add_theme_color_override("font_color", Color("#f3e4c6"))
+    combat_hud.add_theme_color_override("font_color", Color("#F7FBFF"))
+    combat_hud.add_theme_color_override("font_outline_color", Color("#07151D"))
+    combat_hud.add_theme_constant_override("outline_size", 2)
     layer.add_child(combat_hud)
 
     joystick = Control.new()
@@ -374,7 +376,9 @@ func _build_mobile_ui() -> void:
     hint.text = "MOVE"
     hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
     hint.position = Vector2(18, -145)
-    hint.add_theme_color_override("font_color", Color("#ead8b7"))
+    hint.add_theme_color_override("font_color", Color("#A9F0E7"))
+    hint.add_theme_color_override("font_outline_color", Color("#07151D"))
+    hint.add_theme_constant_override("outline_size", 2)
     hint.add_theme_font_size_override("font_size", 7)
     layer.add_child(hint)
 
@@ -399,7 +403,9 @@ func _build_mobile_ui() -> void:
     pause_button.position = Vector2(-70, 8)
     pause_button.size = Vector2(60, 24)
     pause_button.add_theme_font_size_override("font_size", 7)
-    pause_button.add_theme_color_override("font_color", Color("#fff0ce"))
+    pause_button.add_theme_color_override("font_color", Color("#F7FBFF"))
+    pause_button.add_theme_color_override("font_outline_color", Color("#07151D"))
+    pause_button.add_theme_constant_override("outline_size", 2)
     var title_style := StyleBoxFlat.new()
     title_style.bg_color = Color("#142c36")
     title_style.border_color = Color("#c9a264")
@@ -419,7 +425,9 @@ func _action_button(parent: Node, caption: String, offset: Vector2, action: Call
     button.position = offset
     button.size = Vector2(72, 56)
     button.add_theme_font_size_override("font_size", 10)
-    button.add_theme_color_override("font_color", Color("#fff0ce"))
+    button.add_theme_color_override("font_color", Color("#F7FBFF"))
+    button.add_theme_color_override("font_outline_color", Color("#07151D"))
+    button.add_theme_constant_override("outline_size", 2)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#142c36")
     style.border_color = Color("#c9a264")
@@ -466,7 +474,9 @@ func _build_pause_menu() -> void:
     heading.size = Vector2(180, 22)
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     heading.add_theme_font_size_override("font_size", 15)
-    heading.add_theme_color_override("font_color", Color("#f0d69c"))
+    heading.add_theme_color_override("font_color", Color("#A9F0E7"))
+    heading.add_theme_color_override("font_outline_color", Color("#07151D"))
+    heading.add_theme_constant_override("outline_size", 2)
     pause_menu_panel.add_child(heading)
 
     _pause_menu_button(pause_menu_panel, "RESUME", Vector2(16, 42), Vector2(148, 27), _resume_from_pause)
