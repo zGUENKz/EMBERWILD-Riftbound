@@ -1,16 +1,23 @@
-# HUDTEST Android Sandbox
+# HUDTEST Android — Production Gameplay HUD
 
-Standalone mobile build target for visual review. This is not the production game entry point.
+HUDTEST is a separate Android export entry point, but it now runs the production Cloudreach roguelite stage and its real combat, equipment, pickup and contextual interaction code. The workflow changes the main-scene/package metadata only in the GitHub Actions workspace; the production project entry point is not replaced.
 
-## Included
-- Existing isometric Cloudreach 3D walking foundation and analog touch joystick.
-- Isolated HUD readouts for health, shield, weapon, Vigor, salts and cooldown.
-- Preview-only interaction, fire, Vigor, weapon swap and field-menu controls.
-- Simple character-scale, weapon-prop and architectural silhouette display plinths.
-- No enemies, combat loop, save data, progression or production menu wiring.
+## Systems exercised
+
+- Left analog joystick uses the same movement input as the production stage.
+- MELEE and DODGE use the production InputMap actions.
+- FIRE calls the production firearm action, including magazine, reserve ammo, cooldown, reload lock and weapon damage.
+- VIGOR calls the currently equipped production Vigor, including Salts cost, cooldown, target validation and the Vigor-specific effect.
+- WEAPON tap cycles the two equipped firearm slots. When a new firearm drop is nearby and both slots are occupied, holding WEAPON confirms replacement of the currently selected firearm.
+- VIGOR tap cycles the two equipped Vigor slots. When a new Vigor drop is nearby and both slots are occupied, holding VIGOR confirms replacement of the currently selected Vigor.
+- Firearm/Vigor drops are collected automatically when a slot is available. Replaced equipment remains in the run collection according to the production loadout model.
+- RELOAD is visible only when the active firearm can reload or a reload is already in progress.
+- INTERACT is visible only while a supported world interaction target is in range. It is hidden otherwise; equipment pickup does not use INTERACT.
+
+## Mobile input notes
+
+The combat pad uses TouchScreenButton so movement and action buttons can be held simultaneously on Android. Equipment-cycle controls use button-down, button-up and a short hold timer to distinguish a tap from a replacement hold. The pickup/interaction rules remain owned by roguelite_stage_3d.gd; HUDTEST does not create a second pickup or combat implementation.
 
 ## Build
-The dedicated `.github/workflows/hudtest-apk.yml` workflow temporarily overrides the main scene and Android package metadata only inside the GitHub Actions runner. It exports `HUDTEST.apk` as a downloadable workflow artifact. The committed `project.godot`, `export_presets.cfg`, production main scene and gameplay code remain unchanged by the build step.
 
-## Controls
-Use the left analog stick to walk. The right-side controls are UI previews. MENU opens the test overlay.
+Run .github/workflows/hudtest-apk.yml on branch ui/hudtest-android. The artifact is named HUDTEST-Android. The export workflow temporarily overrides the main scene and Android package metadata only in the runner.
