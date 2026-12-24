@@ -22,6 +22,8 @@ var current_room_id: String = "entrance"
 var merchant_room_id: String = ""
 var miniboss_room_id: String = "elite"
 var miniboss_vigor_claimed: bool = false # One Vigor reward per district per campaign stage.
+var boss_equipment_reward_kind: String = ""
+var boss_equipment_reward_id: String = ""
 var run_currency: int = 0
 var banked_currency: int = 0
 var run_items: Array[String] = [] # All firearms and Vigors ever collected this campaign.
@@ -205,15 +207,20 @@ func get_room_center(room_id: String) -> Vector3:
 func get_corridor_links() -> Array:
     return corridor_links.duplicate(true)
 
-func get_zone_firearm_pool() -> Array[String]:
-    match stage_index:
+func get_stage_count() -> int:
+    return STAGE_DATA.size()
+
+func get_zone_firearm_pool(stage_override: int = -1) -> Array[String]:
+    var selected_stage := stage_index if stage_override < 0 else clampi(stage_override, 0, STAGE_DATA.size() - 1)
+    match selected_stage:
         0: return ["broadsider_pistol"]
         1: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun"]
         2: return ["broadsider_pistol", "machine_gun", "china_broom_shotgun", "huntsman_carbine", "hand_cannon", "repeater", "volley_gun", "heater"]
         _: return Arsenal.firearm_ids()
 
-func get_zone_vigor_pool() -> Array[String]:
-    match stage_index:
+func get_zone_vigor_pool(stage_override: int = -1) -> Array[String]:
+    var selected_stage := stage_index if stage_override < 0 else clampi(stage_override, 0, STAGE_DATA.size() - 1)
+    match selected_stage:
         0: return ["devils_kiss", "possession"]
         1: return ["devils_kiss", "possession", "murder_of_crows"]
         2: return ["devils_kiss", "possession", "murder_of_crows", "bucking_bronco", "shock_jockey"]
@@ -439,6 +446,8 @@ func complete_stage() -> bool:
     boss_defeated = false
     boss_skill_point_awarded = false
     miniboss_vigor_claimed = false
+    boss_equipment_reward_kind = ""
+    boss_equipment_reward_id = ""
     save_point_id = ""
     _build_stage_graph()
     current_room_id = "entrance"
@@ -494,6 +503,8 @@ func checkpoint_save_data() -> Dictionary:
         "boss_defeated": boss_defeated,
         "miniboss_room_id": miniboss_room_id,
         "miniboss_vigor_claimed": miniboss_vigor_claimed,
+        "boss_equipment_reward_kind": boss_equipment_reward_kind,
+        "boss_equipment_reward_id": boss_equipment_reward_id,
         "banked_currency": banked_currency,
         "boss_skill_points": boss_skill_points,
         "boss_skill_point_awarded": boss_skill_point_awarded,
@@ -624,6 +635,17 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     var restored_miniboss_room := str(data.get("miniboss_room_id", miniboss_room_id))
     miniboss_room_id = restored_miniboss_room if restored_miniboss_room in MINIBOSS_ROOMS else miniboss_room_id
     miniboss_vigor_claimed = bool(data.get("miniboss_vigor_claimed", false))
+    boss_equipment_reward_kind = str(data.get("boss_equipment_reward_kind", ""))
+    boss_equipment_reward_id = str(data.get("boss_equipment_reward_id", ""))
+    if boss_equipment_reward_kind == "firearm" and boss_equipment_reward_id not in Arsenal.FIREARMS:
+        boss_equipment_reward_kind = ""
+        boss_equipment_reward_id = ""
+    elif boss_equipment_reward_kind == "vigor" and boss_equipment_reward_id not in Arsenal.VIGORS:
+        boss_equipment_reward_kind = ""
+        boss_equipment_reward_id = ""
+    elif boss_equipment_reward_kind not in ["", "firearm", "vigor"]:
+        boss_equipment_reward_kind = ""
+        boss_equipment_reward_id = ""
     checkpoint_activated = checkpoint_was_activated
     checkpoint_room_id = restored_checkpoint_room
     checkpoint_activations = clampi(int(raw_checkpoint_activations), 0, 1000000)
