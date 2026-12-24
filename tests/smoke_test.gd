@@ -767,6 +767,8 @@ func _run() -> void:
         roguelite.set("active_room_id", "elite")
         roguelite.call("_spawn_stage_enemy", Vector3(2, 0.1, -96), false, false)
         await process_frame
+        _expect(is_equal_approx(float(roguelite.get("ranged_firearm_drop_chance")), 0.35), "New ranged-enemy firearms use a 35 percent drop chance after the first gun")
+        roguelite.set("ranged_firearm_drop_chance", 1.0)
         var ranged_test_enemy: Node3D = roguelite.get("enemies").back()
         ranged_test_enemy.set("is_ranged", true)
         ranged_test_enemy.set("firearm_id", "china_broom_shotgun")
