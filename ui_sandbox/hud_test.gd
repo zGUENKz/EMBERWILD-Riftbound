@@ -95,13 +95,13 @@ func _build_hud() -> void:
 	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.285, 0.205))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
-	vitals.add_child(row)
+	_content(vitals).add_child(row)
 	var portrait := _panel("PortraitFrame", Rect2(), row)
 	portrait.custom_minimum_size = Vector2(38, 38)
 	var portrait_mark := _label("✦", 18, RED)
 	portrait_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portrait_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	portrait.add_child(portrait_mark)
+	_content(portrait).add_child(portrait_mark)
 	var stats := VBoxContainer.new()
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_theme_constant_override("separation", 1)
@@ -131,19 +131,19 @@ func _build_hud() -> void:
 	zone.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(zone)
 	var objective := _panel("ObjectivePanel", Rect2(0.745, 0.245, 0.237, 0.155))
-	objective.add_child(_label("◇  MAIN OBJECTIVE", 7, BRASS))
+	_content(objective).add_child(_label("◇  MAIN OBJECTIVE", 7, BRASS))
 	objective.add_child(_label("Reach the Grand Spire", 7, IVORY))
 	objective.add_child(_label("◦  Find the lost signal", 6, MUTED))
 
 	var map := _panel("MinimapPanel", Rect2(0.895, 0.035, 0.087, 0.185))
 	var compass := _label("N", 7, BRASS)
 	compass.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	map.add_child(compass)
+	_content(map).add_child(compass)
 	var map_art := _label("╱─╲\n◆  │\n├─◆\n╰─╯", 8, TEAL)
 	map_art.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_art.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	map_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	map.add_child(map_art)
+	_content(map).add_child(map_art)
 
 	var pause := _button("Ⅱ", Vector2(28, 25), BRASS)
 	pause.anchor_left = 0.5
@@ -157,10 +157,10 @@ func _build_hud() -> void:
 	add_child(pause)
 
 	var weapon_panel := _panel("WeaponLoadout", Rect2(0.205, 0.785, 0.285, 0.195))
-	weapon_panel.add_child(_label("FIREARMS  ·  2 SLOTS", 6, BRASS))
+	_content(weapon_panel).add_child(_label("FIREARMS  ·  2 SLOTS", 6, BRASS))
 	var weapon_row := HBoxContainer.new()
 	weapon_row.add_theme_constant_override("separation", 3)
-	weapon_panel.add_child(weapon_row)
+	_content(weapon_panel).add_child(weapon_row)
 	for i in range(2):
 		var slot := _button("", Vector2(42, 32), BRASS)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -169,17 +169,17 @@ func _build_hud() -> void:
 		weapon_slot_buttons.append(slot)
 	var weapon_action := _button("GUN  /  HOLD TO SWAP", Vector2(0, 23), BRASS)
 	weapon_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	weapon_panel.add_child(weapon_action)
+	_content(weapon_panel).add_child(weapon_action)
 	weapon_hold_timer = _timer(0.48)
 	weapon_hold_timer.timeout.connect(_on_weapon_hold_timeout)
 	weapon_action.button_down.connect(_on_weapon_button_down)
 	weapon_action.button_up.connect(_on_weapon_button_up)
 
 	var vigor_panel := _panel("VigorLoadout", Rect2(0.505, 0.785, 0.235, 0.195))
-	vigor_panel.add_child(_label("VIGORS  ·  2 SLOTS", 6, RIFT))
+	_content(vigor_panel).add_child(_label("VIGORS  ·  2 SLOTS", 6, RIFT))
 	var vigor_row := HBoxContainer.new()
 	vigor_row.add_theme_constant_override("separation", 3)
-	vigor_panel.add_child(vigor_row)
+	_content(vigor_panel).add_child(vigor_row)
 	for i in range(2):
 		var slot := _button("", Vector2(34, 32), RIFT)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -188,7 +188,7 @@ func _build_hud() -> void:
 		vigor_slot_buttons.append(slot)
 	var vigor_bottom := HBoxContainer.new()
 	vigor_bottom.add_theme_constant_override("separation", 3)
-	vigor_panel.add_child(vigor_bottom)
+	_content(vigor_panel).add_child(vigor_bottom)
 	var vigor_cycle := _button("CYCLE / HOLD SWAP", Vector2(0, 23), RIFT)
 	vigor_cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vigor_bottom.add_child(vigor_cycle)
@@ -200,7 +200,7 @@ func _build_hud() -> void:
 	vigor_cast.pressed.connect(_cast_vigor)
 	vigor_bottom.add_child(vigor_cast)
 	vigor_state_label = _label("", 6, MUTED)
-	vigor_panel.add_child(vigor_state_label)
+	_content(vigor_panel).add_child(vigor_state_label)
 
 	var action_panel := _panel("ActionPanel", Rect2(0.755, 0.785, 0.227, 0.195))
 	var ammo_row := HBoxContainer.new()
@@ -214,10 +214,10 @@ func _build_hud() -> void:
 	reload_button.add_theme_font_size_override("font_size", 6)
 	reload_button.pressed.connect(_reload_preview)
 	ammo_row.add_child(reload_button)
-	action_panel.add_child(ammo_row)
+	_content(action_panel).add_child(ammo_row)
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 3)
-	action_panel.add_child(action_row)
+	_content(action_panel).add_child(action_row)
 	var fire := _button("FIRE", Vector2(0, 34), RED)
 	fire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fire.pressed.connect(_fire_weapon)
@@ -234,18 +234,18 @@ func _build_hud() -> void:
 	interact_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	interact_button.visible = false
 	interact_button.pressed.connect(func() -> void: _show_toast("INTERACT  ·  CONTEXT ACTION PREVIEW"))
-	action_panel.add_child(interact_button)
+	_content(action_panel).add_child(interact_button)
 
 	var stick := _panel("ThumbstickPreview", Rect2(0.018, 0.775, 0.17, 0.205))
 	var stick_center := CenterContainer.new()
 	stick_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stick.add_child(stick_center)
+	_content(stick).add_child(stick_center)
 	var stick_disc := _panel("StickDisc", Rect2(), stick_center)
 	stick_disc.custom_minimum_size = Vector2(54, 54)
 	var stick_mark := _label("✥", 17, BRASS)
 	stick_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stick_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stick_disc.add_child(stick_mark)
+	_content(stick_disc).add_child(stick_mark)
 
 	pickup_hint = _label("", 7, BRASS)
 	pickup_hint.anchor_left = 0.20
@@ -271,12 +271,12 @@ func _build_hud() -> void:
 func _build_scenario_tools() -> void:
 	pause_panel = _panel("PausePreview", Rect2(0.34, 0.16, 0.32, 0.58))
 	pause_panel.visible = false
-	pause_panel.add_child(_label("EMBERWILD  /  RIFTBOUND", 8, BRASS))
+	_content(pause_panel).add_child(_label("EMBERWILD  /  RIFTBOUND", 8, BRASS))
 	for item in ["RESUME", "INVENTORY", "MAP / QUEST", "SETTINGS"]:
 		var entry := _button(item, Vector2(0, 24), BRASS)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		entry.pressed.connect(_pause_preview_action.bind(item))
-		pause_panel.add_child(entry)
+		_content(pause_panel).add_child(entry)
 
 	var test_button := _button("TEST", Vector2(35, 20), BRASS)
 	test_button.anchor_left = 0.5
@@ -291,7 +291,7 @@ func _build_scenario_tools() -> void:
 	add_child(test_button)
 	scenario_panel = _panel("ScenarioTools", Rect2(0.32, 0.15, 0.36, 0.55))
 	scenario_panel.visible = false
-	scenario_panel.add_child(_label("HUD SCENARIOS  /  MOCK ONLY", 7, BRASS))
+	_content(scenario_panel).add_child(_label("HUD SCENARIOS  /  MOCK ONLY", 7, BRASS))
 	var items: Array = [
 		["WEAPON DROP", Callable(self, "_scenario_weapon_drop")],
 		["VIGOR DROP", Callable(self, "_scenario_vigor_drop")],
@@ -303,7 +303,7 @@ func _build_scenario_tools() -> void:
 		var b := _button(item[0], Vector2(0, 22), BRASS)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(item[1])
-		scenario_panel.add_child(b)
+		_content(scenario_panel).add_child(b)
 
 func _panel(node_name: String, rect: Rect2, parent: Node = null) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -313,9 +313,15 @@ func _panel(node_name: String, rect: Rect2, parent: Node = null) -> PanelContain
 	p.anchor_right = rect.position.x + rect.size.x
 	p.anchor_bottom = rect.position.y + rect.size.y
 	p.add_theme_stylebox_override("panel", _frame(PANEL, BRASS))
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 2)
+	p.add_child(content)
 	var target_parent: Node = self if parent == null else parent
 	target_parent.add_child(p)
 	return p
+
+func _content(panel: PanelContainer) -> VBoxContainer:
+	return panel.get_child(0) as VBoxContainer
 
 func _label(value: String, size: int, tint: Color) -> Label:
 	var l := Label.new()
