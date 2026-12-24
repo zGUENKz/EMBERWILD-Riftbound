@@ -1658,12 +1658,12 @@ func _process(delta: float) -> void:
 
 func elite_attack_telegraph(pattern: String, boss: bool) -> void:
     var label := "WARDEN" if boss else "CHAMPION"
-    var callout := {
+    var callout: String = str({
         "elite_slam": "GROUND SLAM",
         "elite_charge": "RIFT CHARGE",
         "elite_sweep": "CLEAVER SWEEP",
         "elite_volley": "WEAPON VOLLEY"
-    }.get(pattern, "HEAVY ATTACK")
+    }.get(pattern, "HEAVY ATTACK"))
     _show_notice("%s — %s" % [label, callout])
 
 func elite_attack(pattern: String, source_position: Vector3, attack_direction: Vector3, boss: bool, damage_scale: float) -> void:
