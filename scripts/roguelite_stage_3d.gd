@@ -640,15 +640,25 @@ func _roll_boss_progression_reward(enemy_firearm: String, enemy_vigor: String) -
     reward_rng.seed = int(run_model.get("seed_value")) ^ (int(run_model.get("stage_index")) * 130363) ^ 0xB055
     reward_rng.randf() # Consume the boss loadout category roll.
     if not enemy_firearm.is_empty():
-        var pool: Array = run_model.call("get_zone_firearm_pool", next_stage)
+        var source_pool: Array = run_model.call("get_zone_firearm_pool", next_stage)
+        var owned: Array = run_model.get("run_items")
+        var pool: Array[String] = []
+        for item_id in source_pool:
+            if not owned.has(str(item_id)):
+                pool.append(str(item_id))
         if pool.is_empty() or reward_rng.randf() > 0.65:
             return {}
-        return {"kind": "firearm", "id": str(pool[reward_rng.randi_range(0, pool.size() - 1)])}
+        return {"kind": "firearm", "id": pool[reward_rng.randi_range(0, pool.size() - 1)]}
     if not enemy_vigor.is_empty():
-        var vigor_pool: Array = run_model.call("get_zone_vigor_pool", next_stage)
+        var source_vigor_pool: Array = run_model.call("get_zone_vigor_pool", next_stage)
+        var owned_vigors: Array = run_model.get("run_items")
+        var vigor_pool: Array[String] = []
+        for item_id in source_vigor_pool:
+            if not owned_vigors.has(str(item_id)):
+                vigor_pool.append(str(item_id))
         if vigor_pool.is_empty() or reward_rng.randf() > 0.65:
             return {}
-        return {"kind": "vigor", "id": str(vigor_pool[reward_rng.randi_range(0, vigor_pool.size() - 1)])}
+        return {"kind": "vigor", "id": vigor_pool[reward_rng.randi_range(0, vigor_pool.size() - 1)]}
     return {}
 
 func enemy_defeated(enemy: Node3D) -> void:
@@ -1709,7 +1719,7 @@ func elite_attack(pattern: String, source_position: Vector3, attack_direction: V
 func miniboss_vigor_telegraph(vigor_id: String) -> void:
     _show_notice("MINIBOSS CHANNELING %s" % Arsenal.vigor_name(vigor_id).to_upper())
 
-func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
+func miniboss_vigor_attack(vigor_id: String, source_position: Vector3, boss: bool = false) -> void:
     if player_health <= 0:
         return
     var offset := player.global_position - source_position
@@ -1752,7 +1762,7 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3) -> void:
             if distance > 0.1:
                 player.global_position = source_position + offset.normalized() * 2.0
     take_player_damage(int(round(float(damage) * float(run_model.call("get_zone_difficulty_scale")))))
-    _show_notice("MINIBOSS CAST %s" % Arsenal.vigor_name(vigor_id).to_upper())
+    _show_notice("%s CAST %s" % ["WARDEN" if boss else "MINIBOSS", Arsenal.vigor_name(vigor_id).to_upper()])
 
 func take_player_damage(amount: int) -> void:
     var remaining_damage := amount
