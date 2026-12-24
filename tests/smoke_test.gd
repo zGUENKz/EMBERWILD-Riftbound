@@ -349,7 +349,7 @@ func _run() -> void:
         run_model.set("current_room_id", "checkpoint")
         var post_boss_checkpoint_profile: Dictionary = run_model.call("checkpoint_save_data")
         _expect(str(post_boss_checkpoint_profile.get("save_point_id")) == "checkpoint" and bool(post_boss_checkpoint_profile.get("boss_defeated")), "SAFE snapshot after boss victory keeps the checkpoint save point and defeated-boss state")
-        var post_boss_checkpoint_resume: RefCounted = run_script.new()
+        var post_boss_checkpoint_resume: RefCounted = load("res://scripts/roguelite_run.gd").new()
         _expect(bool(post_boss_checkpoint_resume.call("load_checkpoint_data", post_boss_checkpoint_profile)), "Continue accepts a SAFE save created after the boss is defeated")
         _expect(bool(post_boss_checkpoint_resume.get("boss_defeated")) and str(post_boss_checkpoint_resume.get("current_room_id")) == "checkpoint", "Post-boss SAFE Continue preserves the defeated guardian and resumes at SAFE")
         run_model.call("load_checkpoint_data", boss_profile)
