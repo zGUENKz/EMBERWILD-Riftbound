@@ -203,8 +203,8 @@ func _build_mobile_ui() -> void:
 	status_value = _make_label("CLOUDREACH  •  EXPLORATION", 5, IVORY)
 	status_value.anchor_left = 0.40
 	status_value.anchor_right = 0.68
-	status_value.anchor_top = 0.955
-	status_value.anchor_bottom = 0.99
+	status_value.anchor_top = 0.075
+	status_value.anchor_bottom = 0.12
 	status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	layer.add_child(status_value)
@@ -258,6 +258,18 @@ func _meter(fill_color: Color) -> ProgressBar:
 	meter.add_theme_stylebox_override("background", background)
 	meter.add_theme_stylebox_override("fill", fill)
 	return meter
+
+func _compact_frame(fill: Color, edge: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.content_margin_left = 4
+	style.content_margin_right = 4
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
+	return style
 
 func _frame_style(fill: Color, edge: Color, width: int, radius: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
