@@ -43,6 +43,7 @@ var interact_button: Button
 var pickup_hint: Label
 var status_label: Label
 var scenario_panel: PanelContainer
+var pause_panel: PanelContainer
 var health_bar: ProgressBar
 var shield_bar: ProgressBar
 
@@ -152,7 +153,7 @@ func _build_hud() -> void:
 	pause.offset_left = -14
 	pause.offset_right = 14
 	pause.offset_bottom = 25
-	pause.pressed.connect(_toggle_scenario_panel)
+	pause.pressed.connect(_toggle_pause_panel)
 	add_child(pause)
 
 	var weapon_panel := _panel("WeaponLoadout", Rect2(0.205, 0.785, 0.285, 0.195))
@@ -268,6 +269,15 @@ func _build_hud() -> void:
 	toast_timer.timeout.connect(func() -> void: status_label.text = "")
 
 func _build_scenario_tools() -> void:
+	pause_panel = _panel("PausePreview", Rect2(0.34, 0.16, 0.32, 0.58))
+	pause_panel.visible = false
+	pause_panel.add_child(_label("EMBERWILD  /  RIFTBOUND", 8, BRASS))
+	for item in ["RESUME", "INVENTORY", "MAP / QUEST", "SETTINGS"]:
+		var entry := _button(item, Vector2(0, 24), BRASS)
+		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		entry.pressed.connect(_pause_preview_action.bind(item))
+		pause_panel.add_child(entry)
+
 	var test_button := _button("TEST", Vector2(35, 20), BRASS)
 	test_button.anchor_left = 0.5
 	test_button.anchor_right = 0.5
@@ -279,7 +289,7 @@ func _build_scenario_tools() -> void:
 	test_button.add_theme_font_size_override("font_size", 6)
 	test_button.pressed.connect(_toggle_scenario_panel)
 	add_child(test_button)
-	scenario_panel = _panel("ScenarioTools", Rect2(0.34, 0.17, 0.32, 0.31))
+	scenario_panel = _panel("ScenarioTools", Rect2(0.32, 0.15, 0.36, 0.55))
 	scenario_panel.visible = false
 	scenario_panel.add_child(_label("HUD SCENARIOS  /  MOCK ONLY", 7, BRASS))
 	var items: Array = [
@@ -295,7 +305,7 @@ func _build_scenario_tools() -> void:
 		b.pressed.connect(item[1])
 		scenario_panel.add_child(b)
 
-func _panel(node_name: String, rect: Rect2, parent: Node = self) -> PanelContainer:
+func _panel(node_name: String, rect: Rect2, parent: Node = null) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.name = node_name
 	p.anchor_left = rect.position.x
@@ -303,7 +313,8 @@ func _panel(node_name: String, rect: Rect2, parent: Node = self) -> PanelContain
 	p.anchor_right = rect.position.x + rect.size.x
 	p.anchor_bottom = rect.position.y + rect.size.y
 	p.add_theme_stylebox_override("panel", _frame(PANEL, BRASS))
-	parent.add_child(p)
+	var target_parent: Node = self if parent == null else parent
+	target_parent.add_child(p)
 	return p
 
 func _label(value: String, size: int, tint: Color) -> Label:
@@ -486,6 +497,18 @@ func _cast_vigor() -> void:
 
 func _toggle_scenario_panel() -> void:
 	scenario_panel.visible = not scenario_panel.visible
+
+func _toggle_pause_panel() -> void:
+	pause_panel.visible = not pause_panel.visible
+	if pause_panel.visible:
+		scenario_panel.visible = false
+
+func _pause_preview_action(action: String) -> void:
+	pause_panel.visible = false
+	if action == "RESUME":
+		_show_toast("RESUME  ·  HUD PREVIEW")
+	else:
+		_show_toast(action + "  ·  UI PLACEHOLDER")
 
 func _scenario_weapon_drop() -> void:
 	pending_weapon = "RIFT-CARBINE"
