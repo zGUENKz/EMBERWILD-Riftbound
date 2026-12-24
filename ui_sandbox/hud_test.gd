@@ -38,6 +38,7 @@ var ammo_label: Label
 var vigor_state_label: Label
 var weapon_slot_buttons: Array[Button] = []
 var vigor_slot_buttons: Array[Button] = []
+var reload_button: Button
 var interact_button: Button
 var pickup_hint: Label
 var status_label: Label
@@ -208,10 +209,10 @@ func _build_hud() -> void:
 	ammo_row.add_child(ammo_spacer)
 	ammo_label = _label("", 7, IVORY)
 	ammo_row.add_child(ammo_label)
-	var reload := _button("RELOAD", Vector2(39, 17), BRASS)
-	reload.add_theme_font_size_override("font_size", 6)
-	reload.pressed.connect(_reload_preview)
-	ammo_row.add_child(reload)
+	reload_button = _button("RELOAD", Vector2(39, 17), BRASS)
+	reload_button.add_theme_font_size_override("font_size", 6)
+	reload_button.pressed.connect(_reload_preview)
+	ammo_row.add_child(reload_button)
 	action_panel.add_child(ammo_row)
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 3)
@@ -369,6 +370,7 @@ func _refresh_all() -> void:
 	health_bar.value = float(health) / float(max_health) * 100.0
 	shield_bar.value = float(shield) / float(max_shield) * 100.0
 	ammo_label.text = "%02d  /  %02d" % [ammo, reserve_ammo]
+	reload_button.visible = ammo < 12 and reserve_ammo > 0
 	for i in range(2):
 		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
 		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
@@ -431,7 +433,8 @@ func _on_weapon_button_up() -> void:
 		if not weapon_hold_fired:
 			selected_weapon = (selected_weapon + 1) % 2
 			_refresh_all()
-			_show_toast("FIREARM SLOT  %d  ·  %s" % [selected_weapon + 1, weapons[selected_weapon]])
+			var selected_name := weapons[selected_weapon] if selected_weapon < weapons.size() else "EMPTY SLOT"
+			_show_toast("FIREARM SLOT  %d  ·  %s" % [selected_weapon + 1, selected_name])
 
 func _on_weapon_hold_timeout() -> void:
 	weapon_hold_fired = true
@@ -453,7 +456,8 @@ func _on_vigor_button_up() -> void:
 		if not vigor_hold_fired:
 			selected_vigor = (selected_vigor + 1) % 2
 			_refresh_all()
-			_show_toast("VIGOR SLOT  %d  ·  %s" % [selected_vigor + 1, vigors[selected_vigor]])
+			var selected_name := vigors[selected_vigor] if selected_vigor < vigors.size() else "EMPTY SLOT"
+			_show_toast("VIGOR SLOT  %d  ·  %s" % [selected_vigor + 1, selected_name])
 
 func _on_vigor_hold_timeout() -> void:
 	vigor_hold_fired = true
@@ -466,6 +470,9 @@ func _on_vigor_hold_timeout() -> void:
 	_show_toast("VIGOR REPLACED  ·  SLOT %d" % [selected_vigor + 1])
 
 func _cast_vigor() -> void:
+	if selected_vigor >= vigors.size():
+		_show_toast("NO VIGOR EQUIPPED IN THIS SLOT")
+		return
 	if vigor_cooldown > 0.0:
 		_show_toast("VIGOR COOLING  ·  %.1fs" % vigor_cooldown)
 		return
