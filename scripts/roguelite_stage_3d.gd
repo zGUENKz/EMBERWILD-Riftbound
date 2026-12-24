@@ -1787,7 +1787,6 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
-    audio_manager.call("play_sfx", "attack")
     var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
