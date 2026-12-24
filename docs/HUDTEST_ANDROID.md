@@ -1,23 +1,26 @@
-# HUDTEST Android — Production Gameplay HUD
+# HUDTEST Android — Isolated HUD / UX Design Sandbox
 
-HUDTEST is a separate Android export entry point, but it now runs the production Cloudreach roguelite stage and its real combat, equipment, pickup and contextual interaction code. The workflow changes the main-scene/package metadata only in the GitHub Actions workspace; the production project entry point is not replaced.
+HUDTEST is a **design and interaction preview only**. It is not a playable game stage and does not instantiate the production main scene, roguelite stage, player controller, combat, enemy AI, save/progression, loot, quest logic, or production inventory.
 
-## Systems exercised
+## What this sandbox tests
 
-- Left analog joystick uses the same movement input as the production stage.
-- MELEE and DODGE use the production InputMap actions.
-- FIRE calls the production firearm action, including magazine, reserve ammo, cooldown, reload lock and weapon damage.
-- VIGOR calls the currently equipped production Vigor, including Salts cost, cooldown, target validation and the Vigor-specific effect.
-- WEAPON tap cycles the two equipped firearm slots. When a new firearm drop is nearby and both slots are occupied, holding WEAPON confirms replacement of the currently selected firearm.
-- VIGOR tap cycles the two equipped Vigor slots. When a new Vigor drop is nearby and both slots are occupied, holding VIGOR confirms replacement of the currently selected Vigor.
-- Firearm/Vigor drops are collected automatically when a slot is available. Replaced equipment remains in the run collection according to the production loadout model.
-- RELOAD is visible only when the active firearm can reload or a reload is already in progress.
-- INTERACT is visible only while a supported world interaction target is in range. It is hidden otherwise; equipment pickup does not use INTERACT.
+- Landscape HUD hierarchy, edge anchoring, safe spacing, compact Art-Deco framing, contrast and legibility.
+- Health, shield, ammo, reserve ammo, Salts, Vigor cooldown, two firearm slots and two Vigor slots.
+- Separate firearm selection / cycle and FIRE actions.
+- Separate Vigor selection / cycle and Vigor CAST actions.
+- Tap versus hold behavior on firearm and Vigor cycle controls. A tap cycles the selected slot; holding for 0.48 seconds replaces the selected slot only when a matching mock drop is pending.
+- Mock pickup rules: an available loadout slot auto-collects a nearby drop; a full two-slot loadout requires holding the corresponding cycle control to replace the selected slot.
+- Contextual INTERACT visibility: hidden without a target, visible when the test scenario enables an interaction target.
+- MELEE, DODGE, FIRE, menu/test drawer and touch-sized hit targets as UI previews only.
 
-## Mobile input notes
+## Test drawer
 
-The combat pad uses TouchScreenButton so movement and action buttons can be held simultaneously on Android. Equipment-cycle controls use button-down, button-up and a short hold timer to distinguish a tap from a replacement hold. The pickup/interaction rules remain owned by roguelite_stage_3d.gd; HUDTEST does not create a second pickup or combat implementation.
+Tap TEST (or the pause-mark icon) to open the scenario drawer. It can spawn a mock firearm drop, a mock Vigor drop, toggle an interaction target, create one empty slot in each loadout, or reset the preview. These controls only mutate local HUD preview state.
 
-## Build
+## Architecture boundary
 
-Run .github/workflows/hudtest-apk.yml on branch ui/hudtest-android. The artifact is named HUDTEST-Android. The export workflow temporarily overrides the main scene and Android package metadata only in the runner.
+The root is a Control scene with one HUD script. It does not extend or preload visual_slice_3d.gd, roguelite_stage_3d.gd, or any production gameplay script. The production main scene and Android package identity remain unchanged in the repository; the workflow overrides the main scene and package name only inside the CI runner workspace.
+
+## Build and validation
+
+The HUDTEST Android APK workflow imports the project, scans Godot output for parse/load errors, launches the HUDTEST scene headlessly, verifies the exported APK archive and Android signature, then uploads HUDTEST-Android. A successful CI export confirms import, scene smoke-check, APK packaging and signing; final touch ergonomics and visual review still require on-device testing.
