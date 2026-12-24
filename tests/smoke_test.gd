@@ -4,6 +4,7 @@ const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const RunPickup = preload("res://scripts/roguelite_item_pickup_3d.gd")
+const Enemy3D = preload("res://scripts/enemy_3d.gd")
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -81,6 +82,11 @@ func _run() -> void:
     var run_model_script: GDScript = load("res://scripts/roguelite_run.gd")
     if run_model_script != null:
         var legacy_profile_model: RefCounted = run_model_script.new()
+        _expect(legacy_profile_model.call("get_stage_count") == 4, "Boss progression reward pool has a bounded next-stage range")
+        _expect(legacy_profile_model.call("get_zone_firearm_pool", 1).has("machine_gun") and legacy_profile_model.call("get_zone_firearm_pool", 1).has("china_broom_shotgun"), "Boss firearm rewards can draw only from the next stage firearm pool")
+        _expect(legacy_profile_model.call("get_zone_vigor_pool", 1).has("murder_of_crows"), "Boss Vigor rewards can draw only from the next stage Vigor pool")
+        _expect(Enemy3D.MINIBOSS_ATTACK_PATTERNS.size() >= 3 and Enemy3D.BOSS_ATTACK_PATTERNS.size() >= 4, "Minibosses and bosses have distinct multi-pattern combat rotations")
+        _expect(Enemy3D.BOSS_ATTACK_PATTERNS.has("elite_volley") and Enemy3D.MINIBOSS_ATTACK_PATTERNS.has("elite_charge"), "Elite combat rotations include ranged volleys and movement-based attacks")
         legacy_profile_model.call("load_checkpoint_data", {"profile_version": 1, "stage_index": 2, "checkpoint_room_id": "checkpoint", "banked_currency": 900})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("stage_index")) == 0, "Legacy pre-v2 profile cannot send a fresh run to an unearned checkpoint")
         _expect(int(legacy_profile_model.get("banked_currency")) == 0 and not bool(legacy_profile_model.get("checkpoint_activated")), "Legacy profile reset clears stale checkpoint and pre-1.0 progression")
@@ -88,6 +94,20 @@ func _run() -> void:
         legacy_profile_model.get("permanent_upgrades")["vitality"] = 3
         legacy_profile_model.call("load_checkpoint_data", {"profile_version": 7, "save_point_id": "checkpoint", "current_room_id": "checkpoint", "checkpoint_room_id": "checkpoint", "checkpoint_activated": false, "banked_currency": 50})
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
+        var reward_restore_model: RefCounted = run_model_script.new()
+        var reward_snapshot := {
+            "profile_version": 8, "save_point_id": "rift_sanctum", "current_room_id": "rift_sanctum",
+            "checkpoint_room_id": "entrance", "checkpoint_activated": false, "checkpoint_activations": 0,
+            "stage_index": 0, "seed_value": 7123, "map_seed_value": 7123, "boss_defeated": true,
+            "boss_equipment_reward_kind": "firearm", "boss_equipment_reward_id": "machine_gun",
+            "run_items": ["broadsider_pistol"]
+        }
+        _expect(reward_restore_model.call("load_checkpoint_data", reward_snapshot), "Post-boss save accepts a valid progression reward snapshot")
+        _expect(str(reward_restore_model.get("boss_equipment_reward_id")) == "machine_gun" and str(reward_restore_model.get("boss_equipment_reward_kind")) == "firearm", "Boss progression reward survives Continue")
+        var invalid_reward_snapshot := reward_snapshot.duplicate(true)
+        invalid_reward_snapshot["boss_equipment_reward_id"] = "not_a_real_weapon"
+        var invalid_reward_model: RefCounted = run_model_script.new()
+        _expect(invalid_reward_model.call("load_checkpoint_data", invalid_reward_snapshot) and str(invalid_reward_model.get("boss_equipment_reward_id")).is_empty(), "Invalid saved boss reward IDs are discarded safely")
         var invalid_stage_model: RefCounted = run_model_script.new()
         var invalid_stage_snapshot := {
             "profile_version": 8, "save_point_id": "checkpoint", "current_room_id": "checkpoint",
