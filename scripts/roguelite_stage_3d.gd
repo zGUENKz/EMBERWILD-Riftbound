@@ -804,7 +804,7 @@ func _build_roguelite_ui() -> void:
     loadout_firearm_two_button = _stage_button(layer, "GUN SLOT 2", Vector2(300, 203), Vector2(164, 16), func(): _cycle_loadout_firearm(1))
     loadout_vigor_one_button = _stage_button(layer, "VIGOR SLOT 1", Vector2(300, 219), Vector2(164, 16), func(): _cycle_loadout_vigor(0))
     loadout_vigor_two_button = _stage_button(layer, "VIGOR SLOT 2", Vector2(300, 235), Vector2(164, 16), func(): _cycle_loadout_vigor(1))
-    hub_weapon_one_button = _stage_button(layer, "SELECT FIREARM", Vector2(300, 187), Vector2(164, 16), _cycle_hub_weapon_selection)
+    hub_weapon_one_button = _stage_button(layer, "UPGRADE TARGET", Vector2(300, 187), Vector2(164, 16), _cycle_hub_weapon_selection)
     hub_weapon_two_button = _stage_button(layer, "UPGRADE FIREARM", Vector2(300, 203), Vector2(164, 16), _upgrade_selected_hub_weapon)
     hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(300, 219), Vector2(164, 16), _cycle_hub_vigor_selection)
     hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(300, 235), Vector2(164, 16), _upgrade_selected_hub_vigor)
@@ -1347,7 +1347,7 @@ func _refresh_run_ui() -> void:
             hub_selected_firearm_index = clampi(hub_selected_firearm_index, 0, unlocked_firearms.size() - 1)
             var selected_firearm := unlocked_firearms[hub_selected_firearm_index]
             var firearm_rank := int(run_model.get("weapon_upgrades").get(selected_firearm, 0))
-            hub_weapon_one_button.text = "GUN: " + Arsenal.firearm_name(selected_firearm).to_upper().substr(0, 13)
+            hub_weapon_one_button.text = "TARGET: " + Arsenal.firearm_name(selected_firearm).to_upper().substr(0, 10)
             hub_weapon_two_button.text = "UPGRADE +%d · %d" % [firearm_rank, Arsenal.weapon_upgrade_cost(firearm_rank)]
             hub_weapon_two_button.disabled = firearm_rank >= 3
         if not unlocked_vigors.is_empty():
