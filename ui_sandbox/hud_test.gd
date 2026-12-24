@@ -151,7 +151,7 @@ func _build_mobile_ui() -> void:
 	var vigor_slots := HBoxContainer.new()
 	vigor_slots.add_theme_constant_override("separation", 3)
 	vigor_stack.add_child(vigor_slots)
-	for slot in ["✧\\nQ", "✦\\nW", "✧\\nE", "✥\\nR"]:
+	for slot in ["✧\nQ", "✦\nW", "✧\nE", "✥\nR"]:
 		var gem := _make_button(slot, Vector2(29, 31), HUD_RIFT)
 		gem.add_theme_font_size_override("font_size", 8)
 		gem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -171,19 +171,19 @@ func _build_mobile_ui() -> void:
 	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	action_row.add_theme_constant_override("separation", 3)
 	action_panel.add_child(action_row)
-	var fire := _make_button("✦\\nFIRE", Vector2(42, 40), Color("#bd705e"))
+	var fire := _make_button("✦\nFIRE", Vector2(42, 40), Color("#bd705e"))
 	fire.add_theme_font_size_override("font_size", 8)
 	fire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fire.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fire.pressed.connect(func() -> void: _show_status("ATTACK  /  PREVIEW"))
 	action_row.add_child(fire)
-	var interact := _make_button("E\\nUSE", Vector2(34, 34), Color("#6faaa7"))
+	var interact := _make_button("E\nUSE", Vector2(34, 34), Color("#6faaa7"))
 	interact.add_theme_font_size_override("font_size", 7)
 	interact.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	interact.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	interact.pressed.connect(func() -> void: _show_status("INTERACT  /  PREVIEW"))
 	action_row.add_child(interact)
-	var weapon_button := _make_button("⚔\\nSWAP", Vector2(34, 34), HUD_BRASS)
+	var weapon_button := _make_button("⚔\nSWAP", Vector2(34, 34), HUD_BRASS)
 	weapon_button.add_theme_font_size_override("font_size", 7)
 	weapon_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	weapon_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
