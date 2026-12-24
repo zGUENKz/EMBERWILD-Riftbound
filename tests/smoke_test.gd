@@ -643,7 +643,8 @@ func _run() -> void:
         roguelite.call("_close_interaction")
         model.set("current_room_id", "checkpoint")
         roguelite.call("_enter_room", "checkpoint", true)
-        stage_player_for_props.global_position = Vector3(0, 0, -120)
+        var checkpoint_center: Vector3 = roguelite.get("room_centers").get("checkpoint", Vector3.ZERO)
+        stage_player_for_props.global_position = checkpoint_center + Vector3(0, 0.1, 0)
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and not roguelite.get("vitality_button").visible, "Safe-zone upgrade menu stays closed until interaction")
         var previous_shop_room := str(model.get("merchant_room_id"))
@@ -767,6 +768,8 @@ func _run() -> void:
         roguelite.set("active_room_id", "elite")
         roguelite.call("_spawn_stage_enemy", Vector3(2, 0.1, -96), false, false)
         await process_frame
+        var loot_test_rng: RandomNumberGenerator = roguelite.get("encounter_rng")
+        var saved_encounter_rng_state := loot_test_rng.state
         _expect(is_equal_approx(float(roguelite.get("ranged_firearm_drop_chance")), 0.35), "New ranged-enemy firearms use a 35 percent drop chance after the first gun")
         roguelite.set("ranged_firearm_drop_chance", 1.0)
         var ranged_test_enemy: Node3D = roguelite.get("enemies").back()
@@ -820,6 +823,9 @@ func _run() -> void:
             if is_instance_valid(stage_drop) and str(stage_drop.get("item_kind")) == "ammo" and str(stage_drop.get("item_id")) == "shells":
                 matching_shell_drop = true
         _expect(matching_shell_drop, "A duplicate ranged-enemy firearm drops matching ammunition")
+        # Isolate this deterministic pickup test from later SAFE-rest seed tests.
+        loot_test_rng.state = saved_encounter_rng_state
+        roguelite.set("ranged_firearm_drop_chance", 0.35)
         var vigor_target: CharacterBody3D = CharacterBody3D.new()
         vigor_target.set_script(load("res://scripts/enemy_3d.gd"))
         vigor_target.game = roguelite
