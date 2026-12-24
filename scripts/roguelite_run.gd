@@ -538,6 +538,8 @@ func _is_whole_number(value: Variant) -> bool:
 
 func load_checkpoint_data(data: Dictionary) -> bool:
     # Only explicit SAFE or post-boss Sanctum snapshots are valid Continue points.
+    # A SAFE snapshot may also preserve the boss-defeated world state when the
+    # player returns to checkpoint and rests after defeating the guardian.
     var raw_version: Variant = data.get("profile_version", 0)
     var raw_stage: Variant = data.get("stage_index", -1)
     var raw_seed: Variant = data.get("seed_value", null)
@@ -566,7 +568,6 @@ func load_checkpoint_data(data: Dictionary) -> bool:
         and restored_checkpoint_room == "checkpoint"
         and checkpoint_was_activated
         and int(raw_checkpoint_activations) >= 1
-        and not boss_was_defeated
     )
     # The post-boss Sanctum is independently saveable; the player is not
     # required to have rested at the earlier SAFE checkpoint first.
@@ -673,7 +674,7 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     checkpoint_activated = checkpoint_was_activated
     checkpoint_room_id = restored_checkpoint_room
     checkpoint_activations = clampi(int(raw_checkpoint_activations), 0, 1000000)
-    boss_defeated = valid_sanctum
+    boss_defeated = boss_was_defeated
     boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
     boss_skill_point_awarded = bool(data.get("boss_skill_point_awarded", false))
     current_room_id = restored_room
