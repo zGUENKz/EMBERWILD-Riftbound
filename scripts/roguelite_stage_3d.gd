@@ -1110,6 +1110,14 @@ func _upgrade_shield() -> void:
         _show_notice("SHIELD COST %d · BANKED %d · MAX 5" % [cost, int(run_model.get("banked_currency"))])
     _refresh_run_ui()
 
+func _set_sanctum_category(category: String) -> void:
+    if not (interaction_open and interaction_target == "sanctum"):
+        return
+    if category not in ["passive", "firearms", "vigors"]:
+        return
+    sanctum_category = category
+    _refresh_run_ui()
+
 func _toggle_hub_mode() -> void:
     hub_loadout_mode = not hub_loadout_mode
     _refresh_run_ui()
@@ -1330,12 +1338,18 @@ func _refresh_run_ui() -> void:
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
         shield_button.visible = checkpoint_menu
-        voltage_button.visible = sanctum_menu
-        mastery_button.visible = sanctum_menu
-        reapers_due_button.visible = sanctum_menu
-        ammo_scavenger_button.visible = sanctum_menu
-        salt_harvest_button.visible = sanctum_menu
-        electric_touch_button.visible = sanctum_menu
+        sanctum_passive_tab.visible = sanctum_menu
+        sanctum_firearms_tab.visible = sanctum_menu
+        sanctum_vigors_tab.visible = sanctum_menu
+        sanctum_passive_tab.modulate = Color("#f2d49a") if sanctum_category == "passive" else Color("#ffffff")
+        sanctum_firearms_tab.modulate = Color("#f2d49a") if sanctum_category == "firearms" else Color("#ffffff")
+        sanctum_vigors_tab.modulate = Color("#f2d49a") if sanctum_category == "vigors" else Color("#ffffff")
+        voltage_button.visible = sanctum_menu and sanctum_category == "passive"
+        mastery_button.visible = sanctum_menu and sanctum_category == "passive"
+        reapers_due_button.visible = sanctum_menu and sanctum_category == "passive"
+        ammo_scavenger_button.visible = sanctum_menu and sanctum_category == "passive"
+        salt_harvest_button.visible = sanctum_menu and sanctum_category == "passive"
+        electric_touch_button.visible = sanctum_menu and sanctum_category == "passive"
         var skills: Dictionary = run_model.get("special_skills")
         var selected_specialist := "weapon_specialist:" + (unlocked_firearms[hub_selected_firearm_index % unlocked_firearms.size()] if not unlocked_firearms.is_empty() else "")
         voltage_button.text = "WEAPON SPECIALIST · OWNED" if bool(skills.get(selected_specialist, false)) else "WEAPON SPECIALIST · 1 SP"
@@ -1353,6 +1367,8 @@ func _refresh_run_ui() -> void:
         # The Armory is strictly for equipment loadout management.
         # All firearm and Vigor upgrades live at the post-boss Skill Sanctum.
         hub_mode_button.visible = false
+        armory_firearms_label.visible = armory_menu
+        armory_vigors_label.visible = armory_menu
         var show_loadout := armory_menu
         loadout_firearm_one_button.visible = show_loadout
         loadout_firearm_two_button.visible = show_loadout
@@ -1362,10 +1378,10 @@ func _refresh_run_ui() -> void:
         loadout_firearm_two_button.text = "GUN 2 · " + (Arsenal.firearm_name(equipped_firearms[1]).to_upper().substr(0, 12) if equipped_firearms.size() > 1 else "EMPTY")
         loadout_vigor_one_button.text = "VIGOR 1 · " + (Arsenal.vigor_name(equipped_vigors[0]).to_upper().substr(0, 12) if equipped_vigors.size() > 0 else "EMPTY")
         loadout_vigor_two_button.text = "VIGOR 2 · " + (Arsenal.vigor_name(equipped_vigors[1]).to_upper().substr(0, 12) if equipped_vigors.size() > 1 else "EMPTY")
-        hub_weapon_one_button.visible = sanctum_menu and not unlocked_firearms.is_empty()
-        hub_weapon_two_button.visible = sanctum_menu and not unlocked_firearms.is_empty()
-        hub_vigor_select_button.visible = sanctum_menu and not unlocked_vigors.is_empty()
-        hub_vigor_ability_button.visible = sanctum_menu and not unlocked_vigors.is_empty()
+        hub_weapon_one_button.visible = sanctum_menu and sanctum_category == "firearms" and not unlocked_firearms.is_empty()
+        hub_weapon_two_button.visible = sanctum_menu and sanctum_category == "firearms" and not unlocked_firearms.is_empty()
+        hub_vigor_select_button.visible = sanctum_menu and sanctum_category == "vigors" and not unlocked_vigors.is_empty()
+        hub_vigor_ability_button.visible = sanctum_menu and sanctum_category == "vigors" and not unlocked_vigors.is_empty()
         if not unlocked_firearms.is_empty():
             hub_selected_firearm_index = clampi(hub_selected_firearm_index, 0, unlocked_firearms.size() - 1)
             var selected_firearm := unlocked_firearms[hub_selected_firearm_index]
@@ -1458,6 +1474,8 @@ func _interact() -> void:
         _save_profile()
         _show_notice("RIFT SANCTUM — SAFE POINT SECURED")
     interaction_open = true
+    if interaction_target == "sanctum":
+        sanctum_category = "passive"
     _refresh_run_ui()
 
 func _open_equipment_pickup() -> void:
