@@ -1092,7 +1092,7 @@ func _toggle_hub_mode() -> void:
     _refresh_run_ui()
 
 func _cycle_loadout_firearm(slot: int) -> void:
-    if active_room_id != "checkpoint" and not in_archive_zone:
+    if not (in_archive_zone and interaction_open and interaction_target == "armory"):
         return
     if unlocked_firearms.is_empty():
         _show_notice("NO COLLECTED FIREARMS")
@@ -1122,7 +1122,7 @@ func _cycle_loadout_firearm(slot: int) -> void:
     _refresh_run_ui()
 
 func _cycle_loadout_vigor(slot: int) -> void:
-    if active_room_id != "checkpoint" and not in_archive_zone:
+    if not (in_archive_zone and interaction_open and interaction_target == "armory"):
         return
     if unlocked_vigors.is_empty():
         _show_notice("NO COLLECTED VIGORS")
@@ -1319,10 +1319,11 @@ func _refresh_run_ui() -> void:
         salt_harvest_button.disabled = bool(skills.get("salt_harvest", false))
         electric_touch_button.text = "ELECTRIC TOUCH · OWNED" if bool(skills.get("electric_touch", false)) else "ELECTRIC TOUCH · 1 SP"
         electric_touch_button.disabled = bool(skills.get("electric_touch", false))
-        var hub_service_menu := sanctum_menu or armory_menu
-        hub_mode_button.visible = hub_service_menu
+        # Manual loadout editing is available only at the dedicated Armory.
+        # SAFE checkpoints and the Skill Sanctum never expose this page.
+        hub_mode_button.visible = armory_menu
         hub_mode_button.text = "SWITCH TO LOADOUT" if not hub_loadout_mode else "SWITCH TO UPGRADES"
-        var show_loadout := checkpoint_menu or (hub_service_menu and hub_loadout_mode)
+        var show_loadout := armory_menu and hub_loadout_mode
         loadout_firearm_one_button.visible = show_loadout
         loadout_firearm_two_button.visible = show_loadout
         loadout_vigor_one_button.visible = show_loadout
