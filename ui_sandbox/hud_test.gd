@@ -122,6 +122,7 @@ func _build_mobile_ui() -> void:
 	menu_panel.anchor_top = 0.25
 	menu_panel.anchor_bottom = 0.77
 	menu_panel.visible = false
+	menu_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	layer.add_child(menu_panel)
 	var menu_content := VBoxContainer.new()
 	menu_content.add_theme_constant_override("separation", 5)
@@ -242,6 +243,11 @@ func _cycle_weapon() -> void:
 func _toggle_menu() -> void:
 	menu_panel.visible = not menu_panel.visible
 	get_tree().paused = menu_panel.visible
+
+func _open_pause_menu() -> void:
+	if is_instance_valid(menu_panel):
+		menu_panel.visible = true
+		get_tree().paused = true
 
 func _menu_item(item: String) -> void:
 	if item == "RESUME":
