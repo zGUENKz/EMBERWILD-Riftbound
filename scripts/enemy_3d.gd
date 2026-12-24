@@ -32,6 +32,9 @@ var flash_time := 0.0
 var body_material: StandardMaterial3D
 var last_damage_feedback: Label3D
 var spawn_locked := false
+var elite_pattern_index := 0
+const MINIBOSS_ATTACK_PATTERNS := ["elite_sweep", "elite_charge", "elite_slam"]
+const BOSS_ATTACK_PATTERNS := ["elite_slam", "elite_charge", "elite_sweep", "elite_volley"]
 
 static func damage_feedback_text(amount: int) -> String:
     return "-%d" % maxi(0, amount)
@@ -190,13 +193,13 @@ func _physics_process(delta: float) -> void:
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     flash_time = maxf(0.0, flash_time - delta)
-    if is_miniboss and vigor_cast_pending:
+    if (is_miniboss or is_boss) and vigor_cast_pending:
         vigor_cast_windup = maxf(0.0, vigor_cast_windup - delta)
         if vigor_cast_windup <= 0.0:
             vigor_cast_pending = false
             if game.has_method("miniboss_vigor_attack"):
                 game.call("miniboss_vigor_attack", vigor_id, global_position)
-            attack_cooldown = 4.8
+            attack_cooldown = 5.2 if is_boss else 4.8
     if is_instance_valid(body_material):
         body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
 
@@ -244,26 +247,9 @@ func _physics_process(delta: float) -> void:
     var offset := target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
-    if is_miniboss:
-        if distance > 7.5:
-            var miniboss_approach := offset.normalized()
-            velocity.x = miniboss_approach.x * move_speed
-            velocity.z = miniboss_approach.z * move_speed
-        elif distance < 3.8:
-            var miniboss_retreat := -offset.normalized()
-            velocity.x = miniboss_retreat.x * move_speed * 0.65
-            velocity.z = miniboss_retreat.z * move_speed * 0.65
-        else:
-            velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.0)
-            velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.0)
-            if attack_cooldown <= 0.0 and not vigor_cast_pending:
-                vigor_cast_pending = true
-                vigor_cast_windup = 0.65
-                if game.has_method("miniboss_vigor_telegraph"):
-                    game.call("miniboss_vigor_telegraph", vigor_id)
-        if distance > 0.1:
-            rotation.y = atan2(offset.x, offset.z)
-    elif is_ranged and not is_boss:
+    if is_miniboss or is_boss:
+        _process_elite_combat(delta, offset, distance)
+    elif is_ranged:
         if distance > 9.0:
             _hide_attack_telegraph()
             var approach := offset.normalized()
@@ -299,6 +285,38 @@ func _physics_process(delta: float) -> void:
             _resolve_pending_attack()
     velocity.y -= 18.0 * delta
     move_and_slide()
+
+func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> void:
+    var preferred_range := 5.6 if is_boss else 4.8
+    if distance > preferred_range + 2.4:
+        var approach := offset.normalized()
+        velocity.x = approach.x * move_speed
+        velocity.z = approach.z * move_speed
+    elif distance < 2.0:
+        var retreat := -offset.normalized()
+        velocity.x = retreat.x * move_speed * 0.45
+        velocity.z = retreat.z * move_speed * 0.45
+    else:
+        velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.5)
+        velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.5)
+        if attack_cooldown <= 0.0 and attack_windup <= 0.0 and not vigor_cast_pending:
+            var patterns: Array = BOSS_ATTACK_PATTERNS if is_boss else MINIBOSS_ATTACK_PATTERNS
+            var vigor_interval := 4 if is_boss else 3
+            if not vigor_id.is_empty() and elite_pattern_index > 0 and elite_pattern_index % vigor_interval == vigor_interval - 1:
+                vigor_cast_pending = true
+                vigor_cast_windup = 0.9 if is_boss else 0.72
+                if game.has_method("miniboss_vigor_telegraph"):
+                    game.call("miniboss_vigor_telegraph", vigor_id)
+                elite_pattern_index += 1
+            else:
+                var pattern := str(patterns[elite_pattern_index % patterns.size()])
+                var windup := 0.9 if pattern == "elite_slam" else (0.82 if pattern == "elite_charge" else (0.72 if pattern == "elite_volley" else 0.58))
+                _begin_attack_windup(pattern, windup, offset)
+                if game.has_method("elite_attack_telegraph"):
+                    game.call("elite_attack_telegraph", pattern, is_boss)
+                elite_pattern_index += 1
+    if distance > 0.1:
+        rotation.y = atan2(offset.x, offset.z)
 
 func _build_attack_telegraph() -> void:
     var marker_material := StandardMaterial3D.new()
@@ -425,6 +443,11 @@ func _resolve_pending_attack() -> void:
         return
     var offset := target.global_position - global_position
     offset.y = 0.0
+    if attack_kind.begins_with("elite_"):
+        if game.has_method("elite_attack"):
+            game.call("elite_attack", attack_kind, global_position, pending_attack_direction, is_boss, enemy_damage_scale)
+        attack_cooldown = (2.15 if is_boss else 1.7) if attack_kind != "elite_volley" else 2.4
+        return
     if attack_kind == "melee":
         var reach := 1.7 if not is_boss else 2.35
         if offset.length() <= reach:
