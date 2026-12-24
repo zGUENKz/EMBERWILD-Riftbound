@@ -311,7 +311,7 @@ func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> vo
                 vigor_cast_pending = true
                 vigor_cast_windup = 0.9 if is_boss else 0.72
                 if game.has_method("miniboss_vigor_telegraph"):
-                    game.call("miniboss_vigor_telegraph", vigor_id)
+                    game.call("miniboss_vigor_telegraph", vigor_id, is_boss)
                 elite_pattern_index += 1
             else:
                 var pattern := str(patterns[elite_pattern_index % patterns.size()])
@@ -449,8 +449,12 @@ func _resolve_pending_attack() -> void:
     var offset := target.global_position - global_position
     offset.y = 0.0
     if attack_kind.begins_with("elite_"):
+        var attack_origin := global_position
         if game.has_method("elite_attack"):
-            game.call("elite_attack", attack_kind, global_position, pending_attack_direction, is_boss, enemy_damage_scale)
+            game.call("elite_attack", attack_kind, attack_origin, pending_attack_direction, is_boss, enemy_damage_scale)
+        if attack_kind == "elite_charge":
+            # The charge is a real committed lunge after its readable wind-up.
+            global_position += pending_attack_direction.normalized() * (4.0 if is_boss else 2.8)
         attack_cooldown = (2.15 if is_boss else 1.7) if attack_kind != "elite_volley" else 2.4
         return
     if attack_kind == "melee":
