@@ -83,6 +83,7 @@ var run_hud: Label
 var shop_brass_button: Button
 var shop_tonic_button: Button
 var checkpoint_button: Button
+var chronicle_save_button: Button
 var vitality_button: Button
 var voltage_button: Button
 var mastery_button: Button
@@ -110,10 +111,20 @@ func get_breakable_props() -> Array[Node3D]:
 func _ready() -> void:
     run_model = RunModel.new()
     var profile := _read_profile()
-    if profile.is_empty():
+    var profile_loaded := false
+    if not profile.is_empty():
+        profile_loaded = bool(run_model.call("load_checkpoint_data", profile))
+    # JSON/schema validity is not enough: a profile may still violate the
+    # campaign's SAFE/Sanctum checkpoint rules. Try the last-known-good
+    # snapshot before falling back to a fresh campaign.
+    if not profile_loaded:
+        var backup_profile := _read_backup_profile()
+        if not backup_profile.is_empty():
+            profile = backup_profile
+            profile_loaded = bool(run_model.call("load_checkpoint_data", backup_profile))
+    if not profile_loaded:
+        profile = {}
         run_model.call("begin_run")
-    else:
-        run_model.call("load_checkpoint_data", profile)
     active_room_id = str(run_model.get("current_room_id"))
     room_centers = run_model.get("room_centers").duplicate(true)
     room_sizes = run_model.get("room_sizes").duplicate(true)
@@ -535,6 +546,11 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
                 _spawn_stage_enemy(spawn, false, room_id == str(run_model.get("miniboss_room_id")) and index == 0, true)
         else:
             room_cleared[room_id] = true
+    # The first arrival at SAFE secures the campaign automatically. Later
+    # visits remain deliberate: the player saves by choosing REST & REFILL.
+    if room_id == "checkpoint" and not bool(run_model.get("checkpoint_activated")):
+        if bool(run_model.call("activate_checkpoint")) and _save_profile():
+            _show_notice("FIRST SAFE ARRIVAL — CAMPAIGN AUTOSAVED")
     _refresh_run_ui()
 func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
@@ -836,6 +852,7 @@ func _build_roguelite_ui() -> void:
     hub_weapon_two_button = _stage_button(layer, "UPGRADE FIREARM", Vector2(294, 120), Vector2(172, 28), _upgrade_selected_hub_weapon)
     hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(294, 88), Vector2(172, 28), _cycle_hub_vigor_selection)
     hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(294, 120), Vector2(172, 28), _upgrade_selected_hub_vigor)
+    chronicle_save_button = _stage_button(layer, "SAVE CHRONICLE", Vector2(294, 194), Vector2(172, 26), _save_at_chronicle_desk)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(294, 230), Vector2(172, 24), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -901,17 +918,17 @@ func _layout_mobile_action_controls() -> void:
                 touch_label.visible = true
     # Compact utility controls stacked in the upper-right corner.
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.offset_left = -88.0
+    reload_button.offset_left = -72.0
     reload_button.offset_top = 38.0
     reload_button.offset_right = -8.0
     reload_button.offset_bottom = 60.0
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.offset_left = -88.0
+    firearm_cycle_button.offset_left = -72.0
     firearm_cycle_button.offset_top = 64.0
     firearm_cycle_button.offset_right = -8.0
     firearm_cycle_button.offset_bottom = 86.0
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.offset_left = -88.0
+    vigor_cycle_button.offset_left = -72.0
     vigor_cycle_button.offset_top = 90.0
     vigor_cycle_button.offset_right = -8.0
     vigor_cycle_button.offset_bottom = 112.0
@@ -1310,6 +1327,8 @@ func _refresh_run_ui() -> void:
             interaction_title.text = "RIFT SANCTUM · %d SIGILS" % int(run_model.get("boss_skill_points"))
         elif armory_menu:
             interaction_title.text = "RIFT ARMORY · %d BANK" % int(run_model.get("banked_currency"))
+        elif interaction_open and interaction_target == "chronicle":
+            interaction_title.text = "RIFTBOUND CHRONICLE"
         else:
             interaction_title.text = "CLOUDREACH SANCTUARY"
     if is_instance_valid(firearm_cycle_button):
@@ -1328,8 +1347,8 @@ func _refresh_run_ui() -> void:
         reload_button.visible = not interaction_open and (can_reload or reload_in_progress)
         reload_button.disabled = reload_in_progress or not can_reload
         reload_button.text = "LOADING" if reload_in_progress else "RELOAD"
-        firearm_cycle_button.text = "HOLD GUN" if _has_pending_full_equipment_pickup("firearm") else "WEAPON  ↻"
-        vigor_cycle_button.text = "HOLD VIGOR" if _has_pending_full_equipment_pickup("vigor") else "VIGOR  ↻"
+        firearm_cycle_button.text = "HOLD GUN" if _has_pending_full_equipment_pickup("firearm") else "GUN"
+        vigor_cycle_button.text = "HOLD VIGOR" if _has_pending_full_equipment_pickup("vigor") else "VIGOR"
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
@@ -1340,6 +1359,7 @@ func _refresh_run_ui() -> void:
         shop_brass_button.text = "AMMO PACK · %d" % _ammo_shop_cost(equipped_ammo_type) if fire_unlocked else "AMMO PACK · FIND GUN"
         shop_ammo_button.text = "AMMO BUNDLE · %d" % int(ceil(float(_ammo_shop_cost(equipped_ammo_type)) * 1.7)) if fire_unlocked else "AMMO BUNDLE · FIND GUN"
         checkpoint_button.visible = checkpoint_menu
+        chronicle_save_button.visible = interaction_open and interaction_target == "chronicle"
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
         shield_button.visible = checkpoint_menu
@@ -1418,6 +1438,8 @@ func _update_interaction_target() -> void:
             next_target = "archive_exit"
         elif player.global_position.distance_to(Vector3(5.0, 0.1, -2.8)) <= 3.2:
             next_target = "armory"
+        elif player.global_position.distance_to(Vector3(-5.0, 0.1, -2.8)) <= 3.2:
+            next_target = "chronicle"
         elif player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
             next_target = "sanctum"
     elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
@@ -1447,6 +1469,8 @@ func _update_interaction_target() -> void:
             interact_button.text = "SAFE"
         elif interaction_target == "sanctum":
             interact_button.text = "SKILLS"
+        elif interaction_target == "chronicle":
+            interact_button.text = "SAVE"
         elif interaction_target == "armory":
             interact_button.text = "ARMORY"
         elif interaction_target == "archive_portal":
@@ -1478,6 +1502,8 @@ func _interact() -> void:
         _rest_at_checkpoint()
         _save_profile()
         _show_notice("RIFT SANCTUM — SAFE POINT SECURED")
+    elif interaction_target == "chronicle":
+        _show_notice("RIFTBOUND CHRONICLE — YOUR JOURNEY, PRESERVED")
     interaction_open = true
     if interaction_target == "sanctum":
         sanctum_category = "passive"
@@ -1503,7 +1529,7 @@ func _has_pending_full_equipment_pickup(kind: String) -> bool:
 
 func _on_firearm_cycle_button_down() -> void:
     firearm_hold_consumed = false
-    if not interaction_open and _has_pending_full_equipment_pickup("firearm") and is_instance_valid(firearm_hold_timer):
+    if _has_pending_full_equipment_pickup("firearm") and is_instance_valid(firearm_hold_timer):
         firearm_hold_timer.start()
 
 func _on_firearm_cycle_button_up() -> void:
@@ -1524,7 +1550,7 @@ func _on_firearm_hold_timeout() -> void:
 
 func _on_vigor_cycle_button_down() -> void:
     vigor_hold_consumed = false
-    if not interaction_open and _has_pending_full_equipment_pickup("vigor") and is_instance_valid(vigor_hold_timer):
+    if _has_pending_full_equipment_pickup("vigor") and is_instance_valid(vigor_hold_timer):
         vigor_hold_timer.start()
 
 func _on_vigor_cycle_button_up() -> void:
@@ -1602,8 +1628,8 @@ func _close_interaction() -> void:
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = false
     if is_instance_valid(interact_button):
-        interact_button.visible = not interaction_target.is_empty()
-        interact_button.disabled = not interact_button.visible
+        interact_button.visible = true
+        interact_button.disabled = interaction_target.is_empty()
     _refresh_run_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2196,17 +2222,27 @@ func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
 
 func _read_profile() -> Dictionary:
     # Pre-v8 profiles are intentionally rejected during pre-1.0 development.
-    # A valid backup is used automatically if the primary profile is corrupt.
     return ProfileStore.load_profile(PROFILE_PATH, RunModel.SAVE_VERSION)
 
-func _save_profile() -> void:
+func _read_backup_profile() -> Dictionary:
+    return ProfileStore.load_backup_profile(PROFILE_PATH, RunModel.SAVE_VERSION)
+
+func _save_at_chronicle_desk() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "chronicle"):
+        return
+    if _save_profile():
+        _show_notice("CHRONICLE SECURED — CAMPAIGN SAVED")
+    else:
+        _show_notice("CHRONICLE COULD NOT BE SAVED")
+
+func _save_profile() -> bool:
     if not run_model.call("can_save_here"):
         push_warning("Save rejected: current zone is not an approved safe point.")
-        return
+        return false
     var save_data: Dictionary = run_model.call("checkpoint_save_data")
     if save_data.is_empty():
         push_warning("Save rejected: no valid safe-point snapshot.")
-        return
+        return false
     save_data["salts"] = salts
     save_data["shield_value"] = shield_value
     save_data["equipped_firearm"] = current_firearm_id
@@ -2217,5 +2253,6 @@ func _save_profile() -> void:
     save_data["magazine_ammo"] = magazine_ammo.duplicate(true)
     if not ProfileStore.save_profile(PROFILE_PATH, save_data, RunModel.SAVE_VERSION):
         push_error("Unable to safely commit roguelite checkpoint profile.")
-        return
+        return false
     profile_saved = true
+    return true
