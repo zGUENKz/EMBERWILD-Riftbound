@@ -1851,6 +1851,11 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3, boss: boo
     _show_notice("%s CAST %s" % ["WARDEN" if boss else "MINIBOSS", Arsenal.vigor_name(vigor_id).to_upper()])
 
 func take_player_damage(amount: int) -> void:
+    # Resolve the shared dodge/hit-invulnerability gate before touching Shield.
+    # Otherwise a hit that should be ignored can still drain Shield and restart
+    # its regeneration delay even though the player takes no HP damage.
+    if amount <= 0 or player_invulnerability > 0.0 or player_health <= 0:
+        return
     var remaining_damage := amount
     shield_regen_delay_remaining = SHIELD_REGEN_DELAY
     if shield_value > 0.0:
