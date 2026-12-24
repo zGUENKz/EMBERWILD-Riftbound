@@ -61,6 +61,8 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     boss_skill_point_awarded = false
     save_point_id = ""
     miniboss_vigor_claimed = false
+    boss_equipment_reward_kind = ""
+    boss_equipment_reward_id = ""
     run_active = true
     _build_stage_graph()
 
