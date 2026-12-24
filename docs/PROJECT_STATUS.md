@@ -74,7 +74,7 @@
 - Firearms retain conventional, weapon-specific upgrade ranks purchased with banked currency at the Skill Sanctum; the Armory is loadout-only.
 - Vigors have no ranks. Each collected Vigor has one unique optional augment purchased once with a Boss Skill Point.
 - Special Skills are one-time campaign purchases: Weapon Specialist (per named firearm), Burning Halo, Electric Touch, Reaper's Due, Ammo Scavenger and Salt Harvest.
-- Base Possession only stuns (or can disarm) a regular hostile; the one-time Human Possession augment unlocks temporary hostile mind control. Devil's Kiss remains fire/damage.
+- Base Possession only briefly stuns a regular hostile; the one-time Human Possession augment unlocks temporary hostile mind control. Devil's Kiss remains fire/damage.
 - Save schema v9 stores unlocked Special Skills and Vigor augments. Earlier pre-1.0 saves are intentionally rejected.
 
 ## Progression model update — v0.11.0
@@ -83,7 +83,7 @@
 - Firearms retain three weapon-specific upgrade ranks purchased with banked currency in the Sanctum armory.
 - Vigors have no ranks. Each collected Vigor can unlock one distinct augment once using a Boss Skill Point.
 - Special Skills are one-time campaign purchases: Weapon Specialist (per named firearm), Burning Halo, Electric Touch, Reaper's Due, Ammo Scavenger and Salt Harvest.
-- Base Possession only stuns (or can disarm) a regular hostile; its one-time Human Possession augment unlocks temporary hostile mind control. Devil's Kiss remains fire/damage.
+- Base Possession only briefly stuns a regular hostile; its one-time Human Possession augment unlocks temporary hostile mind control. Devil's Kiss remains fire/damage.
 - Save schema v9 stores unlocked Special Skills and Vigor augments; older pre-1.0 profiles are rejected.
 
 ## Next engineering sequence
