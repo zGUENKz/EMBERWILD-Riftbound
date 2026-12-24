@@ -4,10 +4,10 @@ extends "res://scripts/visual_slice_3d.gd"
 
 const INK := Color("#081820")
 const PANEL := Color("#102b33")
-const BRASS := Color("#c6a16a")
+const HUD_BRASS := Color("#c6a16a")
 const IVORY := Color("#f0e4c8")
 const MUTED := Color("#9bafa8")
-const RIFT := Color("#a47bd0")
+const HUD_RIFT := Color("#a47bd0")
 
 var hp_value: Label
 var shield_value: Label
@@ -76,6 +76,7 @@ func _build_mobile_ui() -> void:
 	joystick = Control.new()
 	joystick.name = "HUDTestJoystick"
 	joystick.set_script(load("res://scripts/analog_joystick.gd"))
+	joystick.move_changed.connect(_on_joystick_changed)
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	joystick.size = Vector2(126, 126)
 	joystick.position = Vector2(10, -134)
