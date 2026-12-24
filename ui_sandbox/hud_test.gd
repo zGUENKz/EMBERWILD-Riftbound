@@ -396,22 +396,3 @@ func _make_button(caption: String, minimum: Vector2, accent: Color = HUD_BRASS) 
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_stylebox_override("focus", normal)
 	return button
-func _make_button(caption: String, minimum: Vector2) -> Button:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size = minimum
-	button.add_theme_font_size_override("font_size", 8)
-	button.add_theme_color_override("font_color", IVORY)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#18343d")
-	normal.border_color = BRASS
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(0)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("#2a4a50")
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#5a4937")
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	return button
