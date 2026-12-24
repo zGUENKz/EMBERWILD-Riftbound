@@ -352,7 +352,7 @@ func _update_test_hud() -> void:
 	if not is_instance_valid(hp_value):
 		return
 	hp_value.text = "HEALTH  %03d / 100" % player_health
-	shield_value.text = "SHIELD  100 / 100"
+	shield_value.text = "MP   120 / 150"
 	weapon_value.text = "%02d   %s" % [selected_weapon + 1, weapon_names[selected_weapon]]
 	var vigor_state := "READY" if vigor_cooldown <= 0.0 else "%.1fS" % vigor_cooldown
 	vigor_value.text = "VIGOR  %s  /  %d SALTS  /  %s" % [vigor_names[selected_vigor], demo_salts, vigor_state]
@@ -361,6 +361,9 @@ func _update_test_hud() -> void:
 		health_meter = find_child("HealthMeter", true, false)
 	if health_meter is ProgressBar:
 		health_meter.value = player_health
+	var mana_meter := find_child("ManaMeter", true, false)
+	if mana_meter is ProgressBar:
+		mana_meter.value = 80.0
 func _demo_vigor() -> void:
 	if vigor_cooldown > 0.0:
 		_show_status("VIGOR COOLDOWN  /  %.1fS" % vigor_cooldown)
