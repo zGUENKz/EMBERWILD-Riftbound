@@ -100,7 +100,7 @@ func _run() -> void:
         _expect(str(legacy_profile_model.get("current_room_id")) == "entrance" and int(legacy_profile_model.get("banked_currency")) == 0, "An unactivated SAFE snapshot is rejected and the campaign resets")
         var reward_restore_model: RefCounted = run_model_script.new()
         var reward_snapshot := {
-            "profile_version": 8, "save_point_id": "rift_sanctum", "current_room_id": "rift_sanctum",
+            "profile_version": 9, "save_point_id": "rift_sanctum", "current_room_id": "rift_sanctum",
             "checkpoint_room_id": "entrance", "checkpoint_activated": false, "checkpoint_activations": 0,
             "stage_index": 0, "seed_value": 7123, "map_seed_value": 7123, "boss_defeated": true,
             "boss_equipment_reward_kind": "firearm", "boss_equipment_reward_id": "machine_gun",
@@ -114,7 +114,7 @@ func _run() -> void:
         _expect(invalid_reward_model.call("load_checkpoint_data", invalid_reward_snapshot) and str(invalid_reward_model.get("boss_equipment_reward_id")).is_empty(), "Invalid saved boss reward IDs are discarded safely")
         var invalid_stage_model: RefCounted = run_model_script.new()
         var invalid_stage_snapshot := {
-            "profile_version": 8, "save_point_id": "checkpoint", "current_room_id": "checkpoint",
+            "profile_version": 9, "save_point_id": "checkpoint", "current_room_id": "checkpoint",
             "checkpoint_room_id": "checkpoint", "checkpoint_activated": true, "checkpoint_activations": 1,
             "stage_index": 999, "seed_value": 12345, "boss_defeated": false
         }
