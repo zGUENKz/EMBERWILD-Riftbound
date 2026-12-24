@@ -46,6 +46,27 @@ func _build_architecture() -> void:
         _block(self, "BrassColumn", Vector3(x, 2.8, -6.8), Vector3(0.65, 5.6, 0.65), Color("#a7804a"), 0.72)
     _block(self, "SanctumServiceDesk", Vector3(0, 0.75, -5.4), Vector3(4.2, 1.5, 1.2), Color("#4c3830"))
     _block(self, "DeskBrassEdge", Vector3(0, 1.52, -5.4), Vector3(4.25, 0.12, 1.24), Color("#c49a5b"), 0.78)
+    # A separate Chronicle desk gives the player a dedicated manual-save
+    # station, away from the Skill Sanctum and Armory service points.
+    _block(self, "ChronicleDesk", Vector3(-5.0, 0.72, -2.8), Vector3(2.9, 1.44, 1.25), Color("#49362e"))
+    _block(self, "ChronicleDeskBrassTop", Vector3(-5.0, 1.48, -2.8), Vector3(3.02, 0.12, 1.34), Color("#c49a5b"), 0.82)
+    _block(self, "ChronicleLedger", Vector3(-5.0, 1.67, -2.72), Vector3(0.9, 0.12, 0.78), Color("#d7c49a"), 0.08)
+    _block(self, "ChronicleLedgerSpine", Vector3(-5.0, 1.76, -2.72), Vector3(0.1, 0.08, 0.8), Color("#8c4d38"), 0.18)
+    var chronicle_light := OmniLight3D.new()
+    chronicle_light.name = "ChronicleDeskLight"
+    chronicle_light.position = Vector3(-5.0, 2.35, -2.8)
+    chronicle_light.light_color = Color("#d8b77d")
+    chronicle_light.light_energy = 0.72
+    chronicle_light.omni_range = 4.5
+    add_child(chronicle_light)
+    var chronicle_sign := Label3D.new()
+    chronicle_sign.name = "ChronicleDeskSign"
+    chronicle_sign.text = "RIFTBOUND CHRONICLE  /  SAVE"
+    chronicle_sign.font_size = 20
+    chronicle_sign.pixel_size = 0.006
+    chronicle_sign.position = Vector3(-5.0, 2.55, -3.45)
+    chronicle_sign.modulate = Color("#f4d69c")
+    add_child(chronicle_sign)
     # A separate armory station makes weapon upgrades a physical Hub service,
     # distinct from the Keeper's Sigil / Vigor mastery altar.
     _block(self, "HubArmoryBench", Vector3(5.0, 0.72, -2.8), Vector3(3.7, 1.44, 1.35), Color("#3b302d"), 0.48)
