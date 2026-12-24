@@ -1946,7 +1946,7 @@ func cast_volt() -> void:
         if not is_instance_valid(possession_target):
             _show_notice("POSSESSION NEEDS A NEARBY HOSTILE")
             return
-    var cost := int(vigor.get("cost", 22)))
+    var cost := int(vigor.get("cost", 22))
     if salts < cost:
         _show_notice("NOT ENOUGH SALTS")
         return
@@ -1958,12 +1958,16 @@ func cast_volt() -> void:
         possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
         _show_notice("POSSESSION — HOSTILE TURNED ALLY")
     else:
+        var affected_targets := 0
+        var target_limit := int(vigor.get("chain_targets", 999))
         for enemy in enemies.duplicate():
             if not is_instance_valid(enemy):
                 continue
             var offset: Vector3 = enemy.global_position - player.global_position
             offset.y = 0.0
             if offset.length() > radius:
+                continue
+            if current_vigor_id in ["shock_jockey", "bucking_bronco"] and affected_targets >= target_limit:
                 continue
             match current_vigor_id:
                 "devils_kiss":
@@ -1979,9 +1983,12 @@ func cast_volt() -> void:
                     enemy.call("apply_stun", float(vigor.get("control_duration", 0.85)))
                     enemy.take_damage(damage)
                 "undertow":
-                    enemy.take_damage(damage)
+                    var undertow_damage := damage + (12 if bool(vigor.get("undertow_slam_unlocked", false)) else 0)
+                    enemy.take_damage(undertow_damage)
                     if offset.length() > 0.1:
-                        enemy.global_position = player.global_position + offset.normalized() * maxf(0.8, float(vigor.get("pull_strength", 1.2)))
+                        var pull_distance := maxf(0.8, 2.4 - float(vigor.get("pull_strength", 1.2)))
+                        enemy.global_position = player.global_position + offset.normalized() * pull_distance
+            affected_targets += 1
 
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
