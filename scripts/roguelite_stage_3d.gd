@@ -787,6 +787,8 @@ func _build_roguelite_ui() -> void:
     interaction_title = Label.new()
     interaction_title.position = Vector2(296, 15)
     interaction_title.size = Vector2(172, 20)
+    interaction_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    interaction_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     interaction_title.add_theme_font_size_override("font_size", 8)
     interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
     layer.add_child(interaction_title)
@@ -802,6 +804,9 @@ func _build_roguelite_ui() -> void:
     sanctum_passive_tab = _stage_button(layer, "PASSIVE", Vector2(294, 48), Vector2(58, 23), func(): _set_sanctum_category("passive"))
     sanctum_firearms_tab = _stage_button(layer, "FIREARMS", Vector2(354, 48), Vector2(58, 23), func(): _set_sanctum_category("firearms"))
     sanctum_vigors_tab = _stage_button(layer, "VIGORS", Vector2(414, 48), Vector2(56, 23), func(): _set_sanctum_category("vigors"))
+    sanctum_passive_tab.add_theme_font_size_override("font_size", 7)
+    sanctum_firearms_tab.add_theme_font_size_override("font_size", 7)
+    sanctum_vigors_tab.add_theme_font_size_override("font_size", 7)
     voltage_button = _stage_button(layer, "WEAPON SPECIALIST · 1", Vector2(294, 80), Vector2(172, 20), _upgrade_weapon_specialist)
     mastery_button = _stage_button(layer, "BURNING HALO · 1", Vector2(294, 102), Vector2(172, 20), _upgrade_burning_halo)
     reapers_due_button = _stage_button(layer, "REAPER'S DUE · 1", Vector2(294, 124), Vector2(172, 20), _upgrade_reapers_due)
