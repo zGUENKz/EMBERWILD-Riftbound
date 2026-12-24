@@ -956,6 +956,9 @@ func _run() -> void:
         _expect(not bool(arsenal_script.vigor_with_ability("shock_jockey", false).get("trap_variant", false)) and int(arsenal_script.vigor_with_ability("shock_jockey", true).get("chain_targets", 0)) == 4, "Shock Jockey has a distinct one-time Chain Lightning augment instead of generic ranks")
         _expect(bool(arsenal_script.vigor_with_ability("possession", false).get("control_unlocked", false)) and float(arsenal_script.vigor_with_ability("possession", false).get("control_duration", 0.0)) >= 4.5, "Possession controls a hostile at base capability")
         _expect(bool(arsenal_script.vigor_with_ability("possession", true).get("human_control_unlocked", false)) and float(arsenal_script.vigor_with_ability("possession", true).get("control_duration", 0.0)) > float(arsenal_script.vigor_with_ability("possession", false).get("control_duration", 0.0)), "Possession augment extends control and unlocks its human-control capability")
+        var devils_kiss_base: Dictionary = arsenal_script.vigor_with_ability("devils_kiss", false)
+        var devils_kiss_augmented: Dictionary = arsenal_script.vigor_with_ability("devils_kiss", true)
+        _expect(int(devils_kiss_base.get("damage", 0)) == 34 and float(devils_kiss_augmented.get("burn_duration", 0.0)) > float(devils_kiss_base.get("burn_duration", 0.0)) and float(devils_kiss_augmented.get("radius", 0.0)) > float(devils_kiss_base.get("radius", 0.0)), "Devil's Kiss remains a fire/damage Vigor and its one-time Afterburn augment expands the burn effect")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
         roguelite.free()
         await process_frame
