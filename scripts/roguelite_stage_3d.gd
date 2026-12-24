@@ -58,6 +58,12 @@ var hub_weapon_one_button: Button
 var hub_weapon_two_button: Button
 var hub_vigor_select_button: Button
 var hub_vigor_ability_button: Button
+var sanctum_passive_tab: Button
+var sanctum_firearms_tab: Button
+var sanctum_vigors_tab: Button
+var sanctum_category := "passive"
+var armory_firearms_label: Label
+var armory_vigors_label: Label
 var hub_mode_button: Button
 var loadout_firearm_one_button: Button
 var loadout_firearm_two_button: Button
@@ -767,8 +773,8 @@ func _build_roguelite_ui() -> void:
     room_notice.text = pending_notice
 
     interaction_panel = Panel.new()
-    interaction_panel.position = Vector2(292, 5)
-    interaction_panel.size = Vector2(180, 236)
+    interaction_panel.position = Vector2(286, 4)
+    interaction_panel.size = Vector2(188, 262)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#102630")
     panel_style.border_color = Color("#c9a264")
@@ -779,8 +785,10 @@ func _build_roguelite_ui() -> void:
     interaction_panel.visible = false
 
     interaction_title = Label.new()
-    interaction_title.position = Vector2(301, 33)
-    interaction_title.size = Vector2(162, 16)
+    interaction_title.position = Vector2(296, 15)
+    interaction_title.size = Vector2(172, 20)
+    interaction_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    interaction_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     interaction_title.add_theme_font_size_override("font_size", 8)
     interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
     layer.add_child(interaction_title)
@@ -793,22 +801,42 @@ func _build_roguelite_ui() -> void:
     vitality_button = _stage_button(layer, "HP +20 · 100", Vector2(300, 86), Vector2(164, 22), _upgrade_vitality)
     salt_capacity_button = _stage_button(layer, "SALT +20 · 100", Vector2(300, 111), Vector2(164, 22), _upgrade_salt_capacity)
     shield_button = _stage_button(layer, "SHIELD +20 · 200", Vector2(300, 136), Vector2(164, 22), _upgrade_shield)
-    voltage_button = _stage_button(layer, "WEAPON SPECIALIST · 1", Vector2(300, 61), Vector2(164, 17), _upgrade_weapon_specialist)
-    mastery_button = _stage_button(layer, "BURNING HALO · 1", Vector2(300, 79), Vector2(164, 17), _upgrade_burning_halo)
-    reapers_due_button = _stage_button(layer, "REAPER'S DUE · 1", Vector2(300, 97), Vector2(164, 17), _upgrade_reapers_due)
-    ammo_scavenger_button = _stage_button(layer, "AMMO SCAVENGER · 1", Vector2(300, 115), Vector2(164, 17), _upgrade_ammo_scavenger)
-    salt_harvest_button = _stage_button(layer, "SALT HARVEST · 1", Vector2(300, 133), Vector2(164, 17), _upgrade_salt_harvest)
-    electric_touch_button = _stage_button(layer, "ELECTRIC TOUCH · 1", Vector2(300, 151), Vector2(164, 17), _upgrade_electric_touch)
-    hub_mode_button = _stage_button(layer, "LOADOUT / UPGRADES", Vector2(300, 169), Vector2(164, 16), _toggle_hub_mode)
-    loadout_firearm_one_button = _stage_button(layer, "GUN SLOT 1", Vector2(300, 187), Vector2(164, 16), func(): _cycle_loadout_firearm(0))
-    loadout_firearm_two_button = _stage_button(layer, "GUN SLOT 2", Vector2(300, 203), Vector2(164, 16), func(): _cycle_loadout_firearm(1))
-    loadout_vigor_one_button = _stage_button(layer, "VIGOR SLOT 1", Vector2(300, 219), Vector2(164, 16), func(): _cycle_loadout_vigor(0))
-    loadout_vigor_two_button = _stage_button(layer, "VIGOR SLOT 2", Vector2(300, 235), Vector2(164, 16), func(): _cycle_loadout_vigor(1))
-    hub_weapon_one_button = _stage_button(layer, "UPGRADE TARGET", Vector2(300, 187), Vector2(164, 16), _cycle_hub_weapon_selection)
-    hub_weapon_two_button = _stage_button(layer, "UPGRADE FIREARM", Vector2(300, 203), Vector2(164, 16), _upgrade_selected_hub_weapon)
-    hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(300, 219), Vector2(164, 16), _cycle_hub_vigor_selection)
-    hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(300, 235), Vector2(164, 16), _upgrade_selected_hub_vigor)
-    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 253), Vector2(164, 16), _close_interaction)
+    sanctum_passive_tab = _stage_button(layer, "PASSIVE", Vector2(294, 48), Vector2(58, 23), func(): _set_sanctum_category("passive"))
+    sanctum_firearms_tab = _stage_button(layer, "FIREARMS", Vector2(354, 48), Vector2(58, 23), func(): _set_sanctum_category("firearms"))
+    sanctum_vigors_tab = _stage_button(layer, "VIGORS", Vector2(414, 48), Vector2(56, 23), func(): _set_sanctum_category("vigors"))
+    sanctum_passive_tab.add_theme_font_size_override("font_size", 7)
+    sanctum_firearms_tab.add_theme_font_size_override("font_size", 7)
+    sanctum_vigors_tab.add_theme_font_size_override("font_size", 7)
+    voltage_button = _stage_button(layer, "WEAPON SPECIALIST · 1", Vector2(294, 80), Vector2(172, 20), _upgrade_weapon_specialist)
+    mastery_button = _stage_button(layer, "BURNING HALO · 1", Vector2(294, 102), Vector2(172, 20), _upgrade_burning_halo)
+    reapers_due_button = _stage_button(layer, "REAPER'S DUE · 1", Vector2(294, 124), Vector2(172, 20), _upgrade_reapers_due)
+    ammo_scavenger_button = _stage_button(layer, "AMMO SCAVENGER · 1", Vector2(294, 146), Vector2(172, 20), _upgrade_ammo_scavenger)
+    salt_harvest_button = _stage_button(layer, "SALT HARVEST · 1", Vector2(294, 168), Vector2(172, 20), _upgrade_salt_harvest)
+    electric_touch_button = _stage_button(layer, "ELECTRIC TOUCH · 1", Vector2(294, 190), Vector2(172, 20), _upgrade_electric_touch)
+    hub_mode_button = _stage_button(layer, "LOADOUT / UPGRADES", Vector2(294, 169), Vector2(172, 20), _toggle_hub_mode)
+    armory_firearms_label = Label.new()
+    armory_firearms_label.position = Vector2(296, 53)
+    armory_firearms_label.size = Vector2(168, 16)
+    armory_firearms_label.text = "FIREARM SLOTS"
+    armory_firearms_label.add_theme_font_size_override("font_size", 8)
+    armory_firearms_label.add_theme_color_override("font_color", Color("#e9c77f"))
+    layer.add_child(armory_firearms_label)
+    loadout_firearm_one_button = _stage_button(layer, "GUN SLOT 1", Vector2(294, 72), Vector2(172, 28), func(): _cycle_loadout_firearm(0))
+    loadout_firearm_two_button = _stage_button(layer, "GUN SLOT 2", Vector2(294, 103), Vector2(172, 28), func(): _cycle_loadout_firearm(1))
+    armory_vigors_label = Label.new()
+    armory_vigors_label.position = Vector2(296, 143)
+    armory_vigors_label.size = Vector2(168, 16)
+    armory_vigors_label.text = "VIGOR SLOTS"
+    armory_vigors_label.add_theme_font_size_override("font_size", 8)
+    armory_vigors_label.add_theme_color_override("font_color", Color("#e9c77f"))
+    layer.add_child(armory_vigors_label)
+    loadout_vigor_one_button = _stage_button(layer, "VIGOR SLOT 1", Vector2(294, 162), Vector2(172, 28), func(): _cycle_loadout_vigor(0))
+    loadout_vigor_two_button = _stage_button(layer, "VIGOR SLOT 2", Vector2(294, 193), Vector2(172, 28), func(): _cycle_loadout_vigor(1))
+    hub_weapon_one_button = _stage_button(layer, "UPGRADE TARGET", Vector2(294, 88), Vector2(172, 28), _cycle_hub_weapon_selection)
+    hub_weapon_two_button = _stage_button(layer, "UPGRADE FIREARM", Vector2(294, 120), Vector2(172, 28), _upgrade_selected_hub_weapon)
+    hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(294, 88), Vector2(172, 28), _cycle_hub_vigor_selection)
+    hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(294, 120), Vector2(172, 28), _upgrade_selected_hub_vigor)
+    close_interaction_button = _stage_button(layer, "CLOSE", Vector2(294, 230), Vector2(172, 24), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
     firearm_cycle_button = _stage_button(layer, "GUN", Vector2.ZERO, Vector2(64, 22), _on_firearm_cycle_button_pressed)
@@ -1087,6 +1115,14 @@ func _upgrade_shield() -> void:
         _show_notice("SHIELD COST %d · BANKED %d · MAX 5" % [cost, int(run_model.get("banked_currency"))])
     _refresh_run_ui()
 
+func _set_sanctum_category(category: String) -> void:
+    if not (interaction_open and interaction_target == "sanctum"):
+        return
+    if category not in ["passive", "firearms", "vigors"]:
+        return
+    sanctum_category = category
+    _refresh_run_ui()
+
 func _toggle_hub_mode() -> void:
     hub_loadout_mode = not hub_loadout_mode
     _refresh_run_ui()
@@ -1307,12 +1343,18 @@ func _refresh_run_ui() -> void:
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
         shield_button.visible = checkpoint_menu
-        voltage_button.visible = sanctum_menu
-        mastery_button.visible = sanctum_menu
-        reapers_due_button.visible = sanctum_menu
-        ammo_scavenger_button.visible = sanctum_menu
-        salt_harvest_button.visible = sanctum_menu
-        electric_touch_button.visible = sanctum_menu
+        sanctum_passive_tab.visible = sanctum_menu
+        sanctum_firearms_tab.visible = sanctum_menu
+        sanctum_vigors_tab.visible = sanctum_menu
+        sanctum_passive_tab.modulate = Color("#f2d49a") if sanctum_category == "passive" else Color("#ffffff")
+        sanctum_firearms_tab.modulate = Color("#f2d49a") if sanctum_category == "firearms" else Color("#ffffff")
+        sanctum_vigors_tab.modulate = Color("#f2d49a") if sanctum_category == "vigors" else Color("#ffffff")
+        voltage_button.visible = sanctum_menu and sanctum_category == "passive"
+        mastery_button.visible = sanctum_menu and sanctum_category == "passive"
+        reapers_due_button.visible = sanctum_menu and sanctum_category == "passive"
+        ammo_scavenger_button.visible = sanctum_menu and sanctum_category == "passive"
+        salt_harvest_button.visible = sanctum_menu and sanctum_category == "passive"
+        electric_touch_button.visible = sanctum_menu and sanctum_category == "passive"
         var skills: Dictionary = run_model.get("special_skills")
         var selected_specialist := "weapon_specialist:" + (unlocked_firearms[hub_selected_firearm_index % unlocked_firearms.size()] if not unlocked_firearms.is_empty() else "")
         voltage_button.text = "WEAPON SPECIALIST · OWNED" if bool(skills.get(selected_specialist, false)) else "WEAPON SPECIALIST · 1 SP"
@@ -1330,6 +1372,8 @@ func _refresh_run_ui() -> void:
         # The Armory is strictly for equipment loadout management.
         # All firearm and Vigor upgrades live at the post-boss Skill Sanctum.
         hub_mode_button.visible = false
+        armory_firearms_label.visible = armory_menu
+        armory_vigors_label.visible = armory_menu
         var show_loadout := armory_menu
         loadout_firearm_one_button.visible = show_loadout
         loadout_firearm_two_button.visible = show_loadout
@@ -1339,10 +1383,10 @@ func _refresh_run_ui() -> void:
         loadout_firearm_two_button.text = "GUN 2 · " + (Arsenal.firearm_name(equipped_firearms[1]).to_upper().substr(0, 12) if equipped_firearms.size() > 1 else "EMPTY")
         loadout_vigor_one_button.text = "VIGOR 1 · " + (Arsenal.vigor_name(equipped_vigors[0]).to_upper().substr(0, 12) if equipped_vigors.size() > 0 else "EMPTY")
         loadout_vigor_two_button.text = "VIGOR 2 · " + (Arsenal.vigor_name(equipped_vigors[1]).to_upper().substr(0, 12) if equipped_vigors.size() > 1 else "EMPTY")
-        hub_weapon_one_button.visible = sanctum_menu and not unlocked_firearms.is_empty()
-        hub_weapon_two_button.visible = sanctum_menu and not unlocked_firearms.is_empty()
-        hub_vigor_select_button.visible = sanctum_menu and not unlocked_vigors.is_empty()
-        hub_vigor_ability_button.visible = sanctum_menu and not unlocked_vigors.is_empty()
+        hub_weapon_one_button.visible = sanctum_menu and sanctum_category == "firearms" and not unlocked_firearms.is_empty()
+        hub_weapon_two_button.visible = sanctum_menu and sanctum_category == "firearms" and not unlocked_firearms.is_empty()
+        hub_vigor_select_button.visible = sanctum_menu and sanctum_category == "vigors" and not unlocked_vigors.is_empty()
+        hub_vigor_ability_button.visible = sanctum_menu and sanctum_category == "vigors" and not unlocked_vigors.is_empty()
         if not unlocked_firearms.is_empty():
             hub_selected_firearm_index = clampi(hub_selected_firearm_index, 0, unlocked_firearms.size() - 1)
             var selected_firearm := unlocked_firearms[hub_selected_firearm_index]
@@ -1435,6 +1479,8 @@ func _interact() -> void:
         _save_profile()
         _show_notice("RIFT SANCTUM — SAFE POINT SECURED")
     interaction_open = true
+    if interaction_target == "sanctum":
+        sanctum_category = "passive"
     _refresh_run_ui()
 
 func _open_equipment_pickup() -> void:
