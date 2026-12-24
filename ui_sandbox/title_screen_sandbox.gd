@@ -24,7 +24,6 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	# Atmospheric sky glow and distant Rift.
 	draw_circle(Vector2(w * 0.69, h * 0.31), h * 0.34, Color(0.29, 0.43, 0.43, 0.12))
 	draw_circle(Vector2(w * 0.69, h * 0.31), h * 0.20, Color(0.70, 0.53, 0.34, 0.10))
 	var tear := PackedVector2Array([
@@ -35,7 +34,6 @@ func _draw() -> void:
 	])
 	draw_colored_polygon(tear, Color(RIFT, 0.24))
 	draw_polyline(tear, Color(RIFT, 0.68), 1.0, true)
-	# Layered civic skyline: intentionally abstract placeholder geometry.
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(0, h * .70), Vector2(0, h * .57), Vector2(w * .10, h * .57),
 		Vector2(w * .10, h * .46), Vector2(w * .14, h * .46), Vector2(w * .14, h * .62),
@@ -48,7 +46,6 @@ func _draw() -> void:
 	for x in range(12, int(w * .60), 18):
 		for y in [int(h * .73), int(h * .80), int(h * .87)]:
 			draw_rect(Rect2(Vector2(x, y), Vector2(4, 6)), Color(BRASS, .34 if (x + y) % 3 else .62))
-	# Quiet brass frame and horizon.
 	draw_line(Vector2(12, 12), Vector2(w - 12, 12), Color(BRASS, .48), 1.0)
 	draw_line(Vector2(12, 12), Vector2(12, h - 12), Color(BRASS, .28), 1.0)
 	draw_line(Vector2(w - 12, 12), Vector2(w - 12, h - 12), Color(BRASS, .28), 1.0)
@@ -63,7 +60,6 @@ func _build_title() -> void:
 	eyebrow.position = Vector2(28, 38)
 	eyebrow.size = Vector2(250, 16)
 	add_child(eyebrow)
-
 	var title := _label("EMBERWILD", 31, IVORY)
 	title.position = Vector2(24, 58)
 	title.size = Vector2(260, 42)
@@ -71,12 +67,10 @@ func _build_title() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 2)
 	title.add_theme_constant_override("shadow_offset_y", 3)
 	add_child(title)
-
 	var subtitle := _label("R I F T B O U N D", 12, BRASS)
 	subtitle.position = Vector2(29, 100)
 	subtitle.size = Vector2(230, 22)
 	add_child(subtitle)
-
 	var story := _label("THE CITY ABOVE WAS BUILT\nTO FORGET WHAT LIES BELOW.", 9, Color("#c0cbc2"))
 	story.position = Vector2(30, 139)
 	story.size = Vector2(220, 34)
@@ -102,17 +96,14 @@ func _build_menu() -> void:
 	panel_style.shadow_size = 8
 	panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(panel)
-
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 7)
+	content.add_theme_constant_override("separation", 4)
 	panel.add_child(content)
 	var heading := _label("EXPEDITION", 11, BRASS)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(heading)
 	var rule := HSeparator.new()
-	rule.add_theme_color_override("separator", BRASS)
 	content.add_child(rule)
-
 	_add_menu_button(content, "NEW EXPEDITION", "NEW EXPEDITION")
 	_add_menu_button(content, "CONTINUE", "CONTINUE")
 	_add_menu_button(content, "SETTINGS", "SETTINGS")
@@ -138,7 +129,7 @@ func _build_footer() -> void:
 func _add_menu_button(parent: VBoxContainer, caption: String, action: String) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(0, 27)
+	button.custom_minimum_size = Vector2(0, 23)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
 	var normal := StyleBoxFlat.new()
