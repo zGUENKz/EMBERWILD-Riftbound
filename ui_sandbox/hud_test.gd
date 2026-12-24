@@ -208,6 +208,10 @@ func _build_hud() -> void:
 	ammo_row.add_child(ammo_spacer)
 	ammo_label = _label("", 7, IVORY)
 	ammo_row.add_child(ammo_label)
+	var reload := _button("RELOAD", Vector2(39, 17), BRASS)
+	reload.add_theme_font_size_override("font_size", 6)
+	reload.pressed.connect(_reload_preview)
+	ammo_row.add_child(reload)
 	action_panel.add_child(ammo_row)
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 3)
@@ -366,8 +370,10 @@ func _refresh_all() -> void:
 	shield_bar.value = float(shield) / float(max_shield) * 100.0
 	ammo_label.text = "%02d  /  %02d" % [ammo, reserve_ammo]
 	for i in range(2):
-		weapon_slot_buttons[i].text = ("▶ " if i == selected_weapon else "") + str(i + 1) + "\n" + weapons[i]
-		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else "") + str(i + 1) + "\n" + vigors[i]
+		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
+		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
+		weapon_slot_buttons[i].text = ("▶ " if i == selected_weapon else "") + str(i + 1) + "\n" + weapon_name
+		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else "") + str(i + 1) + "\n" + vigor_name
 	_refresh_vigor_status()
 	_refresh_pickup_hint()
 
@@ -400,11 +406,17 @@ func _fire_weapon() -> void:
 	_show_toast("FIRE  ·  MOCK SHOT REGISTERED")
 
 func _select_weapon(index: int) -> void:
+	if index >= weapons.size():
+		_show_toast("EMPTY FIREARM SLOT")
+		return
 	selected_weapon = index
 	_refresh_all()
 	_show_toast("EQUIPPED  ·  " + weapons[index])
 
 func _select_vigor(index: int) -> void:
+	if index >= vigors.size():
+		_show_toast("EMPTY VIGOR SLOT")
+		return
 	selected_vigor = index
 	_refresh_all()
 	_show_toast("SELECTED  ·  " + vigors[index])
