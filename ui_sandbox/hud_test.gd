@@ -132,8 +132,8 @@ func _build_hud() -> void:
 	add_child(zone)
 	var objective := _panel("ObjectivePanel", Rect2(0.745, 0.245, 0.237, 0.155))
 	_content(objective).add_child(_label("◇  MAIN OBJECTIVE", 7, BRASS))
-	objective.add_child(_label("Reach the Grand Spire", 7, IVORY))
-	objective.add_child(_label("◦  Find the lost signal", 6, MUTED))
+	_content(objective).add_child(_label("Reach the Grand Spire", 7, IVORY))
+	_content(objective).add_child(_label("◦  Find the lost signal", 6, MUTED))
 
 	var map := _panel("MinimapPanel", Rect2(0.895, 0.035, 0.087, 0.185))
 	var compass := _label("N", 7, BRASS)
