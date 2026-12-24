@@ -12,6 +12,10 @@ const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
+const HUD_TEXT_COLOR := Color("#F7FBFF")
+const HUD_ACCENT_COLOR := Color("#A9F0E7")
+const HUD_NOTICE_COLOR := Color("#FFD98B")
+const HUD_TEXT_OUTLINE := Color("#07151D")
 
 var run_model: RefCounted
 var active_room_id := "entrance"
@@ -632,7 +636,9 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
         vigor_title.font_size = 28
         vigor_title.pixel_size = 0.006
         vigor_title.position = Vector3(0, 2.8, 0)
-        vigor_title.modulate = Color("#f0c778")
+        vigor_title.modulate = HUD_NOTICE_COLOR
+        vigor_title.outline_size = 8
+        vigor_title.outline_modulate = HUD_TEXT_OUTLINE
         enemy.add_child(vigor_title)
     enemies.append(enemy)
 func _stage_enemy_archetype(stage_level: int, ranged: bool, miniboss: bool, boss: bool) -> String:
@@ -770,13 +776,13 @@ func _build_roguelite_ui() -> void:
     run_hud.position = Vector2(10, 20)
     run_hud.size = Vector2(340, 13)
     run_hud.add_theme_font_size_override("font_size", 6)
-    run_hud.add_theme_color_override("font_color", Color("#f5e8c8"))
+    _apply_text_contrast(run_hud, HUD_TEXT_COLOR, 2)
     layer.add_child(run_hud)
     ammo_hud = Label.new()
     ammo_hud.position = Vector2(10, 34)
     ammo_hud.size = Vector2(230, 12)
     ammo_hud.add_theme_font_size_override("font_size", 6)
-    ammo_hud.add_theme_color_override("font_color", Color("#e5c783"))
+    _apply_text_contrast(ammo_hud, HUD_ACCENT_COLOR, 2)
     layer.add_child(ammo_hud)
 
     room_notice = Label.new()
@@ -784,7 +790,7 @@ func _build_roguelite_ui() -> void:
     room_notice.size = Vector2(240, 18)
     room_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     room_notice.add_theme_font_size_override("font_size", 7)
-    room_notice.add_theme_color_override("font_color", Color("#e4c77e"))
+    _apply_text_contrast(room_notice, HUD_NOTICE_COLOR, 2)
     layer.add_child(room_notice)
     room_notice.text = pending_notice
 
@@ -806,7 +812,7 @@ func _build_roguelite_ui() -> void:
     interaction_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     interaction_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     interaction_title.add_theme_font_size_override("font_size", 8)
-    interaction_title.add_theme_color_override("font_color", Color("#e9c77f"))
+    _apply_text_contrast(interaction_title, HUD_ACCENT_COLOR, 2)
     layer.add_child(interaction_title)
 
     shop_brass_button = _stage_button(layer, "AMMO PACK · 6", Vector2(300, 61), Vector2(164, 22), _buy_brass_rounds)
@@ -835,7 +841,7 @@ func _build_roguelite_ui() -> void:
     armory_firearms_label.size = Vector2(168, 16)
     armory_firearms_label.text = "FIREARM SLOTS"
     armory_firearms_label.add_theme_font_size_override("font_size", 8)
-    armory_firearms_label.add_theme_color_override("font_color", Color("#e9c77f"))
+    _apply_text_contrast(armory_firearms_label, HUD_ACCENT_COLOR, 2)
     layer.add_child(armory_firearms_label)
     loadout_firearm_one_button = _stage_button(layer, "GUN SLOT 1", Vector2(294, 72), Vector2(172, 28), func(): _cycle_loadout_firearm(0))
     loadout_firearm_two_button = _stage_button(layer, "GUN SLOT 2", Vector2(294, 103), Vector2(172, 28), func(): _cycle_loadout_firearm(1))
@@ -844,7 +850,7 @@ func _build_roguelite_ui() -> void:
     armory_vigors_label.size = Vector2(168, 16)
     armory_vigors_label.text = "VIGOR SLOTS"
     armory_vigors_label.add_theme_font_size_override("font_size", 8)
-    armory_vigors_label.add_theme_color_override("font_color", Color("#e9c77f"))
+    _apply_text_contrast(armory_vigors_label, HUD_ACCENT_COLOR, 2)
     layer.add_child(armory_vigors_label)
     loadout_vigor_one_button = _stage_button(layer, "VIGOR SLOT 1", Vector2(294, 162), Vector2(172, 28), func(): _cycle_loadout_vigor(0))
     loadout_vigor_two_button = _stage_button(layer, "VIGOR SLOT 2", Vector2(294, 193), Vector2(172, 28), func(): _cycle_loadout_vigor(1))
@@ -943,6 +949,11 @@ func _layout_mobile_action_controls() -> void:
         control.z_index = 50
         control.mouse_filter = Control.MOUSE_FILTER_STOP
 
+func _apply_text_contrast(label: Label, text_color: Color, outline_size: int = 2) -> void:
+    label.add_theme_color_override("font_color", text_color)
+    label.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE)
+    label.add_theme_constant_override("outline_size", outline_size)
+
 func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> Button:
     var button := Button.new()
     button.text = caption
@@ -950,8 +961,10 @@ func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vecto
     button.size = dimensions
     button.custom_minimum_size = dimensions
     button.add_theme_font_size_override("font_size", 9)
-    button.add_theme_color_override("font_color", Color("#fff0ce"))
-    button.add_theme_color_override("font_disabled_color", Color("#d8c7a2"))
+    _apply_text_contrast(button, HUD_TEXT_COLOR, 2)
+    button.add_theme_color_override("font_disabled_color", Color("#C8D3D8"))
+    button.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE)
+    button.add_theme_constant_override("outline_size", 2)
     button.focus_mode = Control.FOCUS_NONE
     button.z_index = 30
     var style := StyleBoxFlat.new()
