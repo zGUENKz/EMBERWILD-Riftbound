@@ -31,22 +31,21 @@ func _physics_process(delta: float) -> void:
     if lifetime <= 0.0:
         queue_free()
         return
+    var previous_position := global_position
     global_position += direction.normalized() * speed * delta
     if is_enemy_projectile:
         var player: CharacterBody3D = game.get("player")
         if is_instance_valid(player):
-            var player_offset := player.global_position - global_position
-            player_offset.y = 0.0
-            if player_offset.length() <= hit_radius + 0.25:
+            var distance_squared := _distance_squared_to_segment(player.global_position, previous_position, global_position)
+            if distance_squared <= pow(hit_radius + 0.25, 2.0):
                 game.take_player_damage(damage)
                 queue_free()
         return
     for enemy in game.enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
-        var offset: Vector3 = enemy.global_position - global_position
-        offset.y = 0.0
-        if offset.length() <= hit_radius:
+        var distance_squared := _distance_squared_to_segment(enemy.global_position, previous_position, global_position)
+        if distance_squared <= hit_radius * hit_radius:
             enemy.take_damage(damage)
             queue_free()
             return
@@ -62,3 +61,16 @@ func _physics_process(delta: float) -> void:
             prop.call("take_hit", 1)
             queue_free()
             return
+
+
+func _distance_squared_to_segment(point: Vector3, segment_start: Vector3, segment_end: Vector3) -> float:
+    var planar_point := Vector3(point.x, 0.0, point.z)
+    var planar_start := Vector3(segment_start.x, 0.0, segment_start.z)
+    var planar_end := Vector3(segment_end.x, 0.0, segment_end.z)
+    var segment := planar_end - planar_start
+    var segment_length_squared := segment.length_squared()
+    if segment_length_squared <= 0.000001:
+        return planar_point.distance_squared_to(planar_start)
+    var along_segment := clampf((planar_point - planar_start).dot(segment) / segment_length_squared, 0.0, 1.0)
+    var closest_point := planar_start + segment * along_segment
+    return planar_point.distance_squared_to(closest_point)
