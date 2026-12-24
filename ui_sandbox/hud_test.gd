@@ -38,104 +38,190 @@ func _build_mobile_ui() -> void:
 	layer.layer = 20
 	add_child(layer)
 
-	var top := _panel()
-	top.anchor_left = 0.02
-	top.anchor_right = 0.58
-	top.anchor_top = 0.025
-	top.anchor_bottom = 0.205
-	layer.add_child(top)
-	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation", 1)
-	top.add_child(stats)
-	hp_value = _make_label("HEALTH  100 / 100", 9, IVORY)
-	stats.add_child(hp_value)
-	shield_value = _make_label("SHIELD  100 / 100", 8, Color("#8dc7ce"))
-	stats.add_child(shield_value)
-	weapon_value = _make_label("WEAPON  SKY-HOOK", 8, BRASS)
-	stats.add_child(weapon_value)
-	vigor_value = _make_label("VIGOR  DEVIL'S KISS  ·  100 SALTS", 8, RIFT)
-	stats.add_child(vigor_value)
+	# Upper-left vitals card: dark glass, brass frame and readable segmented meters.
+	var vitals := _panel()
+	vitals.anchor_left = 0.025
+	vitals.anchor_right = 0.405
+	vitals.anchor_top = 0.035
+	vitals.anchor_bottom = 0.285
+	vitals.add_theme_stylebox_override("panel", _frame_style(Color("#0a1a22", 0.94), HUD_BRASS, 2, 5))
+	layer.add_child(vitals)
+	var vitals_stack := VBoxContainer.new()
+	vitals_stack.add_theme_constant_override("separation", 3)
+	vitals.add_child(vitals_stack)
+	var identity := HBoxContainer.new()
+	identity.add_child(_make_label("FIELD STATUS", 8, HUD_BRASS))
+	var identity_spacer := Control.new()
+	identity_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.add_child(identity_spacer)
+	identity.add_child(_make_label("01  /  PATHFINDER", 6, MUTED))
+	vitals_stack.add_child(identity)
+	hp_value = _make_label("HEALTH  100 / 100", 7, IVORY)
+	vitals_stack.add_child(hp_value)
+	var hp_bar := _meter(Color("#bd6659"))
+	hp_bar.name = "HealthMeter"
+	vitals_stack.add_child(hp_bar)
+	shield_value = _make_label("SHIELD  100 / 100", 7, Color("#91d5d5"))
+	vitals_stack.add_child(shield_value)
+	var shield_bar := _meter(Color("#55aeb7"))
+	shield_bar.name = "ShieldMeter"
+	vitals_stack.add_child(shield_bar)
 
-	var title := _make_label("EMBERWILD  /  HUD TEST", 8, BRASS)
-	title.anchor_left = 0.59
-	title.anchor_right = 0.90
-	title.anchor_top = 0.035
-	title.anchor_bottom = 0.10
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	layer.add_child(title)
+	# Upper-right identity plaque and pause control.
+	var title_plate := _panel()
+	title_plate.anchor_left = 0.60
+	title_plate.anchor_right = 0.865
+	title_plate.anchor_top = 0.035
+	title_plate.anchor_bottom = 0.15
+	title_plate.add_theme_stylebox_override("panel", _frame_style(Color("#0a1a22", 0.88), Color("#547f82"), 1, 3))
+	layer.add_child(title_plate)
+	var title_stack := VBoxContainer.new()
+	title_stack.add_theme_constant_override("separation", 0)
+	title_stack.add_child(_make_label("EMBERWILD", 10, IVORY))
+	var subtitle := _make_label("RIFTBOUND  /  FIELD TEST", 6, HUD_BRASS)
+	title_stack.add_child(subtitle)
+	title_plate.add_child(title_stack)
 
-	var menu_button := _make_button("MENU", Vector2(58, 25))
+	var menu_button := _make_button("Ⅱ", Vector2(27, 27), HUD_BRASS)
 	menu_button.anchor_left = 1.0
 	menu_button.anchor_right = 1.0
-	menu_button.anchor_top = 0.025
-	menu_button.anchor_bottom = 0.025
-	menu_button.position = Vector2(-68, 0)
+	menu_button.anchor_top = 0.035
+	menu_button.anchor_bottom = 0.035
+	menu_button.position = Vector2(-37, 0)
 	menu_button.pressed.connect(_toggle_menu)
 	layer.add_child(menu_button)
 
+	# Lower-left weapon and Vigor readout, visually separated from movement input.
+	var loadout := _panel()
+	loadout.anchor_left = 0.025
+	loadout.anchor_right = 0.36
+	loadout.anchor_top = 0.715
+	loadout.anchor_bottom = 0.925
+	loadout.add_theme_stylebox_override("panel", _frame_style(Color("#0a1a22", 0.91), HUD_BRASS, 1, 4))
+	layer.add_child(loadout)
+	var loadout_stack := VBoxContainer.new()
+	loadout_stack.add_theme_constant_override("separation", 4)
+	loadout.add_child(loadout_stack)
+	var loadout_heading := _make_label("EQUIPPED  /  LOADOUT", 6, MUTED)
+	loadout_stack.add_child(loadout_heading)
+	weapon_value = _make_label("01   SKY-HOOK", 8, IVORY)
+	loadout_stack.add_child(weapon_value)
+	vigor_value = _make_label("VIGOR  DEVIL'S KISS", 7, HUD_RIFT)
+	loadout_stack.add_child(vigor_value)
+
+	# Analog movement stays on the left; add a small label plaque above it.
 	joystick = Control.new()
 	joystick.name = "HUDTestJoystick"
 	joystick.set_script(load("res://scripts/analog_joystick.gd"))
 	joystick.move_changed.connect(_on_joystick_changed)
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	joystick.size = Vector2(126, 126)
-	joystick.position = Vector2(10, -134)
-	joystick.move_changed.connect(_on_joystick_changed)
+	joystick.size = Vector2(118, 118)
+	joystick.position = Vector2(5, -112)
 	layer.add_child(joystick)
-	var move_label := _make_label("MOVE", 7, MUTED)
+	var move_label := _make_label("MOVEMENT", 6, HUD_BRASS)
 	move_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	move_label.position = Vector2(48, -18)
+	move_label.position = Vector2(31, -15)
 	layer.add_child(move_label)
 
+	# Action cluster: high-contrast glass buttons with individual accent colors.
 	var actions := HBoxContainer.new()
 	actions.anchor_left = 1.0
 	actions.anchor_right = 1.0
 	actions.anchor_top = 1.0
 	actions.anchor_bottom = 1.0
-	actions.position = Vector2(-226, -66)
-	actions.size = Vector2(218, 54)
-	actions.add_theme_constant_override("separation", 5)
+	actions.position = Vector2(-210, -63)
+	actions.size = Vector2(202, 55)
+	actions.add_theme_constant_override("separation", 4)
 	layer.add_child(actions)
-	var interact := _make_button("USE", Vector2(48, 48))
+	var interact := _make_button("USE", Vector2(45, 45), Color("#77b7b4"))
 	interact.pressed.connect(func() -> void: _show_status("INTERACTION PROMPT  /  PREVIEW"))
 	actions.add_child(interact)
-	var fire := _make_button("FIRE", Vector2(48, 48))
+	var fire := _make_button("FIRE", Vector2(45, 45), Color("#d18b65"))
 	fire.pressed.connect(func() -> void: _show_status("WEAPON ACTION  /  UI PREVIEW"))
 	actions.add_child(fire)
-	var vigor := _make_button("VIGOR", Vector2(52, 48))
+	var vigor := _make_button("VIGOR", Vector2(52, 45), HUD_RIFT)
 	vigor.pressed.connect(_demo_vigor)
 	actions.add_child(vigor)
-	var swap := _make_button("SWAP", Vector2(48, 48))
+	var swap := _make_button("SWAP", Vector2(45, 45), HUD_BRASS)
 	swap.pressed.connect(_cycle_weapon)
 	actions.add_child(swap)
 
-	status_value = _make_label("WALK TEST  /  NO ENEMIES  /  NO SAVE DATA", 7, BRASS)
-	status_value.anchor_left = 0.24
-	status_value.anchor_right = 0.76
+	status_value = _make_label("CLOUDREACH  •  EXPLORATION PREVIEW", 6, IVORY)
+	status_value.anchor_left = 0.37
+	status_value.anchor_right = 0.72
 	status_value.anchor_top = 0.94
 	status_value.anchor_bottom = 0.99
 	status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(status_value)
 
+	# Pause overlay is intentionally self-contained and never touches production menus.
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.035, 0.045, 0.84)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.visible = false
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.name = "MenuShade"
+	layer.add_child(shade)
 	menu_panel = _panel()
-	menu_panel.anchor_left = 0.28
-	menu_panel.anchor_right = 0.72
-	menu_panel.anchor_top = 0.25
-	menu_panel.anchor_bottom = 0.77
+	menu_panel.anchor_left = 0.32
+	menu_panel.anchor_right = 0.68
+	menu_panel.anchor_top = 0.20
+	menu_panel.anchor_bottom = 0.82
 	menu_panel.visible = false
 	menu_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	menu_panel.add_theme_stylebox_override("panel", _frame_style(Color("#0a1b24", 0.98), HUD_BRASS, 2, 6))
 	layer.add_child(menu_panel)
 	var menu_content := VBoxContainer.new()
 	menu_content.add_theme_constant_override("separation", 5)
 	menu_panel.add_child(menu_content)
-	var menu_title := _make_label("FIELD MENU", 11, BRASS)
+	var menu_title := _make_label("FIELD MENU", 11, IVORY)
 	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_content.add_child(menu_title)
+	var menu_subtitle := _make_label("CLOUDREACH  /  PAUSED", 6, HUD_BRASS)
+	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_content.add_child(menu_subtitle)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 1)
+	rule.color = HUD_BRASS
+	menu_content.add_child(rule)
 	for item in ["INVENTORY", "MAP / QUEST", "VIGOR LOADOUT", "SETTINGS", "RESUME"]:
-		var entry := _make_button(item, Vector2(0, 25))
+		var entry := _make_button(item, Vector2(0, 24), HUD_BRASS)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		entry.pressed.connect(_menu_item.bind(item))
 		menu_content.add_child(entry)
+	menu_panel.set_meta("shade", shade)
+
+func _meter(fill_color: Color) -> ProgressBar:
+	var meter := ProgressBar.new()
+	meter.custom_minimum_size = Vector2(0, 5)
+	meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter.min_value = 0
+	meter.max_value = 100
+	meter.value = 100
+	meter.show_percentage = false
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("#26383b")
+	background.set_corner_radius_all(1)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(1)
+	meter.add_theme_stylebox_override("background", background)
+	meter.add_theme_stylebox_override("fill", fill)
+	return meter
+
+func _frame_style(fill: Color, edge: Color, width: int, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(width)
+	style.set_corner_radius_all(radius)
+	style.shadow_color = Color(0, 0, 0, 0.42)
+	style.shadow_size = 5
+	style.content_margin_left = 7
+	style.content_margin_right = 7
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
+	return style
 
 func _build_model_gallery() -> void:
 	# Three neutral display plinths let us review scale, silhouette and material response.
