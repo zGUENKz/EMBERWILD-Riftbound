@@ -1139,10 +1139,21 @@ func _run() -> void:
             bolt.call("_physics_process", 0.1)
             _expect(int(combat_enemy.health) == after_melee - 22, "3D firearm projectile damages and tracks enemies")
 
+            var fast_bolt: Variant = Node3D.new()
+            fast_bolt.set_script(load("res://scripts/projectile_3d.gd"))
+            fast_bolt.game = visual_slice
+            fast_bolt.direction = Vector3(0.0, 0.0, -1.0)
+            fast_bolt.speed = 40.0
+            visual_slice.add_child(fast_bolt)
+            fast_bolt.global_position = combat_enemy.global_position + Vector3(0.0, 1.0, 2.0)
+            fast_bolt.call("_physics_process", 0.1)
+            _expect(int(combat_enemy.health) == after_melee - 44, "Fast player projectiles detect enemies crossed between physics frames")
+
             combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -2.0)
+            var health_before_volt: int = int(combat_enemy.health)
             visual_slice.set("volt_cooldown", 0.0)
             visual_slice.call("cast_volt")
-            _expect(int(combat_enemy.health) == after_melee - 40, "Volt burst damages nearby enemies")
+            _expect(int(combat_enemy.health) == health_before_volt - 18, "Volt burst damages nearby enemies")
 
             visual_slice.set("player_invulnerability", 0.0)
             combat_enemy.global_position = combat_player.global_position + Vector3(0.0, 0.0, -1.2)
@@ -1180,6 +1191,20 @@ func _run() -> void:
             var health_before_hit: int = int(visual_slice.get("player_health"))
             visual_slice.call("take_player_damage", 8)
             _expect(int(visual_slice.get("player_health")) == health_before_hit - 8, "3D enemy attack reduces player health")
+
+            visual_slice.set("player_invulnerability", 0.0)
+            var health_before_fast_projectile: int = int(visual_slice.get("player_health"))
+            var fast_enemy_bolt: Variant = Node3D.new()
+            fast_enemy_bolt.set_script(load("res://scripts/projectile_3d.gd"))
+            fast_enemy_bolt.game = visual_slice
+            fast_enemy_bolt.is_enemy_projectile = true
+            fast_enemy_bolt.damage = 11
+            fast_enemy_bolt.speed = 40.0
+            fast_enemy_bolt.direction = Vector3(0.0, 0.0, -1.0)
+            visual_slice.add_child(fast_enemy_bolt)
+            fast_enemy_bolt.global_position = combat_player.global_position + Vector3(0.0, 1.0, 2.0)
+            fast_enemy_bolt.call("_physics_process", 0.1)
+            _expect(int(visual_slice.get("player_health")) == health_before_fast_projectile - 11, "Fast enemy projectiles detect the player crossed between physics frames")
         visual_slice.free()
         await process_frame
 
