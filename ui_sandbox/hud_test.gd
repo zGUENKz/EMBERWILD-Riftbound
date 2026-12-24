@@ -493,7 +493,7 @@ func _on_weapon_button_up() -> void:
 	if weapon_hold_timer.time_left > 0.0:
 		weapon_hold_timer.stop()
 		if not weapon_hold_fired:
-			selected_weapon = (selected_weapon + 1) % 2
+			selected_weapon = (selected_weapon + 1) % maxi(1, weapons.size())
 			_refresh_all()
 			var selected_name := weapons[selected_weapon] if selected_weapon < weapons.size() else "EMPTY SLOT"
 			_show_toast("FIREARM SLOT  %d  ·  %s" % [selected_weapon + 1, selected_name])
@@ -516,7 +516,7 @@ func _on_vigor_button_up() -> void:
 	if vigor_hold_timer.time_left > 0.0:
 		vigor_hold_timer.stop()
 		if not vigor_hold_fired:
-			selected_vigor = (selected_vigor + 1) % 2
+			selected_vigor = (selected_vigor + 1) % maxi(1, vigors.size())
 			_refresh_all()
 			var selected_name := vigors[selected_vigor] if selected_vigor < vigors.size() else "EMPTY SLOT"
 			_show_toast("VIGOR SLOT  %d  ·  %s" % [selected_vigor + 1, selected_name])
