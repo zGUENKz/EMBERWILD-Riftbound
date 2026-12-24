@@ -6,6 +6,7 @@ const RunModel = preload("res://scripts/roguelite_run.gd")
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
 const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
+const LootTable = preload("res://scripts/roguelite_loot_table.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
 var room_centers: Dictionary = {}
@@ -25,7 +26,8 @@ var run_drops: Array[Node3D] = []
 var nearby_equipment_pickups: Array[Area3D] = []
 var pending_equipment_pickup: Area3D
 var stage_container_records: Array[Dictionary] = []
-var stage_rng := RandomNumberGenerator.new() # Loot/container stream (kept for deterministic loot tests).
+var stage_rng := RandomNumberGenerator.new() # Container placement/type stream.
+var currency_rng := RandomNumberGenerator.new() # Independent deterministic currency stream.
 var encounter_rng := RandomNumberGenerator.new()
 var ranged_firearm_drop_chance := 0.35
 var mastery_rng := RandomNumberGenerator.new()
@@ -152,6 +154,7 @@ func _ready() -> void:
 func _seed_run_random_streams() -> void:
     var content_seed := int(run_model.get("seed_value"))
     stage_rng.seed = content_seed ^ 0x2D3A71
+    currency_rng.seed = content_seed ^ 0xC017A2
     encounter_rng.seed = content_seed ^ 0xE11E5
     mastery_rng.seed = content_seed ^ 0xB055
 
@@ -322,7 +325,8 @@ func _populate_stage_loot() -> void:
         stage_container_records.append({
             "position": positions[index],
             "is_crate": stage_rng.randf() < 0.42,
-            "drop_kind": drop_kinds[index]
+            "drop_kind": drop_kinds[index],
+            "currency_amount": LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "container") if drop_kinds[index] == "currency" else 0
         })
     _restore_stage_loot()
 func _seeded_shuffle(values: Array) -> void:
@@ -344,7 +348,7 @@ func _restore_stage_loot() -> void:
             prop.queue_free()
     breakable_props.clear()
     for record in stage_container_records:
-        _spawn_breakable_prop(record["position"], bool(record["is_crate"]), str(record["drop_kind"]))
+        _spawn_breakable_prop(record["position"], bool(record["is_crate"]), str(record["drop_kind"]), int(record.get("currency_amount", 0)))
 
 func _room_landmark(room_id: String, center: Vector3) -> void:
     var tint: Color = ROOM_TINTS[room_id]
@@ -563,11 +567,15 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
         if not unlocked_vigors.has(str(vigor_id)):
             available_vigors.append(str(vigor_id))
     var firearm_pool: Array = run_model.call("get_zone_firearm_pool")
+    # Equipment is assigned only to archetypes that actually carry/use it.
+    # The equipped item is the sole source of its matching equipment drop.
+    enemy.firearm_id = ""
+    enemy.vigor_id = ""
     if miniboss and not vigor_pool.is_empty():
         var reward_pool: Array = available_vigors if not available_vigors.is_empty() else vigor_pool
         enemy.vigor_id = str(reward_pool[encounter_rng.randi_range(0, reward_pool.size() - 1)])
-    if not firearm_pool.is_empty():
-        enemy.firearm_id = firearm_pool[encounter_rng.randi_range(0, firearm_pool.size() - 1)]
+    elif enemy.is_ranged and not firearm_pool.is_empty():
+        enemy.firearm_id = str(firearm_pool[encounter_rng.randi_range(0, firearm_pool.size() - 1)])
     var stage_level := int(run_model.get("stage_index"))
     var difficulty_scale := float(run_model.call("get_zone_difficulty_scale"))
     enemy.health = int(round((104.0 if boss else (78.0 if miniboss else 24.0)) * difficulty_scale))
@@ -622,15 +630,16 @@ func enemy_defeated(enemy: Node3D) -> void:
     var death_position := enemy.global_position
     super.enemy_defeated(enemy)
     if was_boss:
-        run_model.call("collect_run_currency", 20)
+        _spawn_currency(death_position + Vector3(0, 0.5, 0), LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "boss"))
         run_model.call("secure_boss_rewards")
         room_cleared["guardian"] = true
         _build_archive_portal()
         _spawn_ground_pickup(death_position, "boss_sigil")
         _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED")
         return
-    var reward := 12 if was_miniboss else (8 if active_room_id == "elite" else 6)
-    _spawn_currency(death_position + Vector3(0, 0.5, 0), reward)
+    var currency_source := "miniboss" if was_miniboss else "enemy"
+    var currency_reward := LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, currency_source)
+    _spawn_currency(death_position + Vector3(0, 0.5, 0), currency_reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
         if run_model.call("claim_miniboss_vigor_reward") and not unlocked_vigors.has(enemy_vigor):
@@ -1892,12 +1901,13 @@ func _merchant_box(parent: Node3D, node_name: String, at: Vector3, dimensions: V
     mesh_node.position = at
     parent.add_child(mesh_node)
 
-func _spawn_breakable_prop(at: Vector3, is_crate: bool, drop_kind: String) -> void:
+func _spawn_breakable_prop(at: Vector3, is_crate: bool, drop_kind: String, drop_amount: int = 0) -> void:
     var prop := StaticBody3D.new()
     prop.set_script(load("res://scripts/breakable_prop_3d.gd"))
     prop.game = self
     prop.prop_kind = "crate" if is_crate else "urn"
     prop.drop_kind = drop_kind
+    prop.drop_amount = drop_amount
     prop.position = at
     world_root.add_child(prop)
     breakable_props.append(prop)
@@ -1912,13 +1922,15 @@ func _spawn_ground_pickup(at: Vector3, kind: String, item_id: String = "", amoun
     pickup.position = at + Vector3(0, 0.55, 0)
     world_root.add_child(pickup)
     run_drops.append(pickup)
-func _on_breakable_destroyed(at: Vector3, drop_kind: String) -> void:
+func _on_breakable_destroyed(at: Vector3, drop_kind: String, drop_amount: int = 0) -> void:
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)
         elif prop.global_position.distance_to(at) < 0.05:
             breakable_props.erase(prop)
-    if drop_kind.begins_with("ammo_"):
+    if drop_kind == "currency":
+        _spawn_currency(at + Vector3(0, 0.5, 0), maxi(1, drop_amount))
+    elif drop_kind.begins_with("ammo_"):
         var ammo_type := drop_kind.trim_prefix("ammo_")
         var ammo_amount := int(Arsenal.AMMO_TYPES.get(ammo_type, {}).get("pickup", 12))
         _spawn_ground_pickup(at, "ammo", ammo_type, ammo_amount)
