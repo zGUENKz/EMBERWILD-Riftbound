@@ -1787,12 +1787,18 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
+    audio_manager.call("play_sfx", "attack")
+    var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
         var offset: Vector3 = enemy.global_position - player.global_position
         offset.y = 0.0
         if offset.length() <= float(Arsenal.MELEE["sky_hook"]["range"]) and player_facing.dot(offset.normalized()) > -0.12:
+            if bool(skills.get("burning_halo", false)):
+                enemy.call("apply_burning", 3.4)
+            if bool(skills.get("electric_touch", false)):
+                enemy.call("apply_stun", 0.9)
             enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
@@ -1802,25 +1808,6 @@ func perform_melee() -> void:
         offset.y = 0.0
         if offset.length() <= 2.55 and player_facing.dot(offset.normalized()) > -0.3:
             prop.call("take_hit", 1)
-
-func perform_melee() -> void:
-    if melee_cooldown > 0.0 or player_health <= 0:
-        return
-    melee_cooldown = 0.46
-    audio_manager.call("play_sfx", "attack")
-    var skills: Dictionary = run_model.get("special_skills")
-    for enemy in enemies.duplicate():
-        if not is_instance_valid(enemy):
-            continue
-        var offset: Vector3 = enemy.global_position - player.global_position
-        offset.y = 0.0
-        if offset.length() > 2.15 or player_facing.dot(offset.normalized()) <= -0.12:
-            continue
-        if bool(skills.get("burning_halo", false)):
-            enemy.call("apply_burning", 3.4)
-        if bool(skills.get("electric_touch", false)):
-            enemy.call("apply_stun", 0.9)
-        enemy.take_damage(26)
 
 func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0 or not fire_unlocked or reload_in_progress:
