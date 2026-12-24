@@ -31,6 +31,7 @@ var currency_rng := RandomNumberGenerator.new() # Independent deterministic curr
 var encounter_rng := RandomNumberGenerator.new()
 var ranged_firearm_drop_chance := 0.35
 var mastery_rng := RandomNumberGenerator.new()
+var boss_loadout_rng := RandomNumberGenerator.new()
 var fire_unlocked := false
 var volt_unlocked := false
 var current_weapon := "Sky-Hook"
@@ -571,7 +572,17 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     # The equipped item is the sole source of its matching equipment drop.
     enemy.firearm_id = ""
     enemy.vigor_id = ""
-    if miniboss and not vigor_pool.is_empty():
+    if boss:
+        boss_loadout_rng.seed = int(run_model.get("seed_value")) ^ (int(run_model.get("stage_index")) * 130363) ^ 0xB055
+        if boss_loadout_rng.randf() < 0.5 and not firearm_pool.is_empty():
+            enemy.firearm_id = str(firearm_pool[boss_loadout_rng.randi_range(0, firearm_pool.size() - 1)])
+            enemy.is_ranged = true
+        elif not vigor_pool.is_empty():
+            enemy.vigor_id = str(vigor_pool[boss_loadout_rng.randi_range(0, vigor_pool.size() - 1)])
+        elif not firearm_pool.is_empty():
+            enemy.firearm_id = str(firearm_pool[0])
+            enemy.is_ranged = true
+    elif miniboss and not vigor_pool.is_empty():
         var reward_pool: Array = available_vigors if not available_vigors.is_empty() else vigor_pool
         enemy.vigor_id = str(reward_pool[encounter_rng.randi_range(0, reward_pool.size() - 1)])
     elif enemy.is_ranged and not firearm_pool.is_empty():
@@ -621,6 +632,25 @@ func _has_live_enemies() -> bool:
             return true
     return false
 
+func _roll_boss_progression_reward(enemy_firearm: String, enemy_vigor: String) -> Dictionary:
+    var next_stage := int(run_model.get("stage_index")) + 1
+    if next_stage >= int(run_model.call("get_stage_count")):
+        return {}
+    var reward_rng := RandomNumberGenerator.new()
+    reward_rng.seed = int(run_model.get("seed_value")) ^ (int(run_model.get("stage_index")) * 130363) ^ 0xB055
+    reward_rng.randf() # Consume the boss loadout category roll.
+    if not enemy_firearm.is_empty():
+        var pool: Array = run_model.call("get_zone_firearm_pool", next_stage)
+        if pool.is_empty() or reward_rng.randf() > 0.65:
+            return {}
+        return {"kind": "firearm", "id": str(pool[reward_rng.randi_range(0, pool.size() - 1)])}
+    if not enemy_vigor.is_empty():
+        var vigor_pool: Array = run_model.call("get_zone_vigor_pool", next_stage)
+        if vigor_pool.is_empty() or reward_rng.randf() > 0.65:
+            return {}
+        return {"kind": "vigor", "id": str(vigor_pool[reward_rng.randi_range(0, vigor_pool.size() - 1)])}
+    return {}
+
 func enemy_defeated(enemy: Node3D) -> void:
     var was_boss := bool(enemy.get("is_boss"))
     var was_miniboss := bool(enemy.get("is_miniboss"))
@@ -632,10 +662,15 @@ func enemy_defeated(enemy: Node3D) -> void:
     if was_boss:
         _spawn_currency(death_position + Vector3(0, 0.5, 0), LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "boss"))
         run_model.call("secure_boss_rewards")
+        var progression_reward := _roll_boss_progression_reward(enemy_firearm, enemy_vigor)
+        if not progression_reward.is_empty():
+            run_model.set("boss_equipment_reward_kind", str(progression_reward.get("kind", "")))
+            run_model.set("boss_equipment_reward_id", str(progression_reward.get("id", "")))
+            _spawn_ground_pickup(death_position + Vector3(0, 0.0, 0.8), str(progression_reward.get("kind", "")), str(progression_reward.get("id", "")))
         room_cleared["guardian"] = true
         _build_archive_portal()
         _spawn_ground_pickup(death_position, "boss_sigil")
-        _show_notice("RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED")
+        _show_notice("RIFT WARDEN DEFEATED — SIGIL + PROGRESSION REWARD")
         return
     var currency_source := "miniboss" if was_miniboss else "enemy"
     var currency_reward := LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, currency_source)
@@ -978,12 +1013,24 @@ func _rest_at_checkpoint() -> void:
     _show_notice("SANCTUARY RESTED — HP RESTORED")
 
 func _ensure_boss_sigil_drop() -> void:
-    if not bool(run_model.get("boss_defeated")) or bool(run_model.get("boss_skill_point_awarded")):
+    if not bool(run_model.get("boss_defeated")):
+        return
+    if not bool(run_model.get("boss_skill_point_awarded")):
+        var has_sigil := false
+        for drop in run_drops:
+            if is_instance_valid(drop) and str(drop.get("item_kind")) == "boss_sigil":
+                has_sigil = true
+                break
+        if not has_sigil:
+            _spawn_ground_pickup(room_centers["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
+    var reward_id := str(run_model.get("boss_equipment_reward_id"))
+    var reward_kind := str(run_model.get("boss_equipment_reward_kind"))
+    if reward_id.is_empty() or reward_kind.is_empty() or run_model.get("run_items").has(reward_id):
         return
     for drop in run_drops:
-        if is_instance_valid(drop) and str(drop.get("item_kind")) == "boss_sigil":
+        if is_instance_valid(drop) and str(drop.get("item_kind")) == reward_kind and str(drop.get("item_id")) == reward_id:
             return
-    _spawn_ground_pickup(room_centers["guardian"] + Vector3(0, 0.7, -2.0), "boss_sigil")
+    _spawn_ground_pickup(room_centers["guardian"] + Vector3(0, 0.7, -3.2), reward_kind, reward_id)
 
 func _max_player_health() -> int:
     return 100 + int(run_model.get("permanent_upgrades").get("vitality", 0)) * 20
@@ -1596,6 +1643,68 @@ func _process(delta: float) -> void:
         var target_camera_size := float(Arsenal.firearm(current_firearm_id).get("camera_view_size", 17.0)) if not in_archive_zone else 17.0
         camera.size = lerpf(camera.size, target_camera_size, minf(1.0, delta * 4.0))
     _refresh_run_ui()
+
+func elite_attack_telegraph(pattern: String, boss: bool) -> void:
+    var label := "WARDEN" if boss else "CHAMPION"
+    var callout := {
+        "elite_slam": "GROUND SLAM",
+        "elite_charge": "RIFT CHARGE",
+        "elite_sweep": "CLEAVER SWEEP",
+        "elite_volley": "WEAPON VOLLEY"
+    }.get(pattern, "HEAVY ATTACK")
+    _show_notice("%s — %s" % [label, callout])
+
+func elite_attack(pattern: String, source_position: Vector3, attack_direction: Vector3, boss: bool, damage_scale: float) -> void:
+    if player_health <= 0:
+        return
+    var offset := player.global_position - source_position
+    offset.y = 0.0
+    var distance := offset.length()
+    var base_damage := 0
+    var hit := false
+    match pattern:
+        "elite_slam":
+            hit = distance <= (5.0 if boss else 3.8)
+            base_damage = 25 if boss else 16
+            if hit:
+                player.velocity += (offset.normalized() * 4.0) + Vector3.UP * 2.0
+        "elite_charge":
+            var direction := attack_direction.normalized()
+            if direction.is_zero_approx():
+                direction = Vector3.FORWARD
+            var along := offset.dot(direction)
+            var lateral := (offset - direction * along).length()
+            hit = along >= 0.0 and along <= (10.0 if boss else 7.0) and lateral <= (1.9 if boss else 1.5)
+            base_damage = 22 if boss else 14
+            if hit:
+                player.velocity += direction * 5.0
+        "elite_sweep":
+            var facing := attack_direction.normalized()
+            if facing.is_zero_approx():
+                facing = Vector3.FORWARD
+            hit = distance <= (5.0 if boss else 4.0) and distance > 0.1 and facing.dot(offset.normalized()) >= 0.35
+            base_damage = 19 if boss else 13
+            if hit:
+                player.velocity += offset.normalized() * 3.0
+        "elite_volley":
+            for angle in [-0.16, 0.0, 0.16]:
+                var projectile := Node3D.new()
+                projectile.set_script(load("res://scripts/projectile_3d.gd"))
+                projectile.game = self
+                projectile.is_enemy_projectile = true
+                projectile.damage = int(round(8.0 * damage_scale))
+                projectile.speed = 15.0
+                var aim := (player.global_position - (source_position + Vector3(0, 1.1, 0))).normalized()
+                projectile.direction = aim.rotated(Vector3.UP, angle)
+                add_child(projectile)
+                projectile.global_position = source_position + Vector3(0, 1.1, 0) + projectile.direction * 0.8
+            _show_notice("WARDEN FIRES A THREE-ROUND VOLLEY")
+            return
+    if hit:
+        take_player_damage(int(round(float(base_damage) * damage_scale)))
+        _show_notice("WARDEN STRIKE LANDED" if boss else "CHAMPION STRIKE LANDED")
+    else:
+        _show_notice("ATTACK EVADED — COUNTER WINDOW")
 
 func miniboss_vigor_telegraph(vigor_id: String) -> void:
     _show_notice("MINIBOSS CHANNELING %s" % Arsenal.vigor_name(vigor_id).to_upper())
