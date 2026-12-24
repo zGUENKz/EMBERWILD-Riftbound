@@ -353,9 +353,11 @@ func _update_test_hud() -> void:
 		return
 	hp_value.text = "HEALTH  %03d / 100" % player_health
 	shield_value.text = "MP   120 / 150"
-	weapon_value.text = "%02d   %s" % [selected_weapon + 1, weapon_names[selected_weapon]]
+	if is_instance_valid(weapon_value):
+		weapon_value.text = "%02d   %s" % [selected_weapon + 1, weapon_names[selected_weapon]]
 	var vigor_state := "READY" if vigor_cooldown <= 0.0 else "%.1fS" % vigor_cooldown
-	vigor_value.text = "VIGOR  %s  /  %d SALTS  /  %s" % [vigor_names[selected_vigor], demo_salts, vigor_state]
+	if is_instance_valid(vigor_value):
+		vigor_value.text = "VIGOR  %s  /  %d SALTS  /  %s" % [vigor_names[selected_vigor], demo_salts, vigor_state]
 	var health_meter := get_node_or_null("HUDTestLayer/HealthMeter")
 	if health_meter == null:
 		health_meter = find_child("HealthMeter", true, false)
