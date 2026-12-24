@@ -63,42 +63,44 @@ func _build_canvas() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
 	background.name = "PreviewBackdrop"
-	background.color = Color("#09171e")
+	background.color = Color("#07141b")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	for i in range(1, 9):
-		var line := ColorRect.new()
-		line.color = Color(0.36, 0.52, 0.49, 0.10)
-		line.position = Vector2(float(i) * 60.0, 0)
-		line.size = Vector2(1, 270)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(line)
-	var floor_band := ColorRect.new()
-	floor_band.color = Color("#0d2027")
-	floor_band.anchor_top = 0.60
-	floor_band.anchor_bottom = 1.0
-	floor_band.anchor_right = 1.0
-	floor_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(floor_band)
-	var rule := ColorRect.new()
-	rule.color = Color(0.78, 0.63, 0.40, 0.42)
-	rule.anchor_left = 0.02
-	rule.anchor_right = 0.98
-	rule.anchor_top = 0.60
-	rule.anchor_bottom = 0.60
-	rule.offset_bottom = 1
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(rule)
+
+	# Restrained architectural guides: keep the centre visually quiet.
+	var upper_wash := ColorRect.new()
+	upper_wash.color = Color("#10262d")
+	upper_wash.anchor_right = 1.0
+	upper_wash.anchor_bottom = 0.31
+	upper_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(upper_wash)
+	var lower_wash := ColorRect.new()
+	lower_wash.color = Color("#0b1c23")
+	lower_wash.anchor_top = 0.72
+	lower_wash.anchor_right = 1.0
+	lower_wash.anchor_bottom = 1.0
+	lower_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(lower_wash)
+	var horizon := ColorRect.new()
+	horizon.color = Color("#98784d")
+	horizon.anchor_left = 0.025
+	horizon.anchor_right = 0.975
+	horizon.anchor_top = 0.72
+	horizon.anchor_bottom = 0.72
+	horizon.offset_bottom = 1
+	horizon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(horizon)
 
 func _build_hud() -> void:
+	# TOP-LEFT: compact player vitals, like a MOBA status plate.
 	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.285, 0.205))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	_content(vitals).add_child(row)
 	var portrait := _panel("PortraitFrame", Rect2(), row)
-	portrait.custom_minimum_size = Vector2(38, 38)
-	var portrait_mark := _label("✦", 18, RED)
+	portrait.custom_minimum_size = Vector2(31, 38)
+	var portrait_mark := _label("✦", 16, RED)
 	portrait_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portrait_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_content(portrait).add_child(portrait_mark)
@@ -108,66 +110,97 @@ func _build_hud() -> void:
 	row.add_child(stats)
 	var name_row := HBoxContainer.new()
 	name_row.add_child(_label("PATHFINDER", 8, IVORY))
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_row.add_child(spacer)
+	var name_spacer := Control.new()
+	name_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_row.add_child(name_spacer)
 	name_row.add_child(_label("LV 12", 7, BRASS))
 	stats.add_child(name_row)
 	health_label = _label("", 7, IVORY)
 	stats.add_child(health_label)
-	health_bar = _meter(RED, 4)
+	health_bar = _meter(RED, 5)
 	stats.add_child(health_bar)
-	shield_label = _label("", 7, BLUE)
+	shield_label = _label("", 6, BLUE)
 	stats.add_child(shield_label)
 	shield_bar = _meter(BLUE, 3)
 	stats.add_child(shield_bar)
 
+	# TOP-CENTRE: location and objective; never cover the aiming space.
 	var zone := _label("CLOUDREACH  /  THE GRAND SPIRE", 8, IVORY)
 	zone.anchor_left = 0.32
 	zone.anchor_right = 0.70
-	zone.anchor_top = 0.045
+	zone.anchor_top = 0.035
 	zone.anchor_bottom = 0.105
 	zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zone.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(zone)
-	var objective := _panel("ObjectivePanel", Rect2(0.745, 0.245, 0.237, 0.155))
-	_content(objective).add_child(_label("◇  MAIN OBJECTIVE", 7, BRASS))
-	_content(objective).add_child(_label("Reach the Grand Spire", 7, IVORY))
-	_content(objective).add_child(_label("◦  Find the lost signal", 6, MUTED))
+	var objective := _label("◇  REACH THE GRAND SPIRE   ·   FIND THE LOST SIGNAL", 6, MUTED)
+	objective.anchor_left = 0.31
+	objective.anchor_right = 0.72
+	objective.anchor_top = 0.12
+	objective.anchor_bottom = 0.18
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(objective)
 
-	var map := _panel("MinimapPanel", Rect2(0.895, 0.035, 0.087, 0.185))
-	var compass := _label("N", 7, BRASS)
+	# TOP-RIGHT: ammunition and a small minimap tile.
+	var ammo_panel := _panel("AmmoPanel", Rect2(0.735, 0.035, 0.135, 0.205))
+	_content(ammo_panel).add_child(_label("CURRENT FIREARM", 5, BRASS))
+	ammo_label = _label("", 10, IVORY)
+	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content(ammo_panel).add_child(ammo_label)
+	reload_button = _button("RELOAD", Vector2(0, 15), BRASS)
+	reload_button.add_theme_font_size_override("font_size", 6)
+	reload_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reload_button.pressed.connect(_reload_preview)
+	_content(ammo_panel).add_child(reload_button)
+
+	var map := _panel("MinimapPanel", Rect2(0.885, 0.035, 0.095, 0.225))
+	var compass := _label("N", 6, BRASS)
 	compass.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content(map).add_child(compass)
-	var map_art := _label("╱─╲\n◆  │\n├─◆\n╰─╯", 8, TEAL)
+	var map_art := _label("╱─╲\n◆ │\n├─◆\n╰─╯", 7, TEAL)
 	map_art.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_art.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	map_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content(map).add_child(map_art)
 
-	var pause := _button("Ⅱ", Vector2(28, 25), BRASS)
-	pause.anchor_left = 0.5
-	pause.anchor_right = 0.5
-	pause.anchor_top = 0.025
-	pause.anchor_bottom = 0.025
-	pause.offset_left = -14
-	pause.offset_right = 14
-	pause.offset_bottom = 25
+	var pause := _button("Ⅱ", Vector2(24, 22), BRASS)
+	pause.anchor_left = 0.685
+	pause.anchor_right = 0.685
+	pause.anchor_top = 0.035
+	pause.anchor_bottom = 0.035
+	pause.offset_left = -12
+	pause.offset_right = 12
+	pause.offset_bottom = 22
 	pause.pressed.connect(_toggle_pause_panel)
 	add_child(pause)
 
-	var weapon_panel := _panel("WeaponLoadout", Rect2(0.205, 0.785, 0.285, 0.195))
-	_content(weapon_panel).add_child(_label("FIREARMS  ·  2 SLOTS", 6, BRASS))
+	# BOTTOM-LEFT: actual touch joystick widget, isolated from loadout controls.
+	var joystick := Control.new()
+	joystick.name = "ThumbstickPreview"
+	joystick.set_script(load("res://ui_sandbox/hud_test_joystick.gd"))
+	joystick.anchor_left = 0.025
+	joystick.anchor_right = 0.025
+	joystick.anchor_top = 0.69
+	joystick.anchor_bottom = 0.69
+	joystick.offset_right = 88
+	joystick.offset_bottom = 88
+	add_child(joystick)
+
+	# BOTTOM-CENTRE: equipment quick slots. Slots select; hold controls cycle/swap.
+	var weapon_panel := _panel("WeaponLoadout", Rect2(0.225, 0.785, 0.235, 0.195))
+	_content(weapon_panel).add_child(_label("FIREARMS", 6, BRASS))
 	var weapon_row := HBoxContainer.new()
 	weapon_row.add_theme_constant_override("separation", 3)
 	_content(weapon_panel).add_child(weapon_row)
 	for i in range(2):
-		var slot := _button("", Vector2(42, 32), BRASS)
+		var slot := _button("", Vector2(0, 34), BRASS)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
-	var weapon_action := _button("GUN  /  HOLD TO SWAP", Vector2(0, 23), BRASS)
+	var weapon_action := _button("GUN  ·  TAP CYCLE / HOLD SWAP", Vector2(0, 17), BRASS)
+	weapon_action.add_theme_font_size_override("font_size", 5)
 	weapon_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content(weapon_panel).add_child(weapon_action)
 	weapon_hold_timer = _timer(0.48)
@@ -175,98 +208,97 @@ func _build_hud() -> void:
 	weapon_action.button_down.connect(_on_weapon_button_down)
 	weapon_action.button_up.connect(_on_weapon_button_up)
 
-	var vigor_panel := _panel("VigorLoadout", Rect2(0.505, 0.785, 0.235, 0.195))
-	_content(vigor_panel).add_child(_label("VIGORS  ·  2 SLOTS", 6, RIFT))
+	var vigor_panel := _panel("VigorLoadout", Rect2(0.475, 0.785, 0.235, 0.195))
+	_content(vigor_panel).add_child(_label("VIGORS", 6, RIFT))
 	var vigor_row := HBoxContainer.new()
 	vigor_row.add_theme_constant_override("separation", 3)
 	_content(vigor_panel).add_child(vigor_row)
 	for i in range(2):
-		var slot := _button("", Vector2(34, 32), RIFT)
+		var slot := _button("", Vector2(0, 34), RIFT)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
 		vigor_row.add_child(slot)
 		vigor_slot_buttons.append(slot)
-	var vigor_bottom := HBoxContainer.new()
-	vigor_bottom.add_theme_constant_override("separation", 3)
-	_content(vigor_panel).add_child(vigor_bottom)
-	var vigor_cycle := _button("CYCLE / HOLD SWAP", Vector2(0, 23), RIFT)
+	var vigor_cycle := _button("VIGOR  ·  TAP CYCLE / HOLD SWAP", Vector2(0, 17), RIFT)
+	vigor_cycle.add_theme_font_size_override("font_size", 5)
 	vigor_cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vigor_bottom.add_child(vigor_cycle)
+	_content(vigor_panel).add_child(vigor_cycle)
 	vigor_cycle.button_down.connect(_on_vigor_button_down)
 	vigor_cycle.button_up.connect(_on_vigor_button_up)
 	vigor_hold_timer = _timer(0.48)
-	vigor_hold_timer.timeout.connect(_on_vigor_hold_timeout)
-	var vigor_cast := _button("CAST", Vector2(39, 23), RIFT)
-	vigor_cast.pressed.connect(_cast_vigor)
-	vigor_bottom.add_child(vigor_cast)
-	vigor_state_label = _label("", 6, MUTED)
+	vigor_state_label = _label("", 5, MUTED)
 	_content(vigor_panel).add_child(vigor_state_label)
 
-	var action_panel := _panel("ActionPanel", Rect2(0.755, 0.785, 0.227, 0.195))
-	var ammo_row := HBoxContainer.new()
-	ammo_row.add_child(_label("AMMO", 6, BRASS))
-	var ammo_spacer := Control.new()
-	ammo_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ammo_row.add_child(ammo_spacer)
-	ammo_label = _label("", 7, IVORY)
-	ammo_row.add_child(ammo_label)
-	reload_button = _button("RELOAD", Vector2(39, 17), BRASS)
-	reload_button.add_theme_font_size_override("font_size", 6)
-	reload_button.pressed.connect(_reload_preview)
-	ammo_row.add_child(reload_button)
-	_content(action_panel).add_child(ammo_row)
-	var action_row := HBoxContainer.new()
-	action_row.add_theme_constant_override("separation", 3)
-	_content(action_panel).add_child(action_row)
-	var fire := _button("FIRE", Vector2(0, 34), RED)
-	fire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# BOTTOM-RIGHT: thumb-reach action cluster; primary actions have clear hierarchy.
+	var fire := _action_button("FIRE", Vector2(54, 54), RED, Vector2(0.865, 0.755))
 	fire.pressed.connect(_fire_weapon)
-	action_row.add_child(fire)
-	var melee := _button("MELEE", Vector2(0, 29), BRASS)
-	melee.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
-	action_row.add_child(melee)
-	var dodge := _button("DODGE", Vector2(0, 29), TEAL)
-	dodge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cast := _action_button("CAST", Vector2(43, 43), RIFT, Vector2(0.755, 0.69))
+	cast.pressed.connect(_cast_vigor)
+	var dodge := _action_button("DODGE", Vector2(41, 41), TEAL, Vector2(0.755, 0.865))
 	dodge.pressed.connect(func() -> void: _show_toast("DODGE  ·  INPUT PREVIEW"))
-	action_row.add_child(dodge)
-	interact_button = _button("E  INTERACT", Vector2(0, 23), TEAL)
-	interact_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var melee := _action_button("MELEE", Vector2(39, 39), BRASS, Vector2(0.865, 0.925))
+	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
+
+	interact_button = _button("INTERACT", Vector2(76, 22), TEAL)
+	interact_button.anchor_left = 0.70
+	interact_button.anchor_right = 0.70
+	interact_button.anchor_top = 0.59
+	interact_button.anchor_bottom = 0.59
+	interact_button.offset_left = -38
+	interact_button.offset_right = 38
+	interact_button.offset_bottom = 22
 	interact_button.visible = false
 	interact_button.pressed.connect(func() -> void: _show_toast("INTERACT  ·  CONTEXT ACTION PREVIEW"))
-	_content(action_panel).add_child(interact_button)
+	add_child(interact_button)
 
-	var stick := _panel("ThumbstickPreview", Rect2(0.018, 0.775, 0.17, 0.205))
-	var stick_center := CenterContainer.new()
-	stick_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_content(stick).add_child(stick_center)
-	var stick_disc := _panel("StickDisc", Rect2(), stick_center)
-	stick_disc.custom_minimum_size = Vector2(54, 54)
-	var stick_mark := _label("✥", 17, BRASS)
-	stick_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stick_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_content(stick_disc).add_child(stick_mark)
-
-	pickup_hint = _label("", 7, BRASS)
-	pickup_hint.anchor_left = 0.20
-	pickup_hint.anchor_right = 0.74
+	pickup_hint = _label("", 6, BRASS)
+	pickup_hint.anchor_left = 0.24
+	pickup_hint.anchor_right = 0.72
 	pickup_hint.anchor_top = 0.665
-	pickup_hint.anchor_bottom = 0.745
+	pickup_hint.anchor_bottom = 0.735
 	pickup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pickup_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pickup_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(pickup_hint)
 
 	status_label = _label("", 7, IVORY)
-	status_label.anchor_left = 0.30
-	status_label.anchor_right = 0.70
-	status_label.anchor_top = 0.535
-	status_label.anchor_bottom = 0.59
+	status_label.anchor_left = 0.28
+	status_label.anchor_right = 0.68
+	status_label.anchor_top = 0.47
+	status_label.anchor_bottom = 0.54
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(status_label)
 	toast_timer = _timer(2.2)
 	toast_timer.timeout.connect(func() -> void: status_label.text = "")
+
+func _action_button(value: String, minimum: Vector2, edge: Color, anchor: Vector2) -> Button:
+	var b := _button(value, minimum, edge)
+	b.anchor_left = anchor.x
+	b.anchor_right = anchor.x
+	b.anchor_top = anchor.y
+	b.anchor_bottom = anchor.y
+	b.offset_left = -minimum.x * 0.5
+	b.offset_right = minimum.x * 0.5
+	b.offset_top = -minimum.y * 0.5
+	b.offset_bottom = minimum.y * 0.5
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = PANEL_HI
+	normal.border_color = edge
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(24)
+	normal.content_margin_left = 2
+	normal.content_margin_right = 2
+	normal.content_margin_top = 2
+	normal.content_margin_bottom = 2
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#3a4140")
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", normal)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("focus", normal)
+	add_child(b)
+	return b
 
 func _build_scenario_tools() -> void:
 	pause_panel = _panel("PausePreview", Rect2(0.34, 0.16, 0.32, 0.58))
