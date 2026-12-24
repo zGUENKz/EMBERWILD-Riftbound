@@ -95,10 +95,24 @@ jobs:
           mkdir -p build
 
       - name: Import project and parse scripts
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot-import.log; then
+            echo "Godot reported script errors during import."
+            exit 1
+          fi
 
       - name: Run HUDTEST scene smoke check
-        run: godot --headless --path . --quit-after 5 res://scenes/ui_sandbox/hud_test.tscn
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 5 res://scenes/ui_sandbox/hud_test.tscn 2>&1 | tee /tmp/hudtest-smoke.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Node not found" /tmp/hudtest-smoke.log; then
+            echo "HUDTEST scene reported runtime load errors."
+            exit 1
+          fi
 
       - name: Export standalone HUDTEST APK
         env:
