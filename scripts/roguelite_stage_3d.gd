@@ -901,17 +901,17 @@ func _layout_mobile_action_controls() -> void:
                 touch_label.visible = true
     # Compact utility controls stacked in the upper-right corner.
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.offset_left = -72.0
+    reload_button.offset_left = -88.0
     reload_button.offset_top = 38.0
     reload_button.offset_right = -8.0
     reload_button.offset_bottom = 60.0
     firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.offset_left = -72.0
+    firearm_cycle_button.offset_left = -88.0
     firearm_cycle_button.offset_top = 64.0
     firearm_cycle_button.offset_right = -8.0
     firearm_cycle_button.offset_bottom = 86.0
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.offset_left = -72.0
+    vigor_cycle_button.offset_left = -88.0
     vigor_cycle_button.offset_top = 90.0
     vigor_cycle_button.offset_right = -8.0
     vigor_cycle_button.offset_bottom = 112.0
@@ -1328,8 +1328,8 @@ func _refresh_run_ui() -> void:
         reload_button.visible = not interaction_open and (can_reload or reload_in_progress)
         reload_button.disabled = reload_in_progress or not can_reload
         reload_button.text = "LOADING" if reload_in_progress else "RELOAD"
-        firearm_cycle_button.text = "HOLD · REPLACE" if _has_pending_full_equipment_pickup("firearm") else "WEAPON  ↻"
-        vigor_cycle_button.text = "HOLD · REPLACE" if _has_pending_full_equipment_pickup("vigor") else "VIGOR  ↻"
+        firearm_cycle_button.text = "HOLD GUN" if _has_pending_full_equipment_pickup("firearm") else "WEAPON  ↻"
+        vigor_cycle_button.text = "HOLD VIGOR" if _has_pending_full_equipment_pickup("vigor") else "VIGOR  ↻"
     if is_instance_valid(shop_brass_button):
         shop_brass_button.visible = merchant_menu
         shop_tonic_button.visible = merchant_menu
