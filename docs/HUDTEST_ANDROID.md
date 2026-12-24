@@ -1,26 +1,38 @@
-# HUDTEST Android — Isolated HUD / UX Design Sandbox
+# HUDTEST Android — HUD / UX Design Sandbox
 
-HUDTEST is a **design and interaction preview only**. It is not a playable game stage and does not instantiate the production main scene, roguelite stage, player controller, combat, enemy AI, save/progression, loot, quest logic, or production inventory.
+HUDTEST is an isolated design and touch-interaction preview. It does not load the production stage or production gameplay systems.
 
-## What this sandbox tests
+## Visual direction
 
-- Landscape HUD hierarchy, edge anchoring, safe spacing, compact Art-Deco framing, contrast and legibility.
-- Health, shield, ammo, reserve ammo, Salts, Vigor cooldown, two firearm slots and two Vigor slots.
-- Separate firearm selection / cycle and FIRE actions.
-- Separate Vigor selection / cycle and Vigor CAST actions.
-- Tap versus hold behavior on firearm and Vigor cycle controls. A tap cycles the selected slot; holding for 0.48 seconds replaces the selected slot only when a matching mock drop is pending.
-- Mock pickup rules: an available loadout slot auto-collects a nearby drop; a full two-slot loadout requires holding the corresponding cycle control to replace the selected slot.
-- Contextual INTERACT visibility: hidden without a target, visible when the test scenario enables an interaction target.
-- MELEE, DODGE, FIRE, menu/test drawer and touch-sized hit targets as UI previews only.
+The HUD uses an original EMBERWILD treatment: dark navy/teal surfaces, restrained aged-brass borders, ivory typography, red health/fire accents, blue shield indicators and violet Vigor accents. The layout borrows high-level mobile HUD principles from MOBA and action-survival games: clear edge anchoring, thumb-zone action grouping, compact status information and an uncluttered centre. It does not copy another game's interface.
+
+## Layout
+
+- **Top-left:** compact player identity, health and shield bars.
+- **Top-centre:** location and short objective line.
+- **Top-right:** current magazine / reserve ammunition and minimap tile; pause control is separated from combat buttons.
+- **Bottom-left:** touch joystick with its own input region.
+- **Bottom-centre:** two firearm slots and two Vigor slots, grouped as separate loadouts. Slot taps select; the corresponding cycle control taps to cycle and holds to replace the selected slot when a mock drop is pending.
+- **Bottom-right:** primary FIRE action is largest; CAST, DODGE and MELEE are secondary thumb-reach actions. RELOAD is placed with ammunition and appears only when useful.
+- **Context area:** INTERACT appears only when a mock interaction target is enabled. Pickup hints appear only when a mock drop is nearby.
+
+## Interaction coverage
+
+- Health, shield, ammunition, reserve ammunition, Salts and Vigor cooldown.
+- FIRE consumes mock magazine ammo; RELOAD transfers reserve ammo into the magazine.
+- Two firearm slots and two Vigor slots; selection, cycle and hold-to-replace are distinct.
+- Empty equipment slots auto-collect mock drops; full loadouts require holding the matching cycle control to replace the selected slot.
+- Vigor selection is separate from Vigor CAST.
+- MELEE, DODGE, contextual INTERACT, pause preview and test scenario drawer are local UI previews only.
 
 ## Test drawer
 
-Tap TEST to open the scenario drawer. It can spawn a mock firearm drop, a mock Vigor drop, toggle an interaction target, create one empty slot in each loadout, or reset the preview. The pause-mark icon opens a separate pause-menu preview with Resume, Inventory, Map / Quest and Settings placeholders. These controls only mutate local HUD preview state.
+Tap TEST to toggle mock scenarios: firearm drop, Vigor drop, interaction target, one empty slot in each loadout, and reset preview. The pause control opens a separate menu preview. No scenario invokes production game logic.
 
 ## Architecture boundary
 
-The root is a Control scene with one HUD script. It does not extend or preload visual_slice_3d.gd, roguelite_stage_3d.gd, or any production gameplay script. The production main scene and Android package identity remain unchanged in the repository; the workflow overrides the main scene and package name only inside the CI runner workspace.
+The root scene is a Control scene using ui_sandbox/hud_test.gd. It does not extend or preload visual_slice_3d.gd, roguelite_stage_3d.gd, or any production gameplay script. hud_test_joystick.gd is a self-contained touch visual/input widget. The production main scene and Android package identity remain unchanged; the workflow overrides the main scene and package name only inside the CI runner workspace.
 
-## Build and validation
+## Validation
 
-The HUDTEST Android APK workflow imports the project, scans Godot output for parse/load errors, launches the HUDTEST scene headlessly, verifies the exported APK archive and Android signature, then uploads HUDTEST-Android. A successful CI export confirms import, scene smoke-check, APK packaging and signing; final touch ergonomics and visual review still require on-device testing.
+The Android workflow imports the project, scans Godot output for script/resource errors, launches the HUDTEST scene headlessly, checks APK archive integrity and verifies the APK signature before uploading. CI validation cannot assess real-device thumb reach, readability or multi-touch ergonomics; those still require on-device review.
