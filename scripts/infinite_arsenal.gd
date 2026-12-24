@@ -71,29 +71,52 @@ static func weapon_upgrade_cost(rank: int) -> int:
 static func vigor(id: String) -> Dictionary:
     return VIGORS.get(id, VIGORS["shock_jockey"]).duplicate(true)
 
-static func vigor_upgraded(id: String, rank: int) -> Dictionary:
+static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Dictionary:
     var power := vigor(id)
-    var level := clampi(rank, 0, 3)
-    power["damage"] = int(power.get("damage", 20)) + level * 5
-    power["radius"] = float(power.get("radius", 5.0)) + float(level) * 0.35
-    power["cooldown"] = maxf(1.0, float(power.get("cooldown", 4.0)) * (1.0 - 0.04 * float(level)))
-    power["control_duration"] = 1.0 + float(level) * 0.35
-    power["burn_duration"] = 3.4 + float(level) * 0.6
-    power["launch_height"] = 6.5 + float(level) * 0.75
-    power["pull_strength"] = 1.2 + float(level) * 0.4
-    power["chain_targets"] = 1 + level * 2
-    # Rank III converts each Vigor into its own placed crowd-control variant.
-    power["trap_variant"] = level >= 3
+    power["control_duration"] = 4.5
+    power["burn_duration"] = 3.4
+    power["launch_height"] = 6.5
+    power["pull_strength"] = 1.2
+    power["chain_targets"] = 1
+    power["control_unlocked"] = id == "possession"
+    if id == "murder_of_crows":
+        power["control_duration"] = 1.55
+    elif id == "shock_jockey":
+        power["control_duration"] = 0.85
+    power["trap_variant"] = false
+    if not ability_unlocked:
+        return power
     match id:
         "possession":
-            power["stun_duration"] = 1.5 + float(level) * 0.35
-            power["control_unlocked"] = level >= 2
-            power["control_duration"] = 4.5 + float(maxi(0, level - 2)) * 0.75
+            power["control_duration"] = 7.0
+            power["human_control_unlocked"] = true
+        "devils_kiss":
+            power["burn_duration"] = 6.0
+            power["fire_trap_unlocked"] = true
+            power["radius"] = float(power.get("radius", 4.5)) + 1.0
         "murder_of_crows":
-            power["control_duration"] = 1.55 + float(level) * 0.45
+            power["control_duration"] = 3.0
+            power["crow_trap_unlocked"] = true
+        "bucking_bronco":
+            power["launch_height"] = 9.0
+            power["chain_targets"] = 3
         "shock_jockey":
-            power["chain_targets"] = 1 + level * 2
+            power["chain_targets"] = 4
+        "undertow":
+            power["pull_strength"] = 2.4
+            power["undertow_slam_unlocked"] = true
     return power
+
+static func vigor_ability_name(id: String) -> String:
+    var names := {
+        "possession": "Human Possession",
+        "devils_kiss": "Afterburn",
+        "murder_of_crows": "Crow Snare",
+        "bucking_bronco": "Chain Lift",
+        "shock_jockey": "Chain Lightning",
+        "undertow": "Undertow Slam"
+    }
+    return str(names.get(id, "Vigor Augment"))
 
 static func firearm_name(id: String) -> String:
     return str(firearm(id).get("name", "Broadsider Pistol"))

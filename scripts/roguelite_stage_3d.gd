@@ -57,7 +57,7 @@ var shop_ammo_button: Button
 var hub_weapon_one_button: Button
 var hub_weapon_two_button: Button
 var hub_vigor_select_button: Button
-var hub_vigor_upgrade_button: Button
+var hub_vigor_ability_button: Button
 var hub_mode_button: Button
 var loadout_firearm_one_button: Button
 var loadout_firearm_two_button: Button
@@ -71,7 +71,7 @@ var shield_button: Button
 var reapers_due_button: Button
 var ammo_scavenger_button: Button
 var salt_harvest_button: Button
-var vigor_efficiency_button: Button
+var electric_touch_button: Button
 var gate_lock := 0.0
 var run_hud: Label
 var shop_brass_button: Button
@@ -686,6 +686,8 @@ func enemy_defeated(enemy: Node3D) -> void:
         return
     var currency_source := "miniboss" if was_miniboss else "enemy"
     var currency_reward := LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, currency_source)
+    if bool(run_model.get("special_skills").get("reapers_due", false)):
+        currency_reward = int(ceil(float(currency_reward) * 1.25))
     _spawn_currency(death_position + Vector3(0, 0.5, 0), currency_reward)
     _apply_on_kill_masteries(was_miniboss)
     if was_miniboss:
@@ -791,12 +793,12 @@ func _build_roguelite_ui() -> void:
     vitality_button = _stage_button(layer, "HP +20 · 100", Vector2(300, 86), Vector2(164, 22), _upgrade_vitality)
     salt_capacity_button = _stage_button(layer, "SALT +20 · 100", Vector2(300, 111), Vector2(164, 22), _upgrade_salt_capacity)
     shield_button = _stage_button(layer, "SHIELD +20 · 200", Vector2(300, 136), Vector2(164, 22), _upgrade_shield)
-    voltage_button = _stage_button(layer, "VOLTAGE MASTERY · 1", Vector2(300, 61), Vector2(164, 17), _upgrade_voltage)
-    mastery_button = _stage_button(layer, "RIFT MASTERY · 1", Vector2(300, 79), Vector2(164, 17), _upgrade_rift_mastery)
+    voltage_button = _stage_button(layer, "WEAPON SPECIALIST · 1", Vector2(300, 61), Vector2(164, 17), _upgrade_weapon_specialist)
+    mastery_button = _stage_button(layer, "BURNING HALO · 1", Vector2(300, 79), Vector2(164, 17), _upgrade_burning_halo)
     reapers_due_button = _stage_button(layer, "REAPER'S DUE · 1", Vector2(300, 97), Vector2(164, 17), _upgrade_reapers_due)
     ammo_scavenger_button = _stage_button(layer, "AMMO SCAVENGER · 1", Vector2(300, 115), Vector2(164, 17), _upgrade_ammo_scavenger)
     salt_harvest_button = _stage_button(layer, "SALT HARVEST · 1", Vector2(300, 133), Vector2(164, 17), _upgrade_salt_harvest)
-    vigor_efficiency_button = _stage_button(layer, "VIGOR EFFICIENCY · 1", Vector2(300, 151), Vector2(164, 17), _upgrade_vigor_efficiency)
+    electric_touch_button = _stage_button(layer, "ELECTRIC TOUCH · 1", Vector2(300, 151), Vector2(164, 17), _upgrade_electric_touch)
     hub_mode_button = _stage_button(layer, "LOADOUT / UPGRADES", Vector2(300, 169), Vector2(164, 16), _toggle_hub_mode)
     loadout_firearm_one_button = _stage_button(layer, "GUN SLOT 1", Vector2(300, 187), Vector2(164, 16), func(): _cycle_loadout_firearm(0))
     loadout_firearm_two_button = _stage_button(layer, "GUN SLOT 2", Vector2(300, 203), Vector2(164, 16), func(): _cycle_loadout_firearm(1))
@@ -805,7 +807,7 @@ func _build_roguelite_ui() -> void:
     hub_weapon_one_button = _stage_button(layer, "SELECT FIREARM", Vector2(300, 187), Vector2(164, 16), _cycle_hub_weapon_selection)
     hub_weapon_two_button = _stage_button(layer, "UPGRADE FIREARM", Vector2(300, 203), Vector2(164, 16), _upgrade_selected_hub_weapon)
     hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(300, 219), Vector2(164, 16), _cycle_hub_vigor_selection)
-    hub_vigor_upgrade_button = _stage_button(layer, "UPGRADE VIGOR", Vector2(300, 235), Vector2(164, 16), _upgrade_selected_hub_vigor)
+    hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(300, 235), Vector2(164, 16), _upgrade_selected_hub_vigor)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(300, 253), Vector2(164, 16), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -1168,12 +1170,11 @@ func _upgrade_selected_hub_vigor() -> void:
     if unlocked_vigors.is_empty():
         return
     var vigor_id := unlocked_vigors[hub_selected_vigor_index]
-    var rank := int(run_model.get("vigor_upgrades").get(vigor_id, 0))
-    if run_model.call("purchase_vigor_upgrade", vigor_id, 1):
+    if run_model.call("purchase_vigor_ability", vigor_id, 1):
         _save_profile()
-        _show_notice("%s MASTERY RANK %d" % [Arsenal.vigor_name(vigor_id).to_upper(), rank + 1])
+        _show_notice("%s UNLOCKED" % Arsenal.vigor_ability_name(vigor_id).to_upper())
     else:
-        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+        _show_notice("AUGMENT OWNED OR NEED 1 BOSS SKILL POINT")
     _refresh_run_ui()
 
 func _upgrade_hub_weapon_one() -> void:
@@ -1198,19 +1199,24 @@ func _upgrade_hub_weapon(firearm_id: String) -> void:
         _show_notice("ARMORY UPGRADE COST %d · BANKED %d" % [cost, int(run_model.get("banked_currency"))])
     _refresh_run_ui()
 
-func _upgrade_voltage() -> void:
-    if run_model.call("purchase_special_upgrade", "voltage", 1):
+func _upgrade_weapon_specialist() -> void:
+    if unlocked_firearms.is_empty():
+        _show_notice("COLLECT A FIREARM FIRST")
+        return
+    var firearm_id := unlocked_firearms[hub_selected_firearm_index % unlocked_firearms.size()]
+    var skill_id := "weapon_specialist:" + firearm_id
+    if run_model.call("purchase_special_upgrade", skill_id, 1):
         _save_profile()
-        _show_notice("VOLTAGE MASTERY RANK %d" % int(run_model.get("permanent_upgrades").get("voltage")))
+        _show_notice("%s SPECIALIST UNLOCKED" % Arsenal.firearm_name(firearm_id).to_upper())
     else:
-        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+        _show_notice("SPECIALIST OWNED OR NEED 1 BOSS SKILL POINT")
+    _refresh_run_ui()
 
-func _upgrade_rift_mastery() -> void:
-    if run_model.call("purchase_special_upgrade", "rift_mastery", 1):
-        _save_profile()
-        _show_notice("RIFT MASTERY RANK %d" % int(run_model.get("permanent_upgrades").get("rift_mastery")))
-    else:
-        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+func _upgrade_burning_halo() -> void:
+    _purchase_mastery("burning_halo", "BURNING HALO")
+
+func _upgrade_electric_touch() -> void:
+    _purchase_mastery("electric_touch", "ELECTRIC TOUCH")
 
 func _upgrade_reapers_due() -> void:
     _purchase_mastery("reapers_due", "REAPER'S DUE")
@@ -1221,31 +1227,22 @@ func _upgrade_ammo_scavenger() -> void:
 func _upgrade_salt_harvest() -> void:
     _purchase_mastery("salt_harvest", "SALT HARVEST")
 
-func _upgrade_vigor_efficiency() -> void:
-    _purchase_mastery("vigor_efficiency", "VIGOR EFFICIENCY")
-
 func _purchase_mastery(skill_id: String, display_name: String) -> void:
     if run_model.call("purchase_special_upgrade", skill_id, 1):
         _save_profile()
-        _show_notice("%s · RANK %d" % [display_name, int(run_model.get("permanent_upgrades").get(skill_id))])
+        _show_notice("%s UNLOCKED" % display_name)
     else:
-        _show_notice("NEED 1 BOSS SIGIL · MAX RANK 3")
+        _show_notice("ALREADY OWNED OR NEED 1 BOSS SKILL POINT")
+    _refresh_run_ui()
 
 func _apply_on_kill_masteries(was_miniboss: bool) -> void:
-    var upgrades: Dictionary = run_model.get("permanent_upgrades")
-    var reaper_rank := int(upgrades.get("reapers_due", 0))
-    if reaper_rank > 0:
-        var healing := (3 + (reaper_rank - 1) * 2) * (2 if was_miniboss else 1)
-        var max_hp := _max_player_health()
-        player_health = mini(max_hp, player_health + healing)
-    var ammo_rank := int(upgrades.get("ammo_scavenger", 0))
-    if ammo_rank > 0 and fire_unlocked and mastery_rng.randf() < 0.15 * float(ammo_rank):
+    var skills: Dictionary = run_model.get("special_skills")
+    if bool(skills.get("ammo_scavenger", false)) and fire_unlocked and mastery_rng.randf() < 0.20:
         var weapon: Dictionary = Arsenal.firearm(current_firearm_id)
         var ammo_type := str(weapon.get("ammo_type", "pistol"))
         ammo_reserves[ammo_type] = mini(_ammo_reserve_cap(ammo_type), int(ammo_reserves.get(ammo_type, 0)) + 1)
-    var salt_rank := int(upgrades.get("salt_harvest", 0))
-    if salt_rank > 0:
-        salts = mini(_max_salts(), salts + salt_rank * (2 if not was_miniboss else 4))
+    if bool(skills.get("salt_harvest", false)) and mastery_rng.randf() < 0.20:
+        salts = mini(_max_salts(), salts + (8 if was_miniboss else 5))
 func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
@@ -1307,14 +1304,21 @@ func _refresh_run_ui() -> void:
         reapers_due_button.visible = sanctum_menu
         ammo_scavenger_button.visible = sanctum_menu
         salt_harvest_button.visible = sanctum_menu
-        vigor_efficiency_button.visible = sanctum_menu
-        var upgrades: Dictionary = run_model.get("permanent_upgrades")
-        voltage_button.text = "VOLTAGE %d/3 · 1" % int(upgrades.get("voltage", 0))
-        mastery_button.text = "RIFT %d/3 · 1" % int(upgrades.get("rift_mastery", 0))
-        reapers_due_button.text = "REAPER %d/3 · 1" % int(upgrades.get("reapers_due", 0))
-        ammo_scavenger_button.text = "AMMO SCAV. %d/3 · 1" % int(upgrades.get("ammo_scavenger", 0))
-        salt_harvest_button.text = "SALT HARVEST %d/3 · 1" % int(upgrades.get("salt_harvest", 0))
-        vigor_efficiency_button.text = "VIGOR COST %d/3 · 1" % int(upgrades.get("vigor_efficiency", 0))
+        electric_touch_button.visible = sanctum_menu
+        var skills: Dictionary = run_model.get("special_skills")
+        var selected_specialist := "weapon_specialist:" + (unlocked_firearms[hub_selected_firearm_index % unlocked_firearms.size()] if not unlocked_firearms.is_empty() else "")
+        voltage_button.text = "WEAPON SPECIALIST · OWNED" if bool(skills.get(selected_specialist, false)) else "WEAPON SPECIALIST · 1 SP"
+        voltage_button.disabled = bool(skills.get(selected_specialist, false)) or unlocked_firearms.is_empty()
+        mastery_button.text = "BURNING HALO · OWNED" if bool(skills.get("burning_halo", false)) else "BURNING HALO · 1 SP"
+        mastery_button.disabled = bool(skills.get("burning_halo", false))
+        reapers_due_button.text = "REAPER'S DUE · OWNED" if bool(skills.get("reapers_due", false)) else "REAPER'S DUE · 1 SP"
+        reapers_due_button.disabled = bool(skills.get("reapers_due", false))
+        ammo_scavenger_button.text = "AMMO SCAVENGER · OWNED" if bool(skills.get("ammo_scavenger", false)) else "AMMO SCAVENGER · 1 SP"
+        ammo_scavenger_button.disabled = bool(skills.get("ammo_scavenger", false))
+        salt_harvest_button.text = "SALT HARVEST · OWNED" if bool(skills.get("salt_harvest", false)) else "SALT HARVEST · 1 SP"
+        salt_harvest_button.disabled = bool(skills.get("salt_harvest", false))
+        electric_touch_button.text = "ELECTRIC TOUCH · OWNED" if bool(skills.get("electric_touch", false)) else "ELECTRIC TOUCH · 1 SP"
+        electric_touch_button.disabled = bool(skills.get("electric_touch", false))
         var hub_service_menu := sanctum_menu or armory_menu
         hub_mode_button.visible = hub_service_menu
         hub_mode_button.text = "SWITCH TO LOADOUT" if not hub_loadout_mode else "SWITCH TO UPGRADES"
@@ -1327,10 +1331,10 @@ func _refresh_run_ui() -> void:
         loadout_firearm_two_button.text = "GUN 2 · " + (Arsenal.firearm_name(equipped_firearms[1]).to_upper().substr(0, 12) if equipped_firearms.size() > 1 else "EMPTY")
         loadout_vigor_one_button.text = "VIGOR 1 · " + (Arsenal.vigor_name(equipped_vigors[0]).to_upper().substr(0, 12) if equipped_vigors.size() > 0 else "EMPTY")
         loadout_vigor_two_button.text = "VIGOR 2 · " + (Arsenal.vigor_name(equipped_vigors[1]).to_upper().substr(0, 12) if equipped_vigors.size() > 1 else "EMPTY")
-        hub_weapon_one_button.visible = armory_menu and not hub_loadout_mode and not unlocked_firearms.is_empty()
+        hub_weapon_one_button.visible = (armory_menu or sanctum_menu) and not hub_loadout_mode and not unlocked_firearms.is_empty()
         hub_weapon_two_button.visible = armory_menu and not hub_loadout_mode and not unlocked_firearms.is_empty()
         hub_vigor_select_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
-        hub_vigor_upgrade_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
+        hub_vigor_ability_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
         if not unlocked_firearms.is_empty():
             hub_selected_firearm_index = clampi(hub_selected_firearm_index, 0, unlocked_firearms.size() - 1)
             var selected_firearm := unlocked_firearms[hub_selected_firearm_index]
@@ -1341,10 +1345,10 @@ func _refresh_run_ui() -> void:
         if not unlocked_vigors.is_empty():
             hub_selected_vigor_index = clampi(hub_selected_vigor_index, 0, unlocked_vigors.size() - 1)
             var selected_vigor := unlocked_vigors[hub_selected_vigor_index]
-            var vigor_rank := int(run_model.get("vigor_upgrades").get(selected_vigor, 0))
+            var ability_owned := bool(run_model.get("vigor_abilities").get(selected_vigor, false))
             hub_vigor_select_button.text = "VIGOR: " + Arsenal.vigor_name(selected_vigor).to_upper().substr(0, 13)
-            hub_vigor_upgrade_button.text = "UPGRADE +%d · 1 SIGIL" % vigor_rank
-            hub_vigor_upgrade_button.disabled = vigor_rank >= 3
+            hub_vigor_ability_button.text = "AUGMENT OWNED" if ability_owned else Arsenal.vigor_ability_name(selected_vigor).to_upper().substr(0, 16) + " · 1 SP"
+            hub_vigor_ability_button.disabled = ability_owned
         var hp_cost := int(run_model.call("permanent_upgrade_cost", "vitality"))
         var salt_cost := int(run_model.call("permanent_upgrade_cost", "salt_capacity"))
         var shield_cost := int(run_model.call("permanent_upgrade_cost", "shield"))
@@ -1783,12 +1787,17 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
+    var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
             continue
         var offset: Vector3 = enemy.global_position - player.global_position
         offset.y = 0.0
         if offset.length() <= float(Arsenal.MELEE["sky_hook"]["range"]) and player_facing.dot(offset.normalized()) > -0.12:
+            if bool(skills.get("burning_halo", false)):
+                enemy.call("apply_burning", 3.4)
+            if bool(skills.get("electric_touch", false)):
+                enemy.call("apply_stun", 0.9)
             enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
@@ -1816,7 +1825,9 @@ func fire_weapon() -> void:
     fire_cooldown = float(firearm.get("cooldown", 0.4))
     var pellet_count := int(firearm.get("pellets", 1))
     var spread := float(firearm.get("spread", 0.0))
-    var damage := int(firearm.get("damage", 20)) + run_damage_bonus
+    var specialist_id := "weapon_specialist:" + current_firearm_id
+    var specialist_bonus := int(round(float(firearm.get("damage", 20)) * 0.15)) if bool(run_model.get("special_skills").get(specialist_id, false)) else 0
+    var damage := int(firearm.get("damage", 20)) + run_damage_bonus + specialist_bonus
     for pellet in range(pellet_count):
         var projectile: Node3D = Node3D.new()
         projectile.set_script(load("res://scripts/projectile_3d.gd"))
@@ -1904,8 +1915,8 @@ func _cycle_vigor() -> void:
 func cast_volt() -> void:
     if volt_cooldown > 0.0 or player_health <= 0 or not volt_unlocked:
         return
-    var vigor_rank := int(run_model.get("vigor_upgrades").get(current_vigor_id, 0))
-    var vigor: Dictionary = Arsenal.vigor_upgraded(current_vigor_id, vigor_rank)
+    var vigor_ability_unlocked := bool(run_model.get("vigor_abilities").get(current_vigor_id, false))
+    var vigor: Dictionary = Arsenal.vigor_with_ability(current_vigor_id, vigor_ability_unlocked)
     var upgrades: Dictionary = run_model.get("permanent_upgrades")
     var possession_target: Node3D
     if current_vigor_id == "possession":
@@ -1921,31 +1932,28 @@ func cast_volt() -> void:
         if not is_instance_valid(possession_target):
             _show_notice("POSSESSION NEEDS A NEARBY HOSTILE")
             return
-    var efficiency_rank := int(upgrades.get("vigor_efficiency", 0))
-    var base_cost := int(vigor.get("cost", 22))
-    var cost := maxi(1, int(ceil(float(base_cost) * (1.0 - 0.05 * float(efficiency_rank)))))
+    var cost := int(vigor.get("cost", 22))
     if salts < cost:
         _show_notice("NOT ENOUGH SALTS")
         return
     salts -= cost
-    var mastery := int(upgrades.get("rift_mastery", 0))
-    volt_cooldown = maxf(1.0, float(vigor.get("cooldown", 3.0)) - float(mastery) * 0.15)
+    volt_cooldown = float(vigor.get("cooldown", 3.0))
     var radius := float(vigor.get("radius", 4.0))
-    var damage := int(vigor.get("damage", 20)) + int(upgrades.get("voltage", 0)) * 4 + mastery * 6
+    var damage := int(vigor.get("damage", 20))
     if current_vigor_id == "possession":
-        if vigor_rank < 2:
-            possession_target.call("apply_stun", float(vigor.get("stun_duration", 1.5)))
-            _show_notice("POSSESSION — HOSTILE STUNNED · RANK II UNLOCKS CONTROL")
-        else:
-            possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
-            _show_notice("POSSESSION — HOSTILE TURNED ALLY")
+        possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
+        _show_notice("POSSESSION — HOSTILE TURNED ALLY")
     else:
+        var affected_targets := 0
+        var target_limit := int(vigor.get("chain_targets", 999))
         for enemy in enemies.duplicate():
             if not is_instance_valid(enemy):
                 continue
             var offset: Vector3 = enemy.global_position - player.global_position
             offset.y = 0.0
             if offset.length() > radius:
+                continue
+            if current_vigor_id in ["shock_jockey", "bucking_bronco"] and affected_targets >= target_limit:
                 continue
             match current_vigor_id:
                 "devils_kiss":
@@ -1961,35 +1969,13 @@ func cast_volt() -> void:
                     enemy.call("apply_stun", float(vigor.get("control_duration", 0.85)))
                     enemy.take_damage(damage)
                 "undertow":
-                    enemy.take_damage(damage)
+                    var undertow_damage := damage + (12 if bool(vigor.get("undertow_slam_unlocked", false)) else 0)
+                    enemy.take_damage(undertow_damage)
                     if offset.length() > 0.1:
-                        enemy.global_position = player.global_position + offset.normalized() * maxf(0.8, float(vigor.get("pull_strength", 1.2)))
-        if bool(vigor.get("trap_variant", false)):
-            # Rank III places a Vigor-specific control trap around the cast point.
-            for enemy in enemies:
-                if not is_instance_valid(enemy):
-                    continue
-                var trap_offset: Vector3 = enemy.global_position - player.global_position
-                trap_offset.y = 0.0
-                if trap_offset.length() > radius * 0.75:
-                    continue
-                match current_vigor_id:
-                    "possession":
-                        if not bool(enemy.get("is_boss")) and not bool(enemy.get("is_miniboss")):
-                            enemy.call("apply_possession", float(vigor.get("control_duration", 4.0)))
-                    "devils_kiss":
-                        enemy.call("apply_burning", float(vigor.get("burn_duration", 3.4)) + 1.0)
-                        enemy.take_damage(maxi(1, damage / 2))
-                    "murder_of_crows":
-                        enemy.call("apply_stun", float(vigor.get("control_duration", 1.55)) + 0.8)
-                    "bucking_bronco":
-                        enemy.call("apply_launch", float(vigor.get("launch_height", 6.5)) + 1.5)
-                    "shock_jockey":
-                        enemy.call("apply_stun", float(vigor.get("control_duration", 0.85)) + 0.8)
-                        enemy.take_damage(maxi(1, damage / 2))
-                    "undertow":
-                        enemy.global_position = player.global_position + trap_offset.normalized() * 0.8
-                        enemy.take_damage(maxi(1, damage / 2))
+                        var pull_distance := maxf(0.8, 2.4 - float(vigor.get("pull_strength", 1.2)))
+                        enemy.global_position = player.global_position + offset.normalized() * pull_distance
+            affected_targets += 1
+
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
 func _build_merchant_stall(center: Vector3) -> void:
