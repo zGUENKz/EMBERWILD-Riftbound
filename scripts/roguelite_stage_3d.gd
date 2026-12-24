@@ -1150,23 +1150,31 @@ func _cycle_loadout_vigor(slot: int) -> void:
     _refresh_run_ui()
 
 func _cycle_hub_weapon_selection() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "sanctum"):
+        return
     if unlocked_firearms.is_empty():
         return
     hub_selected_firearm_index = (hub_selected_firearm_index + 1) % unlocked_firearms.size()
     _refresh_run_ui()
 
 func _upgrade_selected_hub_weapon() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "sanctum"):
+        return
     if unlocked_firearms.is_empty():
         return
     _upgrade_hub_weapon(unlocked_firearms[hub_selected_firearm_index])
 
 func _cycle_hub_vigor_selection() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "sanctum"):
+        return
     if unlocked_vigors.is_empty():
         return
     hub_selected_vigor_index = (hub_selected_vigor_index + 1) % unlocked_vigors.size()
     _refresh_run_ui()
 
 func _upgrade_selected_hub_vigor() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "sanctum"):
+        return
     if unlocked_vigors.is_empty():
         return
     var vigor_id := unlocked_vigors[hub_selected_vigor_index]
@@ -1319,11 +1327,10 @@ func _refresh_run_ui() -> void:
         salt_harvest_button.disabled = bool(skills.get("salt_harvest", false))
         electric_touch_button.text = "ELECTRIC TOUCH · OWNED" if bool(skills.get("electric_touch", false)) else "ELECTRIC TOUCH · 1 SP"
         electric_touch_button.disabled = bool(skills.get("electric_touch", false))
-        # Manual loadout editing is available only at the dedicated Armory.
-        # SAFE checkpoints and the Skill Sanctum never expose this page.
-        hub_mode_button.visible = armory_menu
-        hub_mode_button.text = "SWITCH TO LOADOUT" if not hub_loadout_mode else "SWITCH TO UPGRADES"
-        var show_loadout := armory_menu and hub_loadout_mode
+        # The Armory is strictly for equipment loadout management.
+        # All firearm and Vigor upgrades live at the post-boss Skill Sanctum.
+        hub_mode_button.visible = false
+        var show_loadout := armory_menu
         loadout_firearm_one_button.visible = show_loadout
         loadout_firearm_two_button.visible = show_loadout
         loadout_vigor_one_button.visible = show_loadout
@@ -1332,10 +1339,10 @@ func _refresh_run_ui() -> void:
         loadout_firearm_two_button.text = "GUN 2 · " + (Arsenal.firearm_name(equipped_firearms[1]).to_upper().substr(0, 12) if equipped_firearms.size() > 1 else "EMPTY")
         loadout_vigor_one_button.text = "VIGOR 1 · " + (Arsenal.vigor_name(equipped_vigors[0]).to_upper().substr(0, 12) if equipped_vigors.size() > 0 else "EMPTY")
         loadout_vigor_two_button.text = "VIGOR 2 · " + (Arsenal.vigor_name(equipped_vigors[1]).to_upper().substr(0, 12) if equipped_vigors.size() > 1 else "EMPTY")
-        hub_weapon_one_button.visible = (armory_menu or sanctum_menu) and not hub_loadout_mode and not unlocked_firearms.is_empty()
-        hub_weapon_two_button.visible = armory_menu and not hub_loadout_mode and not unlocked_firearms.is_empty()
-        hub_vigor_select_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
-        hub_vigor_ability_button.visible = armory_menu and not hub_loadout_mode and not unlocked_vigors.is_empty()
+        hub_weapon_one_button.visible = sanctum_menu and not unlocked_firearms.is_empty()
+        hub_weapon_two_button.visible = sanctum_menu and not unlocked_firearms.is_empty()
+        hub_vigor_select_button.visible = sanctum_menu and not unlocked_vigors.is_empty()
+        hub_vigor_ability_button.visible = sanctum_menu and not unlocked_vigors.is_empty()
         if not unlocked_firearms.is_empty():
             hub_selected_firearm_index = clampi(hub_selected_firearm_index, 0, unlocked_firearms.size() - 1)
             var selected_firearm := unlocked_firearms[hub_selected_firearm_index]
@@ -1942,8 +1949,12 @@ func cast_volt() -> void:
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20))
     if current_vigor_id == "possession":
-        possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
-        _show_notice("POSSESSION — HOSTILE TURNED ALLY")
+        if vigor_ability_unlocked:
+            possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
+            _show_notice("POSSESSION — HOSTILE TURNED ALLY")
+        else:
+            possession_target.call("apply_stun", float(vigor.get("stun_duration", 2.0)))
+            _show_notice("POSSESSION — HOSTILE STUNNED")
     else:
         var affected_targets := 0
         var target_limit := int(vigor.get("chain_targets", 999))
