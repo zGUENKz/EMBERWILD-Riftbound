@@ -758,6 +758,9 @@ func _run() -> void:
         model.get("run_items").erase("broadsider_pistol")
         model.get("equipped_firearms").clear()
         roguelite.set("fire_unlocked", false)
+        # Re-add a collected firearm to verify its upgrade controls live at the Skill Sanctum.
+        model.call("add_run_item", "broadsider_pistol")
+        roguelite.get("unlocked_firearms").append("broadsider_pistol")
         stage_player_for_props.global_position = Vector3(0, 0.1, -5.0)
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and roguelite.get("interact_button").text == "SKILLS", "Post-boss sanctum offers a separate Sigil mastery interaction")
