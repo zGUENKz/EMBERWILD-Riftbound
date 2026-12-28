@@ -256,27 +256,27 @@ func _build_hud() -> void:
 	map_field.position = Vector2(7, 18)
 	map_field.size = Vector2(90, 40)
 	map_field.color = Color("#112729")
-	map_panel.hud_layer.add_child(map_field)
+	map_panel.add_child(map_field)
 	var route := ColorRect.new()
 	route.position = Vector2(16, 35)
 	route.size = Vector2(72, 2)
 	route.color = Color("#8a8d72", 0.7)
-	map_field.hud_layer.add_child(route)
+	map_field.add_child(route)
 	var route_b := ColorRect.new()
 	route_b.position = Vector2(47, 7)
 	route_b.size = Vector2(2, 30)
 	route_b.color = Color("#8a8d72", 0.7)
-	map_field.hud_layer.add_child(route_b)
+	map_field.add_child(route_b)
 	var player_dot := ColorRect.new()
 	player_dot.position = Vector2(42, 23)
 	player_dot.size = Vector2(6, 6)
 	player_dot.color = Color("#e8dec2")
-	map_field.hud_layer.add_child(player_dot)
+	map_field.add_child(player_dot)
 	var objective_dot := ColorRect.new()
 	objective_dot.position = Vector2(70, 10)
 	objective_dot.size = Vector2(5, 5)
 	objective_dot.color = BRASS
-	map_field.hud_layer.add_child(objective_dot)
+	map_field.add_child(objective_dot)
 
 	# TOP CENTER — district and objective
 	var title_panel := _panel("AreaObjective", Vector2(165, 9), Vector2(150, 43))
@@ -362,7 +362,7 @@ func _panel(node_name: String, at: Vector2, dimensions: Vector2) -> Panel:
 	p.position = at
 	p.size = dimensions
 	p.add_theme_stylebox_override("panel", _style(PANEL, Color(BRASS, 0.78), 1))
-	add_child(p)
+	hud_layer.add_child(p)
 	return p
 
 func _style(fill: Color, edge: Color, border: int) -> StyleBoxFlat:
@@ -595,10 +595,10 @@ func _action_button(node_name: String, caption: String, glyph: String, at: Vecto
 func _add_action(node_name: String, caption: String, glyph: String, at: Vector2, dimensions: Vector2, tint: Color, callback: Callable) -> void:
 	var b := _action_button(node_name, caption, glyph, at, dimensions, tint)
 	b.pressed.connect(callback)
-	add_child(b)
+	hud_layer.add_child(b)
 
 func _on_joystick_input(event: InputEvent) -> void:
-	var stick := get_node("MovementJoystick") as Control
+	var stick := hud_layer.get_node("MovementJoystick") as Control
 	if event is InputEventScreenTouch:
 		if event.pressed and active_touch == -1:
 			active_touch = event.index
