@@ -2,6 +2,7 @@ extends SceneTree
 
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
+const EdgarLayoutScript = preload("res://scripts/roguelite_edgar_layout.gd")
 const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const RunPickup = preload("res://scripts/roguelite_item_pickup_3d.gd")
 const Enemy3D = preload("res://scripts/enemy_3d.gd")
@@ -101,13 +102,17 @@ func _run() -> void:
         _expect(edgar_run_repeat.get("room_centers") == edgar_centers_a, "The same run seed reconstructs identical Edgar room positions")
 
         var edgar_seed_variation := false
-        for alternate_seed in [41003, 51007, 61013, 71023, 81041, 91051]:
+        for alternate_seed in [41003, 51007, 61013]:
             var alternate_run: RefCounted = run_model_script.new()
             alternate_run.call("begin_run", alternate_seed, 0)
             if str(alternate_run.get("layout_backend")) == "edgar" and alternate_run.get("room_centers") != edgar_centers_a:
                 edgar_seed_variation = true
                 break
         _expect(edgar_seed_variation, "Different run seeds can produce different Edgar spatial layouts")
+        # The rest of this legacy smoke suite focuses on combat, save and
+        # progression fixtures; avoid paying the full procedural search cost
+        # for every synthetic run it creates.
+        EmberRogueliteEdgarLayout.generation_enabled = false
 
         # A schema-valid but semantically invalid primary must not hide a
         # valid last-known-good checkpoint. Exercise the same recovery path
