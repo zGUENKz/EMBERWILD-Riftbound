@@ -40,12 +40,12 @@ try {
                     $projectText = $projectText.Substring(0, $sectionMatch.Index) + $section + $projectText.Substring($sectionMatch.Index + $sectionMatch.Length)
                 } else {
                     $insertAt = $sectionMatch.Index + $sectionMatch.Length
-                    $projectText = $projectText.Insert($insertAt, "\`nenabled=PackedStringArray(\`"$pluginPath\`")\`n")
+                    $projectText = $projectText.Insert($insertAt, [Environment]::NewLine + 'enabled=PackedStringArray("' + $pluginPath + '")' + [Environment]::NewLine)
                 }
             }
         }
     } else {
-        $projectText = $projectText.TrimEnd() + "\`n\`n[editor_plugins]\`nenabled=PackedStringArray(\`"$pluginPath\`")\`n"
+        $projectText = $projectText.TrimEnd() + [Environment]::NewLine + [Environment]::NewLine + '[editor_plugins]' + [Environment]::NewLine + 'enabled=PackedStringArray("' + $pluginPath + '")' + [Environment]::NewLine
     }
     Set-Content -LiteralPath $ProjectFile -Value $projectText -Encoding utf8
     Write-Host "Edgar.Godot installed and enabled (commit $PinnedCommit)." -ForegroundColor Green
