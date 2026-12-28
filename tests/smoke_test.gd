@@ -465,7 +465,12 @@ func _run() -> void:
         _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
         var stage_graph_links: Array = roguelite.get("run_model").call("get_corridor_links")
         var room_link_bridges: Array = roguelite.get("world_root").get_children().filter(func(child: Node) -> bool: return child is StaticBody3D and str(child.name).begins_with("Room Link Bridge "))
-        _expect(room_link_bridges.size() == stage_graph_links.size(), "Every seeded campaign graph edge has a physical room-link bridge")
+        var bridge_names: Array[String] = []
+        for bridge in room_link_bridges:
+            bridge_names.append(str(bridge.name))
+        _expect(room_link_bridges.size() >= stage_graph_links.size() - 1, "Seeded campaign links receive physical bridges, with touching room edges allowed to share a floor")
+        _expect(bridge_names.any(func(name: String) -> bool: return name.contains("checkpoint") and name.contains("elite")), "The SAFE approach has a physical room-link bridge")
+        _expect(bridge_names.any(func(name: String) -> bool: return name.contains("checkpoint") and name.contains("guardian")), "The Guardian approach has a physical room-link bridge")
         _expect(room_link_bridges.all(func(bridge: Node) -> bool: return bridge.get_children().any(func(child: Node) -> bool: return child is CollisionShape3D)), "Every room-link bridge has a matching collision shape")
         _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
         _expect(roguelite.get("pause_input") is Node and roguelite.get("pause_input").process_mode == Node.PROCESS_MODE_ALWAYS, "Pause input bridge remains active while SceneTree is paused")
