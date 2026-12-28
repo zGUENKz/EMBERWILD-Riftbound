@@ -1,14 +1,16 @@
 extends RefCounted
 class_name EmberRogueliteEdgarLayout
 
-## Converts the current run graph into an Edgar.Godot layout, then maps its
-## grid-space room bounds onto the game's XZ plane. The gameplay graph remains
-## owned by EmberRogueliteRun; Edgar is responsible only for spatial placement.
+## Converts the campaign graph into an Edgar.Godot graph with explicit corridor
+## nodes, then maps the solved room and corridor bounds onto the game's XZ plane.
 
 const EDGAR_GENERATOR_PATH := "res://addons/edgar.godot/kernel/edgar_godot_generator.gd"
 const ROOM_HALF_EXTENT := 12
+const CORRIDOR_HALF_WIDTH := 3
+const CORRIDOR_HALF_LENGTH := 12
 const WORLD_UNITS_PER_GRID := 1.0
-const TEMPLATE_NAME := "emberwild_room_24"
+const ROOM_TEMPLATE_NAME := "emberwild_room_24"
+const CORRIDOR_TEMPLATE_NAME := "emberwild_corridor_24"
 
 static func generate(room_ids: Array, corridor_links: Array, seed_value: int) -> Dictionary:
     if room_ids.is_empty() or corridor_links.is_empty():
@@ -21,14 +23,13 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         var room_id := str(room_value)
         if room_id.is_empty() or nodes.has(room_id):
             return {}
-        nodes[room_id] = {
-            "edgar_layer": 0,
-            "is_corridor_room": false
-        }
+        nodes[room_id] = {"edgar_layer": 0, "is_corridor_room": false}
 
     var edges: Array[Dictionary] = []
+    var corridor_connections: Dictionary = {}
     var edge_keys: Dictionary = {}
-    for link_value in corridor_links:
+    for link_index in range(corridor_links.size()):
+        var link_value: Variant = corridor_links[link_index]
         if not link_value is Array or link_value.size() != 2:
             return {}
         var from_room := str(link_value[0])
@@ -39,32 +40,38 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         if edge_keys.has(edge_key):
             return {}
         edge_keys[edge_key] = true
-        edges.append({"from_node": from_room, "to_node": to_room})
+
+        # Splitting each gameplay connection with a two-door corridor node
+        # makes every graph cycle embeddable on Edgar's orthogonal grid.
+        var corridor_id := "__corridor_%02d" % link_index
+        nodes[corridor_id] = {"edgar_layer": 1, "is_corridor_room": true}
+        corridor_connections[corridor_id] = [from_room, to_room]
+        edges.append({"from_node": from_room, "to_node": corridor_id})
+        edges.append({"from_node": corridor_id, "to_node": to_room})
 
     var generator_script := load(EDGAR_GENERATOR_PATH) as Script
     if generator_script == null:
         return {}
-    var templates := [{
-        TEMPLATE_NAME: _room_template()
-    }]
-    var generator_value: Variant = generator_script.call("cons", nodes, edges, templates, 0, 0, 0)
+    var layers := [
+        {ROOM_TEMPLATE_NAME: _room_template()},
+        {CORRIDOR_TEMPLATE_NAME: _corridor_template()}
+    ]
+    var generator_value: Variant = generator_script.call("cons", nodes, edges, layers, 0, 0, 0)
     if not generator_value is RefCounted:
-        push_warning("EDGAR_DEBUG: cons did not return RefCounted: " + str(generator_value))
         return {}
     var generator: RefCounted = generator_value
     var edgar_seed := int(posmod(seed_value, 4294967296))
     var layout_value: Variant = generator.call("generate_layout_with_seed_injection", edgar_seed)
     if not layout_value is Dictionary or layout_value.is_empty():
-        push_warning("EDGAR_DEBUG: generator returned empty layout for seed " + str(edgar_seed))
         return {}
     var layout: Dictionary = layout_value
     var generated_rooms: Variant = layout.get("rooms", [])
     if not generated_rooms is Array or generated_rooms.size() != nodes.size():
-        push_warning("EDGAR_DEBUG: room count mismatch " + str(generated_rooms))
         return {}
 
     var centers: Dictionary = {}
     var sizes: Dictionary = {}
+    var corridor_placements: Array[Dictionary] = []
     for room_value in generated_rooms:
         if not room_value is Dictionary:
             return {}
@@ -72,7 +79,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         var room_id := str(room.get("room", ""))
         var room_position: Variant = room.get("position", null)
         var outline: Variant = room.get("outline", [])
-        if not nodes.has(room_id) or centers.has(room_id):
+        if not nodes.has(room_id):
             return {}
         if not (room_position is Vector2 or room_position is Vector2i):
             return {}
@@ -98,21 +105,36 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         var room_depth := (max_y - min_y) * WORLD_UNITS_PER_GRID
         if room_width <= 0.0 or room_depth <= 0.0:
             return {}
-        centers[room_id] = Vector3(
+        var world_center := Vector3(
             center_grid.x * WORLD_UNITS_PER_GRID,
             0.0,
             center_grid.y * WORLD_UNITS_PER_GRID
         )
-        sizes[room_id] = Vector2(room_width, room_depth)
+        var world_size := Vector2(room_width, room_depth)
 
-    if centers.size() != nodes.size():
+        if corridor_connections.has(room_id):
+            corridor_placements.append({
+                "id": room_id,
+                "from_room": corridor_connections[room_id][0],
+                "to_room": corridor_connections[room_id][1],
+                "center": world_center,
+                "size": world_size
+            })
+        else:
+            if centers.has(room_id):
+                return {}
+            centers[room_id] = world_center
+            sizes[room_id] = world_size
+
+    if centers.size() != room_ids.size() or corridor_placements.size() != corridor_links.size():
         return {}
-    for room_id in nodes:
+    for room_value in room_ids:
+        var room_id := str(room_value)
         if not centers.has(room_id) or not sizes.has(room_id):
             return {}
 
-    # Reject any malformed output that would overlap two room footprints.
-    print("EDGAR_DEBUG centers=", centers, " sizes=", sizes)
+    # Check only actual room footprints; corridor templates intentionally meet
+    # room boundaries at their doors and are expected to touch those footprints.
     var room_keys: Array = centers.keys()
     for first_index in range(room_keys.size()):
         var first_id := str(room_keys[first_index])
@@ -125,12 +147,12 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             var overlap_x := absf(first_center.x - second_center.x) < (first_size.x + second_size.x) * 0.5 - 0.01
             var overlap_z := absf(first_center.z - second_center.z) < (first_size.y + second_size.y) * 0.5 - 0.01
             if overlap_x and overlap_z:
-                push_warning("EDGAR_DEBUG: overlapping rooms " + first_id + " / " + second_id + " centers=" + str(first_center) + " / " + str(second_center))
                 return {}
 
     return {
         "centers": centers,
         "room_sizes": sizes,
+        "corridor_placements": corridor_placements,
         "seed": edgar_seed,
         "backend": str(generator.call("get_backend"))
     }
@@ -150,6 +172,24 @@ static func _room_template() -> Dictionary:
             [Vector2i(extent, -2), Vector2i(extent, 2)],
             [Vector2i(2, extent), Vector2i(-2, extent)],
             [Vector2i(-extent, 2), Vector2i(-extent, -2)]
+        ],
+        "transformations": [0, 1, 2, 3, 4, 5, 6, 7]
+    }
+
+
+static func _corridor_template() -> Dictionary:
+    var half_width := CORRIDOR_HALF_WIDTH
+    var half_length := CORRIDOR_HALF_LENGTH
+    return {
+        "boundary": [
+            Vector2i(-half_width, -half_length),
+            Vector2i(half_width, -half_length),
+            Vector2i(half_width, half_length),
+            Vector2i(-half_width, half_length)
+        ],
+        "doors": [
+            [Vector2i(-2, -half_length), Vector2i(2, -half_length)],
+            [Vector2i(2, half_length), Vector2i(-2, half_length)]
         ],
         "transformations": [0, 1, 2, 3, 4, 5, 6, 7]
     }
