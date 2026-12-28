@@ -549,9 +549,9 @@ func _build_hud() -> void:
 	ammo_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	add_child(ammo_label)
 
-	var fire := _action_button("FIRE",Vector2(72,72),RED,Vector2(0.89,0.75),"fire")
+	var fire := _action_button("FIRE",Vector2(72,72),RED,Vector2(0.89,0.61),"fire")
 	fire.pressed.connect(_fire_weapon)
-	var cast := _action_button("CAST",Vector2(58,58),RIFT,Vector2(0.75,0.625),"cast")
+	var cast := _action_button("CAST",Vector2(58,58),RIFT,Vector2(0.75,0.61),"cast")
 	cast.pressed.connect(_cast_vigor)
 	var dodge := _action_button("DODGE",Vector2(58,58),TEAL,Vector2(0.75,0.85),"dodge")
 	dodge.pressed.connect(_dodge_preview)
