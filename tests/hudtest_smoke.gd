@@ -50,6 +50,7 @@ func _run_checks() -> void:
 	_check(weapon_panel.anchor_right < vigor_panel.anchor_left, "firearm and Vigor quick groups remain visually separate")
 	_check(weapon_panel.anchor_bottom <= 0.96 and vigor_panel.anchor_bottom <= 0.96, "quick groups leave a visible bottom safe margin")
 	_check((ui.get("weapon_slot_buttons") as Array).size() == 2 and (ui.get("vigor_slot_buttons") as Array).size() == 2, "exactly two firearm and two Vigor quick slots are rendered")
+	_check((ui.get("weapon_slot_buttons") as Array)[0].text.contains("▰") and (ui.get("vigor_slot_buttons") as Array)[0].text.contains("✦"), "firearm and Vigor slots use distinct category icons")
 	_check((ui.get("weapon_slot_buttons") as Array)[0].custom_minimum_size.y == 62, "quick slots fit the compact HUD strip without forcing the parent taller")
 	_check(fire_button.anchor_left > 0.88 and cast_button.anchor_left < fire_button.anchor_left, "FIRE is primary in the right-thumb action cluster")
 	_check(dodge_button.anchor_top > cast_button.anchor_top and melee_button.anchor_left > dodge_button.anchor_left, "DODGE and MELEE occupy separate supporting positions")
