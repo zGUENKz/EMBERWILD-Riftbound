@@ -29,8 +29,12 @@ var attack_telegraph_material: StandardMaterial3D
 var melee_threat_indicator: MeshInstance3D
 var melee_threat_material: StandardMaterial3D
 var flash_time := 0.0
+var hit_reaction_time := 0.0
 var body_material: StandardMaterial3D
+var body_visual: MeshInstance3D
 var last_damage_feedback: Label3D
+var damage_feedback_burst_time := 0.0
+var damage_feedback_index := 0
 var spawn_locked := false
 var elite_pattern_index := 0
 const MINIBOSS_ATTACK_PATTERNS := ["elite_sweep", "elite_charge", "elite_slam"]
@@ -90,6 +94,7 @@ func _build_regular() -> void:
     body.mesh = body_mesh
     body.material_override = body_material
     body.position.y = 0.82
+    body_visual = body
     add_child(body)
     _add_sphere("Mask", Vector3(0, 1.62, 0), 0.25, Color("#293a42"), 0.45)
     var lens_color := Color("#e2ae62") if stage_index == 0 else (Color("#79c5c9") if stage_index < 3 else Color("#c28bea"))
@@ -127,6 +132,7 @@ func _build_boss() -> void:
     torso.mesh = torso_mesh
     torso.material_override = body_material
     torso.position.y = 1.32
+    body_visual = torso
     add_child(torso)
 
     _add_sphere("Warden helm", Vector3(0, 2.58, 0), 0.48, Color("#252d3a"), 0.72)
@@ -198,6 +204,14 @@ func _physics_process(delta: float) -> void:
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     flash_time = maxf(0.0, flash_time - delta)
+    hit_reaction_time = maxf(0.0, hit_reaction_time - delta)
+    damage_feedback_burst_time = maxf(0.0, damage_feedback_burst_time - delta)
+    if damage_feedback_burst_time <= 0.0:
+        damage_feedback_index = 0
+    if is_instance_valid(body_visual):
+        var reaction_progress := hit_reaction_time / 0.12
+        var reaction_pulse := sin(reaction_progress * PI) if reaction_progress > 0.0 else 0.0
+        body_visual.scale = Vector3(1.0 + reaction_pulse * 0.10, 1.0 - reaction_pulse * 0.055, 1.0 + reaction_pulse * 0.10)
     if (is_miniboss or is_boss) and vigor_cast_pending:
         vigor_cast_windup = maxf(0.0, vigor_cast_windup - delta)
         if vigor_cast_windup <= 0.0:
@@ -601,8 +615,22 @@ func _spawn_damage_feedback(amount: int) -> void:
     if is_boss:
         feedback.modulate = Color("#ffbd83")
     var float_height := 3.45 if is_boss else (2.75 if is_miniboss else 2.05)
+    var camera_right := Vector3.RIGHT
+    var camera: Camera3D = game.get("camera") as Camera3D
+    if is_instance_valid(camera):
+        camera_right = camera.global_transform.basis.x
+        camera_right.y = 0.0
+        if camera_right.length_squared() > 0.001:
+            camera_right = camera_right.normalized()
+        else:
+            camera_right = Vector3.RIGHT
+    var burst_offsets := [-0.34, 0.34, -0.18, 0.18]
+    var horizontal_offset: float = burst_offsets[damage_feedback_index % burst_offsets.size()]
+    var vertical_offset := float(damage_feedback_index / burst_offsets.size()) * 0.16
+    damage_feedback_index += 1
+    damage_feedback_burst_time = 0.42
     game.add_child(feedback)
-    feedback.global_position = global_position + Vector3(0, float_height, 0)
+    feedback.global_position = global_position + Vector3(0, float_height + vertical_offset, 0) + camera_right * horizontal_offset
     last_damage_feedback = feedback
     var tween: Tween = game.create_tween()
     tween.set_parallel(true)
@@ -611,10 +639,11 @@ func _spawn_damage_feedback(amount: int) -> void:
     tween.chain().tween_callback(feedback.queue_free)
 
 func take_damage(amount: int) -> void:
-    if health <= 0 or not is_instance_valid(game):
+    if amount <= 0 or health <= 0 or not is_instance_valid(game):
         return
     health -= amount
     flash_time = 0.14
+    hit_reaction_time = 0.12
     _spawn_damage_feedback(amount)
     if health <= 0:
         game.enemy_defeated(self)
