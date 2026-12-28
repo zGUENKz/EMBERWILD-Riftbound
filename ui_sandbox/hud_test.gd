@@ -703,8 +703,8 @@ func _refresh_all() -> void:
 	for i in range(2):
 		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
 		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
-		weapon_slot_buttons[i].text = ("◆ " if i == selected_weapon else str(i + 1) + " ") + "\n" + _slot_label(weapon_name)
-		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else str(i + 1) + " ") + "\n" + _slot_label(vigor_name)
+		weapon_slot_buttons[i].text = ("▰ " if i == selected_weapon else str(i + 1) + " ") + "\n" + _slot_label(weapon_name)
+		vigor_slot_buttons[i].text = ("✦ " if i == selected_vigor else str(i + 1) + " ") + "\n" + _slot_label(vigor_name)
 		weapon_slot_buttons[i].add_theme_stylebox_override("normal", weapon_slot_buttons[i].get_meta("slot_active") if i == selected_weapon else weapon_slot_buttons[i].get_meta("slot_normal"))
 		vigor_slot_buttons[i].add_theme_stylebox_override("normal", vigor_slot_buttons[i].get_meta("slot_active") if i == selected_vigor else vigor_slot_buttons[i].get_meta("slot_normal"))
 	_refresh_vigor_status()
