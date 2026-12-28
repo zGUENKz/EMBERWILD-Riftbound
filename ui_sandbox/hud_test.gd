@@ -402,7 +402,7 @@ func _add_cycle_control(parent: Control, caption: String, slot_type: String, at:
 	var progress := ColorRect.new()
 	progress.name = "HoldProgress"
 	progress.position = Vector2(0, 12)
-	progress.size = Vector2.ZERO
+	progress.size = Vector2(0, 2)
 	progress.color = tint
 	button.add_child(progress)
 	cycle_progress[slot_type] = progress
@@ -529,13 +529,20 @@ func _update_nearby_pickup() -> void:
 func _replace_selected_equipment(slot_type: String, item_name: String) -> void:
 	var names: Array = firearm_names if slot_type == "firearm" else vigor_names
 	var selected_index := selected_firearm if slot_type == "firearm" else selected_vigor
-	if names[selected_index] == "":
+	var empty_index := names.find("")
+	if empty_index >= 0:
+		selected_index = empty_index
 		names[selected_index] = item_name
+		if slot_type == "firearm":
+			selected_firearm = selected_index
+		else:
+			selected_vigor = selected_index
 	else:
 		names[selected_index] = item_name
 	var label_index := selected_index if slot_type == "firearm" else selected_index + 2
 	if label_index >= 0 and label_index < equipment_labels.size():
 		equipment_labels[label_index].text = item_name
+	_refresh_equipment_selection()
 	if slot_type == "firearm":
 		if is_instance_valid(firearm_drop):
 			firearm_drop.queue_free()
