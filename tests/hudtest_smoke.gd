@@ -29,7 +29,7 @@ func _run_checks() -> void:
 	_check(ui.get_node_or_null("VigorLoadout") is PanelContainer, "two-slot Vigor loadout exists")
 	_check(ui.find_child("WeaponSwitchButton", true, false) == null, "redundant firearm switch button is removed")
 	_check(ui.find_child("VigorSwitchButton", true, false) == null, "redundant Vigor switch button is removed")
-	_check((ui.get("weapons") as Array).has("RIFT-CARBINE") and (ui.get("weapons") as Array).has("BROADSIDE"), "firearm slots contain firearms only, never Sky-Hook")
+	_check((ui.get("weapons") as Array).has("RIFT-CARBINE") and (ui.get("weapons") as Array).has("BROADSIDE") and not (ui.get("weapons") as Array).has("SKY-HOOK"), "firearm slots contain firearms only and exclude Sky-Hook")
 	_check(ui.find_child("MeleeButton", true, false) is Button, "melee attack action button remains available")
 	_check(not ui.get("weapons").has("MELEE") and not ui.get("weapons").has("Melee"), "melee is not listed as an equipped firearm")
 	_check(ui.get_node_or_null("ThumbstickPreview") is Control, "isolated touch joystick exists")
