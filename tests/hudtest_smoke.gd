@@ -52,6 +52,8 @@ func _run_checks() -> void:
 	_check((ui.get("weapon_slot_buttons") as Array)[0].custom_minimum_size.y == 20, "quick slots fit the compact HUD strip without forcing the parent taller")
 	_check(fire_button.anchor_left > 0.88 and cast_button.anchor_left < fire_button.anchor_left, "FIRE is primary in the right-thumb action cluster")
 	_check(dodge_button.anchor_top > cast_button.anchor_top and melee_button.anchor_left > dodge_button.anchor_left, "DODGE and MELEE occupy separate supporting positions")
+	_check(is_equal_approx((ui.get_node("ThumbstickPreview") as Control).anchor_top, 0.69), "joystick stays fully inside the lower screen edge")
+	_check(melee_button.anchor_top < 0.93 and melee_button.custom_minimum_size.y == 34, "MELEE control stays above the bottom screen edge")
 	_check(not bool((ui.get_node("InteractButton") as Control).visible), "context INTERACT is hidden until a target is available")
 
 	if player != null:
