@@ -14,9 +14,16 @@ func _run_checks() -> void:
 	var ui := packed.instantiate()
 	root.add_child(ui)
 	await process_frame
-	await process_frame
+	await physics_frame
 
 	_check(ui is Control, "HUDTEST root is a Control-only UI scene")
+	var world := ui.get_node_or_null("WorldPreviewLayer/WorldPreview/WorldRoot")
+	_check(world is Node3D, "isolated 3D Art Deco preview world exists")
+	var player := ui.get_node_or_null("WorldPreviewLayer/WorldPreview/WorldRoot/PreviewPlayer") as CharacterBody3D
+	_check(player != null, "controllable 3D preview character exists")
+	_check(ui.get_node_or_null("WorldPreviewLayer/WorldPreview/WorldRoot/ContextTerminal") is Node3D, "Archive Terminal 3D preview model exists")
+	_check(ui.get_node_or_null("WorldPreviewLayer/WorldPreview/WorldRoot/FIREARMModelStand") is Node3D, "Firearm display pedestal exists")
+	_check(ui.get_node_or_null("WorldPreviewLayer/WorldPreview/WorldRoot/VIGORModelStand") is Node3D, "Vigor display pedestal exists")
 	_check(ui.get_node_or_null("VitalsPanel") is PanelContainer, "player vitals panel exists")
 	_check(ui.get_node_or_null("WeaponLoadout") is PanelContainer, "two-slot firearm loadout exists")
 	_check(ui.get_node_or_null("VigorLoadout") is PanelContainer, "two-slot Vigor loadout exists")
@@ -24,6 +31,15 @@ func _run_checks() -> void:
 	_check(ui.get_node_or_null("InteractButton") is Button, "contextual interaction control exists")
 	_check(ui.get_node_or_null("FireButton") is Button, "primary FIRE control exists")
 	_check(ui.get_node_or_null("TestButton") is Button, "mock scenario drawer control exists")
+
+	if player != null:
+		var start_position := player.global_position
+		var stick := ui.get_node("ThumbstickPreview")
+		stick.emit_signal("move_changed", Vector2(1.0, 0.0))
+		await physics_frame
+		await physics_frame
+		_check(player.global_position.distance_to(start_position) > 0.01, "joystick input moves the 3D preview character")
+		stick.emit_signal("move_changed", Vector2.ZERO)
 
 	var start_ammo := int(ui.get("ammo"))
 	ui.call("_fire_weapon")
