@@ -231,25 +231,36 @@ func _build_world() -> void:
         _room_landmark(room_id, center)
 
     var generated_corridors: Array = run_model.get("corridor_placements")
-    if not generated_corridors.is_empty():
-        for corridor_data in generated_corridors:
-            _build_corridor_piece(
-                str(corridor_data.get("id", "Generated corridor")),
-                corridor_data.get("center", Vector3.ZERO),
-                corridor_data.get("size", Vector2(6.0, 24.0))
-            )
-    else:
-        for link in run_model.call("get_corridor_links"):
-            var from_center: Vector3 = room_centers[link[0]]
-            var to_center: Vector3 = room_centers[link[1]]
-            var offset := to_center - from_center
-            var length := Vector2(offset.x, offset.z).length()
-            var midpoint := (from_center + to_center) * 0.5
-            _build_corridor_piece(
-                "Marble corridor %s to %s" % [link[0], link[1]],
-                midpoint,
-                Vector2(14.0, length + 3.0)
-            )
+    var generated_corridor_keys: Dictionary = {}
+    for corridor_data in generated_corridors:
+        var generated_from := str(corridor_data.get("from_room", ""))
+        var generated_to := str(corridor_data.get("to_room", ""))
+        var generated_key := generated_from + "|" + generated_to if generated_from < generated_to else generated_to + "|" + generated_from
+        generated_corridor_keys[generated_key] = true
+        _build_corridor_piece(
+            str(corridor_data.get("id", "Generated corridor")),
+            corridor_data.get("center", Vector3.ZERO),
+            corridor_data.get("size", Vector2(6.0, 24.0))
+        )
+
+    # Edgar lays out a spanning tree. Keep every additional gameplay shortcut
+    # by drawing a secondary connector between its already-placed rooms.
+    for link in run_model.call("get_corridor_links"):
+        var from_room_id := str(link[0])
+        var to_room_id := str(link[1])
+        var link_key := from_room_id + "|" + to_room_id if from_room_id < to_room_id else to_room_id + "|" + from_room_id
+        if generated_corridor_keys.has(link_key):
+            continue
+        var from_center: Vector3 = room_centers[from_room_id]
+        var to_center: Vector3 = room_centers[to_room_id]
+        var offset := to_center - from_center
+        var length := Vector2(offset.x, offset.z).length()
+        var midpoint := (from_center + to_center) * 0.5
+        _build_corridor_piece(
+            "Shortcut corridor %s to %s" % [from_room_id, to_room_id],
+            midpoint,
+            Vector2(14.0, length + 3.0)
+        )
 
     # The Rift aperture follows the generated Guardian room instead of a fixed world coordinate.
     var rift_center: Vector3 = room_centers["guardian"] + Vector3(0, 0, -8.0)
