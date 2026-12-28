@@ -25,6 +25,7 @@ var fire_button: Button
 var fire_label: Label
 var selected_firearm := 0
 var selected_vigor := 0
+var equipment_slots: Array[Button] = []
 var hp_fill: ColorRect
 var shield_fill: ColorRect
 var status_label: Label
@@ -345,6 +346,10 @@ func _add_gear_slot(parent: Control, symbol: String, caption: String, at: Vector
 	slot.position = at
 	slot.size = Vector2(59, 28)
 	slot.focus_mode = Control.FOCUS_NONE
+	slot.set_meta("slot_type", slot_type)
+	slot.set_meta("caption", caption)
+	slot.set_meta("tint", tint)
+	equipment_slots.append(slot)
 	slot.add_theme_stylebox_override("normal", _style(Color("#193033") if selected else Color("#071316", 0.94), tint if selected else Color(tint, 0.55), 2 if selected else 1))
 	slot.add_theme_stylebox_override("pressed", _style(Color(tint, 0.3), tint.lightened(0.25), 2))
 	slot.add_theme_stylebox_override("hover", _style(Color("#203a3d"), tint.lightened(0.18), 2))
@@ -359,6 +364,11 @@ func _on_equipment_slot(slot_type: String, caption: String) -> void:
 		selected_firearm = 0 if caption == "PISTOL" else 1
 	else:
 		selected_vigor = 0 if caption == "KISS" else 1
+	for slot in equipment_slots:
+		var same_group: bool = slot.get_meta("slot_type") == slot_type
+		var is_selected: bool = same_group and slot.get_meta("caption") == caption
+		var tint: Color = slot.get_meta("tint")
+		slot.add_theme_stylebox_override("normal", _style(Color("#193033") if is_selected else Color("#071316", 0.94), tint if is_selected else Color(tint, 0.55), 2 if is_selected else 1))
 	_show_status("%s SELECTED  /  MOCK LOADOUT" % caption)
 
 
