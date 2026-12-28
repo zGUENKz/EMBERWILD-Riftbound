@@ -4,45 +4,41 @@ HUDTEST is a dedicated UI design and touch-interaction sandbox with a lightweigh
 
 ## 3D preview scene
 
-- A small, walkable Art Deco courtyard with floor inlays, facade, columns and brass balustrades.
-- A simple original player preview model with capsule body, head and Art Deco shoulder/back mantle.
-- A camera that follows the preview player.
-- An Archive Terminal model used to validate contextual INTERACT visibility by distance.
-- Two display pedestals: one for a firearm silhouette/orb and one for a Vigor energy orb.
+- Walkable Art Deco courtyard with floor inlays, facade, columns and brass balustrades.
+- Original placeholder player model and a camera that follows movement.
+- Archive Terminal model used to validate contextual INTERACT visibility by distance.
+- Firearm and Vigor display pedestals.
 - Joystick movement and desktop WASD/arrow-key movement are local preview-only controls.
 
-These are lightweight procedural placeholder models for composition, scale and HUD readability tests. They are not production-ready character, weapon or environment assets.
+These are procedural placeholder models for composition, scale and HUD readability. They are not production-ready assets.
 
-## HUD scope
+## HUD layout
 
-- Mock player vitals: HP, Shield and level.
-- Location / objective text, ammunition / reserve ammunition, reload visibility and a compact minimap tile.
-- Two firearm slots and two Vigor slots, each with tap-to-select and tap-to-cycle / hold-to-replace controls.
-- Separate FIRE, CAST, DODGE and MELEE controls.
-- Contextual INTERACT button that is hidden unless the player is near the Archive Terminal or a mock scenario enables it.
-- Pickup hints, toast feedback, pause / inventory / map / settings preview and deterministic TEST scenarios.
+- Top-left: compact HP and Shield status.
+- Top-centre: area name and short objective.
+- Top-right: compact minimap; Pause is a separate small control.
+- Bottom-left: enlarged movement joystick with safe inset.
+- Bottom-centre: exactly two firearm slots and two Vigor slots. Ammunition is integrated into the firearm group.
+- Bottom-right: exactly four combat actions — FIRE, CAST, DODGE and MELEE. FIRE is the primary action.
+- Contextual INTERACT appears only when the preview player is within range of the Archive Terminal or a test scenario enables it.
+- Pickup hints appear only while a mock pickup is pending.
 
-## Layout rules
+The composition uses restrained Art Deco materials and colours: deep teal, dark metal, brass, ivory, HP red, Shield blue and Vigor violet. The layout is an original Mobile Isometric Action RPG interface; it does not copy a first-person shooter or MOBA HUD.
 
-- Top-left: player vitals.
-- Top-centre: location and objective; debug TEST control is below the objective.
-- Top-right: ammunition and minimap. Pause has its own compact control.
-- Bottom-left: movement joystick.
-- Bottom-centre: firearm and Vigor loadouts, with Collection count visible in each header.
-- Bottom-right: FIRE is primary; CAST, DODGE and MELEE are secondary.
-- Centre: keep the aiming space as open as possible. Contextual INTERACT and pickup hints use separate vertical bands.
+## Mock-only behaviour
 
-## Equipment behaviour represented by mock state
+- Tap either Firearm slot or Vigor slot to select it.
+- When a mock pickup is pending, tap the intended slot to replace that item. The replaced item remains in the corresponding Collection.
+- Empty slots collect mock pickups automatically.
+- FIRE changes mock ammunition. CAST consumes mock Salts and starts a mock cooldown.
+- DODGE, MELEE and INTERACT display explicit preview feedback only; none are connected to production combat or interaction systems.
+- TEST opens deterministic scenarios for pickup, empty-slot, contextual interaction and reset.
+- Pause, Inventory, Map/Quest and Settings are local UI previews.
 
-- Empty equipment slots auto-collect a mock drop.
-- When both slots are occupied, a pending drop is shown as a pickup hint; holding the corresponding GUN or VIGOR cycle control replaces the selected slot.
-- The replaced item remains in the Collection; the incoming item is added to the Collection.
-- Vigor selection is independent of Vigor CAST.
-- FIRE consumes magazine ammo; RELOAD transfers reserve ammo into the magazine; CAST consumes Salts and starts a mock cooldown.
-- Equipment pickups do not use INTERACT. INTERACT is only a contextual target action.
+No SWITCH, HOLD TO REPLACE, GUN/VIGOR cycle, or extra reload action is added to the HUD.
 
 ## Validation boundary
 
-CI imports/parses Godot 4.8, runs HUDTEST-specific assertions for 3D scene presence, movement, UI controls and mock equipment actions, launches the isolated scene headlessly, exports a separately identified debug-signed Android APK, checks archive integrity and verifies the APK signature. CI does not prove visual quality or thumb ergonomics on a physical device.
+CI imports/parses Godot 4.8, runs HUDTEST-specific assertions, launches the isolated scene headlessly, exports a separately identified debug-signed Android APK, checks archive integrity and verifies the APK signature. CI cannot prove visual quality, safe-area behaviour across every Android cutout, or thumb ergonomics on a physical device; those require an on-device review.
 
-The production project configuration, main scene, Android package identity and gameplay scripts are not modified by this HUDTEST branch. The workflow changes project/export settings only in its ephemeral runner workspace.
+The production main scene, gameplay scripts and project configuration remain outside the HUDTEST implementation scope. The workflow overrides startup scene and Android package identity only inside its ephemeral CI workspace.
