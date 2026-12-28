@@ -809,6 +809,10 @@ func _run() -> void:
         _expect(roguelite.get("room_cleared").is_empty(), "Resting at a checkpoint resets ordinary encounter clear states")
         roguelite.call("_enter_room", "combat_01", true)
         _expect(roguelite.get("enemies").size() == 3, "Ordinary enemies respawn when revisiting a region after resting")
+        # Isolate this physical-Sigil regression fixture from any earlier mastery tests.
+        # A defeated boss must still have an unclaimed Sigil until the pickup is collected.
+        model.set("boss_skill_point_awarded", false)
+        model.set("boss_skill_points", 0)
         model.set("boss_defeated", true)
         model.set("current_room_id", "checkpoint")
         roguelite.set("active_room_id", "checkpoint")

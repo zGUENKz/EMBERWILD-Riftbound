@@ -53,7 +53,8 @@ try {
     Write-Host "  1. Open this project in Godot 4.8."
     Write-Host "  2. Open Project > Project Settings > Plugins and enable Godot AI."
     Write-Host "  3. Install uv (https://docs.astral.sh/uv/getting-started/installation/) if it is not already installed."
-    Write-Host "  4. Open the Godot AI dock > Clients & Tools > choose Codex > Configure."
+    Write-Host "  4. In Project > Project Settings > Plugins, enable ChatGPT Web Tunnel for Godot AI after Godot AI is enabled."
+    Write-Host "  5. For the Codex workflow, open the Godot AI dock > Clients & Tools > choose Codex > Configure."
 }
 finally {
     if (Test-Path $TempRoot) {
