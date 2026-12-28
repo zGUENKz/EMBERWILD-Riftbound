@@ -516,17 +516,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     var room_seed := int(run_model.get("seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
     encounter_rng.seed = room_seed ^ 0xE11E5
     mastery_rng.seed = room_seed ^ 0xB055
-    var count := 0
-    if room_id == "combat_01":
-        count = 3
-    elif room_id == "west_gallery" or room_id == "east_foundry":
-        count = 2
-    elif room_id == "elite":
-        count = 4
-    elif room_id == "guardian":
-        count = 1
-    elif room_id == "junction":
-        count = 1
+    var count := int(run_model.call("get_room_encounter_count", room_id))
     if room_id == "checkpoint":
         _show_notice("SANCTUARY — REST, BANK & CHARACTER STATS")
     elif room_id == "guardian":

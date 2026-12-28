@@ -238,6 +238,24 @@ func get_zone_vigor_pool(stage_override: int = -1) -> Array[String]:
 func get_zone_difficulty_scale() -> float:
     return 1.0 + float(stage_index) * 0.22
 
+func get_room_encounter_count(room_id: String) -> int:
+    # Encounter density rises at later campaign milestones while keeping
+    # SAFE/transition rooms empty and the Guardian as a dedicated boss fight.
+    var base_count := 0
+    match room_id:
+        "combat_01":
+            base_count = 3
+        "west_gallery", "east_foundry":
+            base_count = 2
+        "elite":
+            base_count = 4
+        "junction":
+            base_count = 1
+        _:
+            return 0
+    var progression_bonus := floori(float(stage_index) / 2.0)
+    return mini(5, base_count + progression_bonus)
+
 func _room_kind(room_id: String) -> String:
     if room_id == "entrance": return "entrance"
     if room_id == "checkpoint": return "checkpoint"

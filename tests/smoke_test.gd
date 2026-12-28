@@ -255,6 +255,15 @@ func _run() -> void:
         var later_currency_caps := [100, 150, 200, 250]
         for currency_stage in range(4):
             _expect(int(loot_table_script.currency_ceiling(currency_stage)) == later_currency_caps[currency_stage], "Stage %d currency ceiling is progression-bounded" % (currency_stage + 1))
+        run_model.call("begin_run", 424242, 0)
+        _expect(int(run_model.call("get_room_encounter_count", "combat_01")) == 3 and int(run_model.call("get_room_encounter_count", "elite")) == 4, "First stage uses the baseline encounter density")
+        _expect(int(run_model.call("get_room_encounter_count", "checkpoint")) == 0 and int(run_model.call("get_room_encounter_count", "guardian")) == 0, "SAFE and Guardian rooms are excluded from ordinary encounter scaling")
+        run_model.call("begin_run", 424242, 1)
+        _expect(int(run_model.call("get_room_encounter_count", "combat_01")) == 3, "Second stage preserves baseline enemy counts before the later difficulty milestone")
+        run_model.call("begin_run", 424242, 2)
+        _expect(int(run_model.call("get_room_encounter_count", "combat_01")) == 4 and int(run_model.call("get_room_encounter_count", "west_gallery")) == 3 and int(run_model.call("get_room_encounter_count", "elite")) == 5, "Third stage increases regular and elite encounter density")
+        run_model.call("begin_run", 424242, 3)
+        _expect(int(run_model.call("get_room_encounter_count", "combat_01")) == 4 and int(run_model.call("get_room_encounter_count", "elite")) == 5, "Final stage keeps encounter density within its mobile-safe cap")
         run_model.call("begin_run", 424242, 1)
         var zone_two_firearms: Array = run_model.call("get_zone_firearm_pool")
         var zone_two_vigors: Array = run_model.call("get_zone_vigor_pool")
