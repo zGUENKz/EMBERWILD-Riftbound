@@ -103,7 +103,7 @@ func _run() -> void:
 		firearm_names[1] = "RIFLE"
 		var next_gun := Node3D.new()
 		next_gun.name = "RuntimeTestDroppedGun"
-		next_gun.global_position = player.global_position
+		next_gun.position = player.position
 		world_root.add_child(next_gun)
 		hud.set("firearm_drop", next_gun)
 		hud.call("_update_nearby_pickup")
@@ -125,7 +125,7 @@ func _run() -> void:
 		vigor_names[1] = "POSSESS"
 		var next_vigor := Node3D.new()
 		next_vigor.name = "RuntimeTestDroppedVigor"
-		next_vigor.global_position = player.global_position
+		next_vigor.position = player.position
 		world_root.add_child(next_vigor)
 		hud.set("vigor_drop", next_vigor)
 		hud.call("_update_nearby_pickup")
