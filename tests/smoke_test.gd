@@ -733,7 +733,8 @@ func _run() -> void:
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
-        _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
+        var expected_patrol_count := int(roguelite.get("run_model").call("get_room_encounter_count", "combat_01"))
+        _expect(roguelite.get("enemies").size() == expected_patrol_count, "First promenade patrol matches its seeded encounter count")
         var live_room_composition: Array = roguelite.get("run_model").call("get_room_encounter_composition", "combat_01")
         var spawned_role_match := true
         for role_index in range(mini(live_room_composition.size(), roguelite.get("enemies").size())):
@@ -876,7 +877,8 @@ func _run() -> void:
         _expect(roguelite.get("breakable_props").size() == 14, "Resting at a checkpoint restores every destroyed urn and crate")
         _expect(roguelite.get("room_cleared").is_empty(), "Resting at a checkpoint resets ordinary encounter clear states")
         roguelite.call("_enter_room", "combat_01", true)
-        _expect(roguelite.get("enemies").size() == 3, "Ordinary enemies respawn when revisiting a region after resting")
+        var expected_respawn_count := int(roguelite.get("run_model").call("get_room_encounter_count", "combat_01"))
+        _expect(roguelite.get("enemies").size() == expected_respawn_count, "Ordinary enemies respawn with the same seeded encounter count after resting")
         model.set("current_room_id", "checkpoint")
         roguelite.set("active_room_id", "checkpoint")
         var guardian_center: Vector3 = roguelite.get("room_centers").get("guardian", Vector3.ZERO)
