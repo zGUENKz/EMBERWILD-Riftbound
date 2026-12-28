@@ -416,6 +416,7 @@ func _build_hud() -> void:
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
 	var weapon_action := _button("SWITCH  ·  HOLD TO REPLACE", Vector2(0, 12), BRASS)
+	weapon_action.name = "WeaponSwitchButton"
 	weapon_action.add_theme_font_size_override("font_size", 5)
 	weapon_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content(weapon_panel).add_child(weapon_action)
@@ -437,6 +438,7 @@ func _build_hud() -> void:
 		vigor_row.add_child(slot)
 		vigor_slot_buttons.append(slot)
 	var vigor_cycle := _button("SWITCH  ·  HOLD TO REPLACE", Vector2(0, 12), RIFT)
+	vigor_cycle.name = "VigorSwitchButton"
 	vigor_cycle.add_theme_font_size_override("font_size", 5)
 	vigor_cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content(vigor_panel).add_child(vigor_cycle)
