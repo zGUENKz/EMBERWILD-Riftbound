@@ -282,6 +282,27 @@ func _run() -> void:
             _expect(int(loot_table_script.currency_ceiling(currency_stage)) == later_currency_caps[currency_stage], "Stage %d currency ceiling is progression-bounded" % (currency_stage + 1))
         run_model.call("begin_run", 424242, 0)
         _expect(int(run_model.call("get_room_encounter_count", "combat_01")) == 3 and int(run_model.call("get_room_encounter_count", "elite")) == 4, "First stage uses the baseline encounter density")
+        var composition_model: RefCounted = run_model_script.new()
+        composition_model.call("begin_run", 424242, 0)
+        composition_model.set("miniboss_room_id", "elite")
+        var stage_one_composition: Array = composition_model.call("get_room_encounter_composition", "combat_01")
+        _expect(stage_one_composition.size() == 3, "Combat room composition matches its stage encounter count")
+        _expect(stage_one_composition.all(func(role: Dictionary) -> bool: return str(role.get("role_id")) in ["frontline", "marksman"] and bool(role.get("is_ranged")) == (str(role.get("role_id")) == "marksman")), "Encounter composition uses only supported frontline and marksman roles")
+        _expect(stage_one_composition.filter(func(role: Dictionary) -> bool: return bool(role.get("is_ranged"))).size() == 1, "Early-stage combat rooms use a controlled single-marksman mix")
+        var repeated_stage_one_composition: Array = composition_model.call("get_room_encounter_composition", "combat_01")
+        _expect(stage_one_composition == repeated_stage_one_composition, "Identical map seeds reproduce identical room compositions")
+        composition_model.call("reroll_stage_content")
+        _expect(stage_one_composition == composition_model.call("get_room_encounter_composition", "combat_01"), "SAFE content rerolls preserve the seeded enemy composition")
+        composition_model.call("begin_run", 424242, 3)
+        composition_model.set("miniboss_room_id", "elite")
+        var final_stage_composition: Array = composition_model.call("get_room_encounter_composition", "combat_01")
+        _expect(final_stage_composition.size() == 4 and final_stage_composition.filter(func(role: Dictionary) -> bool: return bool(role.get("is_ranged"))).size() == 2, "Late-stage combat rooms add a second ranged-support role within the encounter cap")
+        for safe_room in ["entrance", "checkpoint", "guardian", "rift_sanctum"]:
+            _expect(composition_model.call("get_room_encounter_composition", safe_room).is_empty(), "%s never receives an ordinary encounter composition" % safe_room)
+        composition_model.call("begin_run", 424242, 0)
+        composition_model.set("miniboss_room_id", "elite")
+        var elite_composition: Array = composition_model.call("get_room_encounter_composition", "elite")
+        _expect(elite_composition.size() == 4 and str(elite_composition[0].get("role_id")) == "miniboss" and bool(elite_composition[0].get("is_miniboss")), "Miniboss rooms reserve their first encounter slot for the actual miniboss")
         _expect(int(run_model.call("get_room_encounter_count", "checkpoint")) == 0 and int(run_model.call("get_room_encounter_count", "guardian")) == 0, "SAFE and Guardian rooms are excluded from ordinary encounter scaling")
         run_model.call("begin_run", 424242, 1)
         _expect(int(run_model.call("get_room_encounter_count", "combat_01")) == 3, "Second stage preserves baseline enemy counts before the later difficulty milestone")
@@ -708,6 +729,14 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
+        var live_room_composition: Array = model.call("get_room_encounter_composition", "combat_01")
+        var spawned_role_match := true
+        for role_index in range(mini(live_room_composition.size(), roguelite.get("enemies").size())):
+            var expected_role: Dictionary = live_room_composition[role_index]
+            var spawned_enemy: Node3D = roguelite.get("enemies")[role_index]
+            if str(spawned_enemy.get("encounter_role_id")) != str(expected_role.get("role_id")) or bool(spawned_enemy.get("is_ranged")) != bool(expected_role.get("is_ranged")):
+                spawned_role_match = false
+        _expect(spawned_role_match, "Live room spawns use the exact seeded role composition from the run model")
         var environmental_enemy: Node3D = roguelite.get("enemies")[0]
         _expect(bool(environmental_enemy.get("spawn_locked")), "Room enemies enter through a short environmental reveal before combat AI")
         _expect(environmental_enemy.has_method("begin_environmental_spawn"), "Enemy supports an authored cover-to-combat spawn animation")
