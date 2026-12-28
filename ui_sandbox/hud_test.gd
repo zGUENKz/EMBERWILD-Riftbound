@@ -43,6 +43,9 @@ var nearby_drop_name := ""
 var enemy_actionable := false
 var hp_fill: ColorRect
 var shield_fill: ColorRect
+var hp_value_label: Label
+var shield_value_label: Label
+var salt_value_label: Label
 var status_label: Label
 var status_timer: Timer
 var paused_overlay: Control
@@ -274,10 +277,10 @@ func _build_hud() -> void:
 	map_field.add_child(objective_dot)
 
 	# TOP CENTER — district and objective
-	var title_panel := _panel("AreaObjective", Vector2(165, 9), Vector2(150, 43))
-	_add_text(title_panel, "CLOUDREACH  /  DISTRICT 01", 7, BRASS, Vector2(4, 3), Vector2(142, 12), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_text(title_panel, "THE SUNKEN PROMENADE", 9, IVORY, Vector2(4, 15), Vector2(142, 14), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_text(title_panel, "Reach the next Rift Well", 6, MUTED, Vector2(4, 29), Vector2(142, 10), HORIZONTAL_ALIGNMENT_CENTER)
+	var title_panel := _panel("AreaObjective", Vector2(128, 9), Vector2(184, 43))
+	_add_text(title_panel, "CLOUDREACH  /  DISTRICT 01", 7, BRASS, Vector2(4, 3), Vector2(176, 12), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(title_panel, "THE SUNKEN PROMENADE", 9, IVORY, Vector2(4, 15), Vector2(176, 14), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(title_panel, "Reach the next Rift Well", 6, MUTED, Vector2(4, 29), Vector2(176, 10), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# TOP RIGHT — exactly two firearm and two Vigor slots
 	var gear := _panel("EquipmentTray", Vector2(337, 9), Vector2(133, 82))
@@ -309,15 +312,15 @@ func _build_hud() -> void:
 	# BOTTOM CENTER — HP, Shield, Salt
 	var resources := _panel("ResourceBar", Vector2(151, 224), Vector2(178, 39))
 	_add_text(resources, "HP", 6, HP_RED, Vector2(7, 4), Vector2(15, 9))
-	_add_text(resources, "240 / 300", 6, IVORY, Vector2(23, 4), Vector2(48, 9))
+	hp_value_label = _add_text(resources, "240 / 300", 6, IVORY, Vector2(23, 4), Vector2(48, 9))
 	var hp_track := _meter_track(resources, Vector2(7, 15), Vector2(66, 4))
 	hp_fill = _meter_fill(hp_track, Vector2(52, 4), HP_RED)
 	_add_text(resources, "SH", 6, SHIELD_BLUE, Vector2(82, 4), Vector2(16, 9))
-	_add_text(resources, "80 / 100", 6, IVORY, Vector2(99, 4), Vector2(48, 9))
+	shield_value_label = _add_text(resources, "80 / 100", 6, IVORY, Vector2(99, 4), Vector2(48, 9))
 	var shield_track := _meter_track(resources, Vector2(82, 15), Vector2(65, 4))
 	shield_fill = _meter_fill(shield_track, Vector2(52, 4), SHIELD_BLUE)
 	_add_text(resources, "SALT", 6, BRASS, Vector2(7, 23), Vector2(27, 10))
-	_add_text(resources, "125", 7, IVORY, Vector2(36, 22), Vector2(35, 11))
+	salt_value_label = _add_text(resources, "125", 7, IVORY, Vector2(36, 22), Vector2(35, 11))
 	_add_text(resources, "RUN RESOURCE", 5, MUTED, Vector2(104, 23), Vector2(65, 10), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# BOTTOM RIGHT — four fixed actions. FIRE becomes INTERACT only in range.
@@ -636,9 +639,15 @@ func _update_context_action() -> void:
 
 func _refresh_resources() -> void:
 	if is_instance_valid(hp_fill):
-		hp_fill.size.x = 66.0 * health / 300.0
+		hp_fill.size.x = 66.0 * clampf(health / 300.0, 0.0, 1.0)
 	if is_instance_valid(shield_fill):
-		shield_fill.size.x = 65.0 * shield / 100.0
+		shield_fill.size.x = 65.0 * clampf(shield / 100.0, 0.0, 1.0)
+	if is_instance_valid(hp_value_label):
+		hp_value_label.text = "%d / 300" % roundi(health)
+	if is_instance_valid(shield_value_label):
+		shield_value_label.text = "%d / 100" % roundi(shield)
+	if is_instance_valid(salt_value_label):
+		salt_value_label.text = str(salts)
 
 func _show_status(message: String) -> void:
 	if not is_instance_valid(status_label):
