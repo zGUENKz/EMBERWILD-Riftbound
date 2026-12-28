@@ -22,17 +22,13 @@ var vigor_cooldown := 0.0
 var vigor_cooldown_max := 3.0
 var selected_weapon := 0
 var selected_vigor := 0
-var weapons: Array[String] = ["SKY-HOOK", "BROADSIDE"]
+var weapons: Array[String] = ["RIFT-CARBINE", "BROADSIDE"]
 var vigors: Array[String] = ["DEVIL'S KISS", "POSSESSION"]
-var weapon_collection: Array[String] = ["SKY-HOOK", "BROADSIDE"]
+var weapon_collection: Array[String] = ["RIFT-CARBINE", "BROADSIDE"]
 var vigor_collection: Array[String] = ["DEVIL'S KISS", "POSSESSION"]
 var pending_weapon := ""
 var pending_vigor := ""
 var interact_available := false
-var weapon_hold_fired := false
-var vigor_hold_fired := false
-var weapon_hold_timer: Timer
-var vigor_hold_timer: Timer
 var toast_timer: Timer
 var health_label: Label
 var shield_label: Label
@@ -402,50 +398,33 @@ func _build_hud() -> void:
 	add_child(joystick)
 	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
 
-	# BOTTOM-CENTRE: equipment quick slots. Slots select; hold controls cycle/swap.
-	var weapon_panel := _panel("WeaponLoadout", Rect2(0.245, 0.80, 0.205, 0.18))
-	weapon_collection_label = _label("", 5, BRASS)
+	# Bottom-center quick slots: tap to equip; tap a slot again to replace a nearby drop.
+	var weapon_panel := _panel("WeaponLoadout", Rect2(0.255, 0.835, 0.205, 0.135))
+	weapon_collection_label = _label("FIREARMS", 6, BRASS)
 	_content(weapon_panel).add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
-	weapon_row.add_theme_constant_override("separation", 3)
+	weapon_row.add_theme_constant_override("separation", 4)
 	_content(weapon_panel).add_child(weapon_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 20), BRASS)
+		var slot := _button("", Vector2(0, 34), BRASS)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
-	var weapon_action := _button("SWITCH  ·  HOLD TO REPLACE", Vector2(0, 12), BRASS)
-	weapon_action.name = "WeaponSwitchButton"
-	weapon_action.add_theme_font_size_override("font_size", 5)
-	weapon_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content(weapon_panel).add_child(weapon_action)
-	weapon_hold_timer = _timer(0.48)
-	weapon_hold_timer.timeout.connect(_on_weapon_hold_timeout)
-	weapon_action.button_down.connect(_on_weapon_button_down)
-	weapon_action.button_up.connect(_on_weapon_button_up)
 
-	var vigor_panel := _panel("VigorLoadout", Rect2(0.46, 0.80, 0.205, 0.18))
-	vigor_collection_label = _label("", 5, RIFT)
+	var vigor_panel := _panel("VigorLoadout", Rect2(0.475, 0.835, 0.205, 0.135))
+	vigor_collection_label = _label("VIGORS", 6, RIFT)
 	_content(vigor_panel).add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
-	vigor_row.add_theme_constant_override("separation", 3)
+	vigor_row.add_theme_constant_override("separation", 4)
 	_content(vigor_panel).add_child(vigor_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 20), RIFT)
+		var slot := _button("", Vector2(0, 34), RIFT)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
 		vigor_row.add_child(slot)
 		vigor_slot_buttons.append(slot)
-	var vigor_cycle := _button("SWITCH  ·  HOLD TO REPLACE", Vector2(0, 12), RIFT)
-	vigor_cycle.name = "VigorSwitchButton"
-	vigor_cycle.add_theme_font_size_override("font_size", 5)
-	vigor_cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content(vigor_panel).add_child(vigor_cycle)
-	vigor_cycle.button_down.connect(_on_vigor_button_down)
-	vigor_cycle.button_up.connect(_on_vigor_button_up)
-	vigor_hold_timer = _timer(0.48)
-	vigor_state_label = _label("", 5, MUTED)
+	vigor_state_label = _label("", 6, MUTED)
 	_content(vigor_panel).add_child(vigor_state_label)
 
 	# BOTTOM-RIGHT: thumb-reach action cluster; primary actions have clear hierarchy.
@@ -646,8 +625,8 @@ func _refresh_all() -> void:
 	for i in range(2):
 		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
 		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
-		weapon_slot_buttons[i].text = ("▶ " if i == selected_weapon else "") + str(i + 1) + "\n" + weapon_name
-		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else "") + str(i + 1) + "\n" + vigor_name
+		weapon_slot_buttons[i].text = ("● " if i == selected_weapon else "") + str(i + 1) + "  " + weapon_name
+		vigor_slot_buttons[i].text = ("● " if i == selected_vigor else "") + str(i + 1) + "  " + vigor_name
 	_refresh_vigor_status()
 	_refresh_pickup_hint()
 
@@ -665,9 +644,9 @@ func _refresh_vigor_status() -> void:
 func _refresh_pickup_hint() -> void:
 	var hints: Array[String] = []
 	if not pending_weapon.is_empty():
-		hints.append("FIREARM FOUND: %s  ·  %s" % [pending_weapon, "HOLD GUN TO REPLACE SLOT" if weapons.size() >= 2 else "AUTO-COLLECT INTO EMPTY SLOT"])
+		hints.append("FIREARM FOUND: %s  ·  TAP A SLOT TO REPLACE" % pending_weapon if weapons.size() >= 2 else "NEW FIREARM: %s  ·  ADDED TO EMPTY SLOT" % pending_weapon)
 	if not pending_vigor.is_empty():
-		hints.append("VIGOR FOUND: %s  ·  %s" % [pending_vigor, "HOLD CYCLE TO REPLACE SLOT" if vigors.size() >= 2 else "AUTO-COLLECT INTO EMPTY SLOT"])
+		hints.append("VIGOR FOUND: %s  ·  TAP A SLOT TO REPLACE" % pending_vigor if vigors.size() >= 2 else "NEW VIGOR: %s  ·  ADDED TO EMPTY SLOT" % pending_vigor)
 	pickup_hint.text = "     ".join(hints)
 
 func _show_toast(message: String) -> void:
@@ -699,6 +678,9 @@ func _reload_preview() -> void:
 	_show_toast("RELOAD  ·  %d ROUNDS" % loaded)
 
 func _select_weapon(index: int) -> void:
+	if not pending_weapon.is_empty():
+		_equip_pending_weapon(index)
+		return
 	if index >= weapons.size():
 		_show_toast("EMPTY FIREARM SLOT")
 		return
@@ -707,6 +689,9 @@ func _select_weapon(index: int) -> void:
 	_show_toast("EQUIPPED  ·  " + weapons[index])
 
 func _select_vigor(index: int) -> void:
+	if not pending_vigor.is_empty():
+		_equip_pending_vigor(index)
+		return
 	if index >= vigors.size():
 		_show_toast("EMPTY VIGOR SLOT")
 		return
@@ -714,69 +699,41 @@ func _select_vigor(index: int) -> void:
 	_refresh_all()
 	_show_toast("SELECTED  ·  " + vigors[index])
 
-func _on_weapon_button_down() -> void:
-	weapon_hold_fired = false
-	weapon_hold_timer.start()
-
-func _on_weapon_button_up() -> void:
-	if weapon_hold_timer.time_left > 0.0:
-		weapon_hold_timer.stop()
-		if not weapon_hold_fired:
-			selected_weapon = (selected_weapon + 1) % maxi(1, weapons.size())
-			_refresh_all()
-			var selected_name := weapons[selected_weapon] if selected_weapon < weapons.size() else "EMPTY SLOT"
-			_show_toast("FIREARM SLOT  %d  ·  %s" % [selected_weapon + 1, selected_name])
-
-func _on_weapon_hold_timeout() -> void:
-	weapon_hold_fired = true
+func _equip_pending_weapon(index: int) -> void:
 	if pending_weapon.is_empty():
-		_show_toast("NO FIREARM DROP IN RANGE")
 		return
 	var incoming := pending_weapon
-	if selected_weapon < weapons.size():
-		var previous := weapons[selected_weapon]
+	if index < weapons.size():
+		var previous := weapons[index]
 		if not weapon_collection.has(previous):
 			weapon_collection.append(previous)
-		weapons[selected_weapon] = incoming
+		weapons[index] = incoming
 	else:
 		weapons.append(incoming)
 	if not weapon_collection.has(incoming):
 		weapon_collection.append(incoming)
+	selected_weapon = index
 	pending_weapon = ""
 	_refresh_all()
-	_show_toast("FIREARM EQUIPPED  ·  PREVIOUS ITEM RETAINED IN COLLECTION")
+	_show_toast("EQUIPPED  ·  " + incoming)
 
-func _on_vigor_button_down() -> void:
-	vigor_hold_fired = false
-	vigor_hold_timer.start()
-
-func _on_vigor_button_up() -> void:
-	if vigor_hold_timer.time_left > 0.0:
-		vigor_hold_timer.stop()
-		if not vigor_hold_fired:
-			selected_vigor = (selected_vigor + 1) % maxi(1, vigors.size())
-			_refresh_all()
-			var selected_name := vigors[selected_vigor] if selected_vigor < vigors.size() else "EMPTY SLOT"
-			_show_toast("VIGOR SLOT  %d  ·  %s" % [selected_vigor + 1, selected_name])
-
-func _on_vigor_hold_timeout() -> void:
-	vigor_hold_fired = true
+func _equip_pending_vigor(index: int) -> void:
 	if pending_vigor.is_empty():
-		_show_toast("NO VIGOR DROP IN RANGE")
 		return
 	var incoming := pending_vigor
-	if selected_vigor < vigors.size():
-		var previous := vigors[selected_vigor]
+	if index < vigors.size():
+		var previous := vigors[index]
 		if not vigor_collection.has(previous):
 			vigor_collection.append(previous)
-		vigors[selected_vigor] = incoming
+		vigors[index] = incoming
 	else:
 		vigors.append(incoming)
 	if not vigor_collection.has(incoming):
 		vigor_collection.append(incoming)
+	selected_vigor = index
 	pending_vigor = ""
 	_refresh_all()
-	_show_toast("VIGOR EQUIPPED  ·  PREVIOUS ITEM RETAINED IN COLLECTION")
+	_show_toast("SELECTED  ·  " + incoming)
 
 func _cast_vigor() -> void:
 	if selected_vigor >= vigors.size():
@@ -855,7 +812,7 @@ func _pause_preview_action(action: String) -> void:
 		_show_toast(action + "  ·  MOCK UI PREVIEW")
 
 func _scenario_weapon_drop() -> void:
-	pending_weapon = "RIFT-CARBINE"
+	pending_weapon = "EMBER-REPEATER"
 	if weapons.size() < 2:
 		weapons.append(pending_weapon)
 		if not weapon_collection.has(pending_weapon):
@@ -863,7 +820,7 @@ func _scenario_weapon_drop() -> void:
 		pending_weapon = ""
 		_show_toast("FIREARM AUTO-COLLECTED  ·  EMPTY SLOT")
 	else:
-		_show_toast("FIREARM NEARBY  ·  HOLD GUN TO REPLACE")
+		_show_toast("FIREARM NEARBY  ·  TAP A SLOT TO REPLACE")
 	_refresh_all()
 
 func _scenario_vigor_drop() -> void:
@@ -875,7 +832,7 @@ func _scenario_vigor_drop() -> void:
 		pending_vigor = ""
 		_show_toast("VIGOR AUTO-COLLECTED  ·  EMPTY SLOT")
 	else:
-		_show_toast("VIGOR NEARBY  ·  HOLD CYCLE TO REPLACE")
+		_show_toast("VIGOR NEARBY  ·  TAP A SLOT TO REPLACE")
 	_refresh_all()
 
 func _scenario_interact() -> void:
@@ -900,9 +857,9 @@ func _scenario_reset() -> void:
 	ammo = 7
 	reserve_ammo = 42
 	vigor_cooldown = 0.0
-	weapons = ["SKY-HOOK", "BROADSIDE"]
+	weapons = ["RIFT-CARBINE", "BROADSIDE"]
 	vigors = ["DEVIL'S KISS", "POSSESSION"]
-	weapon_collection = ["SKY-HOOK", "BROADSIDE"]
+	weapon_collection = ["RIFT-CARBINE", "BROADSIDE"]
 	vigor_collection = ["DEVIL'S KISS", "POSSESSION"]
 	selected_weapon = 0
 	selected_vigor = 0
