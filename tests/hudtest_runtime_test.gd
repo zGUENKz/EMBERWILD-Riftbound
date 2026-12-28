@@ -74,6 +74,27 @@ func _run() -> void:
 		_expect(rendered.save_png(screenshot_path) == OK, "Runtime screenshot is saved for visual inspection")
 		print("HUDTEST_SCREENSHOT: " + screenshot_path)
 
+	# Verify live resource labels, touch movement and pause overlay behavior.
+	hud.set("health", 180.0)
+	hud.set("shield", 45.0)
+	hud.set("salts", 105)
+	hud.call("_refresh_resources")
+	_expect((hud.get("hp_value_label") as Label).text == "180 / 300", "HP value text updates with the health resource")
+	_expect((hud.get("shield_value_label") as Label).text == "45 / 100", "Shield value text updates with the shield resource")
+	_expect((hud.get("salt_value_label") as Label).text == "105", "Salt counter updates with the run resource")
+	hud.call("_on_cast")
+	_expect(int(hud.get("salts")) == 85 and (hud.get("salt_value_label") as Label).text == "85", "Casting a Vigor spends Salt and refreshes its HUD counter")
+	var joystick := hud.get_node_or_null("MovementJoystick") as Control
+	if joystick != null:
+		hud.call("_update_stick", joystick.size * 0.5 + Vector2(28.0, 0.0), joystick)
+		_expect((hud.get("move_vector") as Vector2).is_equal_approx(Vector2.RIGHT), "Joystick produces normalized directional movement")
+		hud.call("_update_stick", joystick.size * 0.5, joystick)
+		_expect((hud.get("move_vector") as Vector2) == Vector2.ZERO, "Joystick returns to neutral when released")
+	hud.call("_toggle_pause")
+	_expect(is_instance_valid(hud.get("paused_overlay")), "Pause control opens a visible pause overlay")
+	hud.call("_toggle_pause")
+	_expect(hud.get("paused_overlay") == null, "Resume control closes the pause overlay")
+
 	# Verify contextual action priority: interact only when no enemy is actionable.
 	var terminal := hud.get("terminal") as Node3D
 	var enemy := hud.get("enemy_target") as Node3D
