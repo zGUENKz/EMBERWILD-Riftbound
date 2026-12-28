@@ -11,6 +11,71 @@ const RIFT := Color("#a47bd0")
 const RED := Color("#bd6564")
 const BLUE := Color("#6d9fc2")
 
+class HudGlyph extends Control:
+	var kind := "gun"
+	var tint := Color.WHITE
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size * 0.5
+		var light := tint.lightened(0.22)
+		match kind:
+			"gun":
+				draw_colored_polygon(PackedVector2Array([c+Vector2(-13,-3),c+Vector2(7,-3),c+Vector2(13,-7),c+Vector2(15,-4),c+Vector2(8,1),c+Vector2(-13,1)]),tint)
+				draw_colored_polygon(PackedVector2Array([c+Vector2(-5,1),c+Vector2(2,1),c+Vector2(0,10),c+Vector2(-4,10)]),light)
+				draw_line(c+Vector2(10,-5),c+Vector2(17,-5),light,2.0,true)
+				draw_line(c+Vector2(-13,-6),c+Vector2(-13,2),light,2.0,true)
+			"shotgun":
+				draw_colored_polygon(PackedVector2Array([c+Vector2(-12,-3),c+Vector2(8,-3),c+Vector2(14,-7),c+Vector2(17,-5),c+Vector2(10,1),c+Vector2(-12,1)]),tint)
+				draw_line(c+Vector2(-12,-5),c+Vector2(-17,-5),light,3.0,true)
+				draw_colored_polygon(PackedVector2Array([c+Vector2(-5,1),c+Vector2(3,1),c+Vector2(1,10),c+Vector2(-3,10)]),light)
+			"flame":
+				draw_colored_polygon(PackedVector2Array([c+Vector2(0,-13),c+Vector2(8,-2),c+Vector2(7,7),c+Vector2(0,13),c+Vector2(-8,7),c+Vector2(-7,-2),c+Vector2(-2,2)]),tint)
+				draw_colored_polygon(PackedVector2Array([c+Vector2(1,-4),c+Vector2(5,4),c+Vector2(0,9),c+Vector2(-4,4)]),light)
+			"possession":
+				draw_colored_polygon(PackedVector2Array([c+Vector2(0,-13),c+Vector2(10,-3),c+Vector2(0,13),c+Vector2(-10,-3)]),Color(tint,0.16))
+				draw_polyline(PackedVector2Array([c+Vector2(0,-13),c+Vector2(10,-3),c+Vector2(0,13),c+Vector2(-10,-3),c+Vector2(0,-13)]),tint,2.0,true)
+				draw_circle(c,3.0,light)
+			"cast":
+				for i in range(8):
+					var angle := TAU*float(i)/8.0
+					draw_line(c+Vector2(cos(angle),sin(angle))*5.0,c+Vector2(cos(angle),sin(angle))*12.0,tint,2.0,true)
+				draw_circle(c,4.0,light)
+			"dodge":
+				draw_line(c+Vector2(-13,4),c+Vector2(4,-4),tint,3.0,true)
+				draw_line(c+Vector2(-8,10),c+Vector2(9,2),Color(tint,0.65),2.0,true)
+				draw_polyline(PackedVector2Array([c+Vector2(0,-12),c+Vector2(13,-4),c+Vector2(3,5)]),light,3.0,true)
+			"melee":
+				draw_line(c+Vector2(-11,-11),c+Vector2(10,10),tint,3.0,true)
+				draw_line(c+Vector2(11,-11),c+Vector2(-10,10),light,3.0,true)
+				draw_line(c+Vector2(-14,-14),c+Vector2(-8,-14),tint,2.0,true)
+				draw_line(c+Vector2(14,-14),c+Vector2(8,-14),light,2.0,true)
+			"fire":
+				draw_arc(c,9.0,0.0,TAU,32,tint,2.0,true)
+				draw_line(c+Vector2(-16,0),c+Vector2(-5,0),light,2.0,true)
+				draw_line(c+Vector2(5,0),c+Vector2(16,0),light,2.0,true)
+				draw_line(c+Vector2(0,-16),c+Vector2(0,-5),light,2.0,true)
+				draw_line(c+Vector2(0,5),c+Vector2(0,16),light,2.0,true)
+				draw_circle(c,2.5,light)
+			"empty":
+				draw_arc(c,9.0,0.0,TAU,32,Color(tint,0.45),1.5,true)
+
+
+class MiniMapPreview extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var col := Color("#78958e")
+		var faint := Color("#78958e",0.35)
+		draw_line(Vector2(w*0.08,h*0.18),Vector2(w*0.92,h*0.18),faint,1.0,true)
+		draw_line(Vector2(w*0.08,h*0.82),Vector2(w*0.92,h*0.82),faint,1.0,true)
+		draw_polyline(PackedVector2Array([Vector2(w*0.08,h*0.72),Vector2(w*0.28,h*0.72),Vector2(w*0.28,h*0.48),Vector2(w*0.47,h*0.48),Vector2(w*0.47,h*0.25),Vector2(w*0.72,h*0.25),Vector2(w*0.72,h*0.52),Vector2(w*0.92,h*0.52)]),col,2.0,true)
+		draw_polyline(PackedVector2Array([Vector2(w*0.08,h*0.35),Vector2(w*0.26,h*0.35),Vector2(w*0.26,h*0.48),Vector2(w*0.47,h*0.48)]),faint,1.0,true)
+		draw_circle(Vector2(w*0.47,h*0.48),2.2,Color("#d4b47b"))
+		draw_colored_polygon(PackedVector2Array([Vector2(w*0.72,h*0.36),Vector2(w*0.72-4,h*0.45),Vector2(w*0.72+4,h*0.45)]),Color("#e3c17c"))
+
 var health := 82
 var max_health := 100
 var shield := 46
@@ -22,20 +87,21 @@ var vigor_cooldown := 0.0
 var vigor_cooldown_max := 3.0
 var selected_weapon := 0
 var selected_vigor := 0
-var weapons: Array[String] = ["SKY-HOOK", "BROADSIDE"]
+var weapons: Array[String] = ["RIFT-CARBINE", "BROADSIDE"]
 var vigors: Array[String] = ["DEVIL'S KISS", "POSSESSION"]
+var weapon_collection: Array[String] = ["RIFT-CARBINE", "BROADSIDE"]
+var vigor_collection: Array[String] = ["DEVIL'S KISS", "POSSESSION"]
 var pending_weapon := ""
 var pending_vigor := ""
 var interact_available := false
-var weapon_hold_fired := false
-var vigor_hold_fired := false
-var weapon_hold_timer: Timer
-var vigor_hold_timer: Timer
 var toast_timer: Timer
 var health_label: Label
 var shield_label: Label
 var ammo_label: Label
+var ammo_weapon_label: Label
 var vigor_state_label: Label
+var weapon_collection_label: Label
+var vigor_collection_label: Label
 var weapon_slot_buttons: Array[Button] = []
 var vigor_slot_buttons: Array[Button] = []
 var reload_button: Button
@@ -58,7 +124,11 @@ func _ready() -> void:
 	_build_hud()
 	_build_scenario_tools()
 	_refresh_all()
-	_show_toast("HUD DESIGN PREVIEW  ·  WALK / MOCK UI ONLY")
+	_show_toast("HUD DESIGN PREVIEW  ·  MOCK DATA ONLY")
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F9:
+		_toggle_scenario_panel()
 
 func _process(delta: float) -> void:
 	if vigor_cooldown > 0.0:
@@ -281,231 +351,339 @@ func _add_display_pedestal(parent: Node3D, at: Vector3, glow: Color, label_text:
 func _on_joystick_move_changed(value: Vector2) -> void:
 	move_vector = value.limit_length(1.0)
 
+
 func _build_canvas() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Transparent edge shading keeps the 3D preview visible while preserving HUD contrast.
 	var top_shade := ColorRect.new()
 	top_shade.name = "TopHudShade"
 	top_shade.color = Color(0.025, 0.06, 0.07, 0.36)
 	top_shade.anchor_right = 1.0
-	top_shade.anchor_bottom = 0.28
+	top_shade.anchor_bottom = 0.19
 	top_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_shade)
 	var bottom_shade := ColorRect.new()
 	bottom_shade.name = "BottomHudShade"
-	bottom_shade.color = Color(0.015, 0.035, 0.045, 0.46)
-	bottom_shade.anchor_top = 0.72
+	bottom_shade.color = Color(0.015, 0.035, 0.045, 0.18)
+	bottom_shade.anchor_top = 0.89
 	bottom_shade.anchor_right = 1.0
 	bottom_shade.anchor_bottom = 1.0
 	bottom_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom_shade)
 
 func _build_hud() -> void:
-	# TOP-LEFT: compact player vitals, like a MOBA status plate.
-	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.285, 0.205))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
-	_content(vitals).add_child(row)
-	var portrait := _panel("PortraitFrame", Rect2(), row)
-	portrait.custom_minimum_size = Vector2(31, 38)
-	var portrait_mark := _label("✦", 16, RED)
-	portrait_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	portrait_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_content(portrait).add_child(portrait_mark)
+	var vitals := _panel("VitalsPanel", Rect2(0.035,0.035,0.205,0.18))
+	var vitals_style := StyleBoxFlat.new()
+	vitals_style.bg_color=Color("#081b20",0.82)
+	vitals_style.border_color=Color(BRASS,0.62)
+	vitals_style.set_border_width_all(1)
+	vitals_style.border_width_left=2
+	vitals_style.set_corner_radius_all(4)
+	vitals_style.content_margin_left=7
+	vitals_style.content_margin_right=7
+	vitals_style.content_margin_top=4
+	vitals_style.content_margin_bottom=4
+	vitals.add_theme_stylebox_override("panel",vitals_style)
 	var stats := VBoxContainer.new()
-	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats.add_theme_constant_override("separation", 1)
-	row.add_child(stats)
+	stats.add_theme_constant_override("separation",1)
+	_content(vitals).add_child(stats)
 	var name_row := HBoxContainer.new()
-	name_row.add_child(_label("PATHFINDER", 8, IVORY))
+	name_row.add_child(_label("PATHFINDER",8,IVORY))
 	var name_spacer := Control.new()
-	name_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	name_row.add_child(name_spacer)
-	name_row.add_child(_label("LV 12", 7, BRASS))
+	name_row.add_child(_label("LV 12",7,BRASS))
 	stats.add_child(name_row)
-	health_label = _label("", 7, IVORY)
+	health_label=_label("",7,IVORY)
 	stats.add_child(health_label)
-	health_bar = _meter(RED, 5)
+	health_bar=_meter(RED,6)
 	stats.add_child(health_bar)
-	shield_label = _label("", 6, BLUE)
+	shield_label=_label("",7,BLUE)
 	stats.add_child(shield_label)
-	shield_bar = _meter(BLUE, 3)
+	shield_bar=_meter(BLUE,5)
 	stats.add_child(shield_bar)
 
-	# TOP-CENTRE: location and objective; never cover the aiming space.
-	var zone := _label("CLOUDREACH  /  THE GRAND SPIRE", 8, IVORY)
-	zone.anchor_left = 0.32
-	zone.anchor_right = 0.70
-	zone.anchor_top = 0.035
-	zone.anchor_bottom = 0.105
-	zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	zone.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var zone := _label("CLOUDREACH",12,IVORY)
+	zone.anchor_left=0.285
+	zone.anchor_right=0.715
+	zone.anchor_top=0.035
+	zone.anchor_bottom=0.095
+	zone.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	zone.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	add_child(zone)
-	var objective := _label("◇  REACH THE GRAND SPIRE   ·   FIND THE LOST SIGNAL", 6, MUTED)
-	objective.anchor_left = 0.31
-	objective.anchor_right = 0.72
-	objective.anchor_top = 0.12
-	objective.anchor_bottom = 0.18
-	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var objective := _label("◇  FIND THE LOST SIGNAL",8,BRASS)
+	objective.anchor_left=0.285
+	objective.anchor_right=0.715
+	objective.anchor_top=0.095
+	objective.anchor_bottom=0.145
+	objective.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	objective.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	add_child(objective)
+	var divider := ColorRect.new()
+	divider.color=Color(BRASS,0.55)
+	divider.anchor_left=0.43
+	divider.anchor_right=0.57
+	divider.anchor_top=0.16
+	divider.anchor_bottom=0.16
+	divider.offset_bottom=1
+	divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(divider)
 
-	# TOP-RIGHT: ammunition and a small minimap tile.
-	var ammo_panel := _panel("AmmoPanel", Rect2(0.735, 0.035, 0.135, 0.205))
-	_content(ammo_panel).add_child(_label("CURRENT FIREARM", 5, BRASS))
-	ammo_label = _label("", 10, IVORY)
-	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_content(ammo_panel).add_child(ammo_label)
-	reload_button = _button("RELOAD", Vector2(0, 15), BRASS)
-	reload_button.add_theme_font_size_override("font_size", 6)
-	reload_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reload_button.pressed.connect(_reload_preview)
-	_content(ammo_panel).add_child(reload_button)
-
-	var map := _panel("MinimapPanel", Rect2(0.885, 0.035, 0.095, 0.225))
-	var compass := _label("N", 6, BRASS)
-	compass.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var map := _panel("MinimapPanel",Rect2(0.865,0.035,0.105,0.17))
+	var map_style := StyleBoxFlat.new()
+	map_style.bg_color=Color("#081b20",0.82)
+	map_style.border_color=Color(TEAL,0.72)
+	map_style.set_border_width_all(1)
+	map_style.set_corner_radius_all(4)
+	map_style.content_margin_left=4
+	map_style.content_margin_right=4
+	map_style.content_margin_top=3
+	map_style.content_margin_bottom=3
+	map.add_theme_stylebox_override("panel",map_style)
+	var compass := _label("N",7,BRASS)
+	compass.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_content(map).add_child(compass)
-	var map_art := _label("╱─╲\n◆ │\n├─◆\n╰─╯", 7, TEAL)
-	map_art.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	map_art.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	map_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var map_art := MiniMapPreview.new()
+	map_art.name="MinimapArt"
+	map_art.custom_minimum_size=Vector2(0,25)
+	map_art.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	_content(map).add_child(map_art)
 
-	var pause := _button("Ⅱ", Vector2(24, 22), BRASS)
-	pause.anchor_left = 0.685
-	pause.anchor_right = 0.685
-	pause.anchor_top = 0.035
-	pause.anchor_bottom = 0.035
-	pause.offset_left = -12
-	pause.offset_right = 12
-	pause.offset_bottom = 22
+	var pause := _button("Ⅱ",Vector2(30,30),BRASS)
+	pause.name="PauseButton"
+	pause.anchor_left=0.815
+	pause.anchor_right=0.815
+	pause.anchor_top=0.085
+	pause.anchor_bottom=0.085
+	pause.offset_left=-15
+	pause.offset_right=15
+	pause.offset_top=-15
+	pause.offset_bottom=15
 	pause.pressed.connect(_toggle_pause_panel)
 	add_child(pause)
 
-	# BOTTOM-LEFT: actual touch joystick widget, isolated from loadout controls.
 	var joystick := Control.new()
-	joystick.name = "ThumbstickPreview"
+	joystick.name="ThumbstickPreview"
 	joystick.set_script(load("res://ui_sandbox/hud_test_joystick.gd"))
-	joystick.anchor_left = 0.025
-	joystick.anchor_right = 0.025
-	joystick.anchor_top = 0.665
-	joystick.anchor_bottom = 0.665
-	joystick.offset_right = 88
-	joystick.offset_bottom = 88
+	joystick.anchor_left=0.045
+	joystick.anchor_right=0.045
+	joystick.anchor_top=0.54
+	joystick.anchor_bottom=0.54
+	joystick.offset_right=112
+	joystick.offset_bottom=112
+	joystick.custom_minimum_size=Vector2(112,112)
 	add_child(joystick)
-	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
+	joystick.connect("move_changed",Callable(self,"_on_joystick_move_changed"))
 
-	# BOTTOM-CENTRE: equipment quick slots. Slots select; hold controls cycle/swap.
-	var weapon_panel := _panel("WeaponLoadout", Rect2(0.225, 0.785, 0.235, 0.195))
-	_content(weapon_panel).add_child(_label("FIREARMS", 6, BRASS))
+	var weapon_group := Control.new()
+	weapon_group.name="WeaponLoadout"
+	weapon_group.anchor_left=0.295
+	weapon_group.anchor_right=0.485
+	weapon_group.anchor_top=0.75
+	weapon_group.anchor_bottom=0.965
+	add_child(weapon_group)
+	weapon_collection_label=_label("FIREARMS",7,BRASS)
+	weapon_collection_label.anchor_right=1.0
+	weapon_collection_label.anchor_bottom=0.15
+	weapon_group.add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
-	weapon_row.add_theme_constant_override("separation", 3)
-	_content(weapon_panel).add_child(weapon_row)
+	weapon_row.anchor_top=0.15
+	weapon_row.anchor_right=1.0
+	weapon_row.anchor_bottom=1.0
+	weapon_row.add_theme_constant_override("separation",5)
+	weapon_group.add_child(weapon_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 34), BRASS)
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var slot := _quick_slot(BRASS,"gun" if i==0 else "shotgun")
+		slot.custom_minimum_size=Vector2(0,48)
+		slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slot.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
-	var weapon_action := _button("GUN  ·  TAP CYCLE / HOLD SWAP", Vector2(0, 17), BRASS)
-	weapon_action.add_theme_font_size_override("font_size", 5)
-	weapon_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content(weapon_panel).add_child(weapon_action)
-	weapon_hold_timer = _timer(0.48)
-	weapon_hold_timer.timeout.connect(_on_weapon_hold_timeout)
-	weapon_action.button_down.connect(_on_weapon_button_down)
-	weapon_action.button_up.connect(_on_weapon_button_up)
 
-	var vigor_panel := _panel("VigorLoadout", Rect2(0.475, 0.785, 0.235, 0.195))
-	_content(vigor_panel).add_child(_label("VIGORS", 6, RIFT))
+	var vigor_group := Control.new()
+	vigor_group.name="VigorLoadout"
+	vigor_group.anchor_left=0.50
+	vigor_group.anchor_right=0.68
+	vigor_group.anchor_top=0.75
+	vigor_group.anchor_bottom=0.965
+	add_child(vigor_group)
+	vigor_collection_label=_label("VIGORS",7,RIFT)
+	vigor_collection_label.anchor_right=1.0
+	vigor_collection_label.anchor_bottom=0.15
+	vigor_group.add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
-	vigor_row.add_theme_constant_override("separation", 3)
-	_content(vigor_panel).add_child(vigor_row)
+	vigor_row.anchor_top=0.15
+	vigor_row.anchor_right=1.0
+	vigor_row.anchor_bottom=1.0
+	vigor_row.add_theme_constant_override("separation",5)
+	vigor_group.add_child(vigor_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 34), RIFT)
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var slot := _quick_slot(RIFT,"flame" if i==0 else "possession")
+		slot.custom_minimum_size=Vector2(0,48)
+		slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slot.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
 		vigor_row.add_child(slot)
 		vigor_slot_buttons.append(slot)
-	var vigor_cycle := _button("VIGOR  ·  TAP CYCLE / HOLD SWAP", Vector2(0, 17), RIFT)
-	vigor_cycle.add_theme_font_size_override("font_size", 5)
-	vigor_cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content(vigor_panel).add_child(vigor_cycle)
-	vigor_cycle.button_down.connect(_on_vigor_button_down)
-	vigor_cycle.button_up.connect(_on_vigor_button_up)
-	vigor_hold_timer = _timer(0.48)
-	vigor_state_label = _label("", 5, MUTED)
-	_content(vigor_panel).add_child(vigor_state_label)
 
-	# BOTTOM-RIGHT: thumb-reach action cluster; primary actions have clear hierarchy.
-	var fire := _action_button("FIRE", Vector2(54, 54), RED, Vector2(0.865, 0.755))
+	vigor_state_label=_label("",6,RIFT)
+	vigor_state_label.anchor_left=0.50
+	vigor_state_label.anchor_right=0.68
+	vigor_state_label.anchor_top=0.715
+	vigor_state_label.anchor_bottom=0.75
+	vigor_state_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	add_child(vigor_state_label)
+	ammo_weapon_label=_label("",6,BRASS)
+	ammo_weapon_label.anchor_left=0.295
+	ammo_weapon_label.anchor_right=0.485
+	ammo_weapon_label.anchor_top=0.715
+	ammo_weapon_label.anchor_bottom=0.75
+	ammo_weapon_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	add_child(ammo_weapon_label)
+	ammo_label=_label("",7,IVORY)
+	ammo_label.anchor_left=0.295
+	ammo_label.anchor_right=0.485
+	ammo_label.anchor_top=0.715
+	ammo_label.anchor_bottom=0.75
+	ammo_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	ammo_label.visible=false
+	add_child(ammo_label)
+
+	var fire := _action_button("FIRE",Vector2(72,72),RED,Vector2(0.89,0.61),"fire")
 	fire.pressed.connect(_fire_weapon)
-	var cast := _action_button("CAST", Vector2(43, 43), RIFT, Vector2(0.755, 0.69))
+	var cast := _action_button("CAST",Vector2(58,58),RIFT,Vector2(0.75,0.61),"cast")
 	cast.pressed.connect(_cast_vigor)
-	var dodge := _action_button("DODGE", Vector2(41, 41), TEAL, Vector2(0.755, 0.865))
-	dodge.pressed.connect(func() -> void: _show_toast("DODGE  ·  INPUT PREVIEW"))
-	var melee := _action_button("MELEE", Vector2(39, 39), BRASS, Vector2(0.865, 0.90))
-	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
+	var dodge := _action_button("DODGE",Vector2(58,58),TEAL,Vector2(0.75,0.85),"dodge")
+	dodge.pressed.connect(_dodge_preview)
+	var melee := _action_button("MELEE",Vector2(56,56),BRASS,Vector2(0.89,0.85),"melee")
+	melee.name="MeleeButton"
+	melee.pressed.connect(_melee_preview)
 
-	interact_button = _button("INTERACT", Vector2(76, 22), TEAL)
-	interact_button.name = "InteractButton"
-	interact_button.anchor_left = 0.55
-	interact_button.anchor_right = 0.55
-	interact_button.anchor_top = 0.59
-	interact_button.anchor_bottom = 0.59
-	interact_button.offset_left = -38
-	interact_button.offset_right = 38
-	interact_button.offset_bottom = 22
-	interact_button.visible = false
-	interact_button.pressed.connect(func() -> void: _show_toast("INTERACT  ·  CONTEXT ACTION PREVIEW"))
+	interact_button=_button("INTERACT",Vector2(104,36),TEAL)
+	interact_button.name="InteractButton"
+	interact_button.anchor_left=0.52
+	interact_button.anchor_right=0.52
+	interact_button.anchor_top=0.56
+	interact_button.anchor_bottom=0.56
+	interact_button.offset_left=-52
+	interact_button.offset_right=52
+	interact_button.offset_top=-18
+	interact_button.offset_bottom=18
+	interact_button.visible=false
+	interact_button.pressed.connect(_interact_preview)
 	add_child(interact_button)
 
-	pickup_hint = _label("", 6, BRASS)
-	pickup_hint.anchor_left = 0.24
-	pickup_hint.anchor_right = 0.72
-	pickup_hint.anchor_top = 0.665
-	pickup_hint.anchor_bottom = 0.735
-	pickup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pickup_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pickup_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pickup_hint=_label("",6,BRASS)
+	pickup_hint.anchor_left=0.285
+	pickup_hint.anchor_right=0.68
+	pickup_hint.anchor_top=0.66
+	pickup_hint.anchor_bottom=0.70
+	pickup_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	pickup_hint.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	pickup_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(pickup_hint)
-
-	status_label = _label("", 7, IVORY)
-	status_label.anchor_left = 0.28
-	status_label.anchor_right = 0.68
-	status_label.anchor_top = 0.47
-	status_label.anchor_bottom = 0.54
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label=_label("",8,IVORY)
+	status_label.anchor_left=0.29
+	status_label.anchor_right=0.71
+	status_label.anchor_top=0.42
+	status_label.anchor_bottom=0.48
+	status_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	status_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	add_child(status_label)
-	toast_timer = _timer(2.2)
-	toast_timer.timeout.connect(func() -> void: status_label.text = "")
+	toast_timer=_timer(2.2)
+	toast_timer.timeout.connect(func() -> void: status_label.text="")
 
-func _action_button(value: String, minimum: Vector2, edge: Color, anchor: Vector2) -> Button:
-	var b := _button(value, minimum, edge)
-	b.anchor_left = anchor.x
-	b.anchor_right = anchor.x
-	b.anchor_top = anchor.y
-	b.anchor_bottom = anchor.y
-	b.offset_left = -minimum.x * 0.5
-	b.offset_right = minimum.x * 0.5
-	b.offset_top = -minimum.y * 0.5
-	b.offset_bottom = minimum.y * 0.5
+func _quick_slot(edge: Color, icon_kind: String) -> Button:
+	var slot := _button("",Vector2(0,48),edge)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = PANEL_HI
-	normal.border_color = edge
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(24)
-	normal.content_margin_left = 2
-	normal.content_margin_right = 2
-	normal.content_margin_top = 2
-	normal.content_margin_bottom = 2
+	normal.bg_color=Color("#081b20",0.84)
+	normal.border_color=Color(edge,0.68)
+	normal.set_border_width_all(1)
+	normal.border_width_bottom=2
+	normal.set_corner_radius_all(5)
+	normal.content_margin_left=2
+	normal.content_margin_right=2
+	normal.content_margin_top=2
+	normal.content_margin_bottom=2
+	var active := normal.duplicate() as StyleBoxFlat
+	active.bg_color=Color(edge,0.20)
+	active.border_color=edge.lightened(0.28)
+	active.set_border_width_all(2)
+	active.border_width_bottom=3
+	slot.add_theme_stylebox_override("normal",normal)
+	slot.add_theme_stylebox_override("hover",active)
+	slot.add_theme_stylebox_override("pressed",active)
+	slot.add_theme_stylebox_override("focus",normal)
+	slot.set_meta("slot_normal",normal)
+	slot.set_meta("slot_active",active)
+	var icon := HudGlyph.new()
+	icon.name="SlotIcon"
+	icon.kind=icon_kind
+	icon.tint=edge.lightened(0.16)
+	icon.anchor_left=0.5
+	icon.anchor_right=0.5
+	icon.offset_left=-14
+	icon.offset_right=14
+	icon.offset_top=3
+	icon.offset_bottom=25
+	slot.add_child(icon)
+	var name_label := _label("",6,IVORY)
+	name_label.name="SlotName"
+	name_label.anchor_right=1.0
+	name_label.anchor_top=0.58
+	name_label.anchor_bottom=0.98
+	name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	slot.add_child(name_label)
+	return slot
+
+func _action_button(value: String, minimum: Vector2, edge: Color, anchor: Vector2, icon_kind: String) -> Button:
+	var b := _button("",minimum,edge)
+	b.name=value.to_lower().capitalize()+"Button"
+	b.custom_minimum_size=minimum
+	b.anchor_left=anchor.x
+	b.anchor_right=anchor.x
+	b.anchor_top=anchor.y
+	b.anchor_bottom=anchor.y
+	b.offset_left=-minimum.x*0.5
+	b.offset_right=minimum.x*0.5
+	b.offset_top=-minimum.y*0.5
+	b.offset_bottom=minimum.y*0.5
+	var normal := StyleBoxFlat.new()
+	normal.bg_color=Color("#071a20",0.84)
+	normal.border_color=edge
+	normal.set_border_width_all(2 if value=="FIRE" else 1)
+	normal.set_corner_radius_all(int(minimum.x*0.5))
+	normal.shadow_color=Color(0,0,0,0.42)
+	normal.shadow_size=3
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#3a4140")
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", normal)
-	b.add_theme_stylebox_override("pressed", pressed)
-	b.add_theme_stylebox_override("focus", normal)
+	pressed.bg_color=Color(edge,0.32)
+	pressed.border_color=edge.lightened(0.3)
+	b.add_theme_stylebox_override("normal",normal)
+	b.add_theme_stylebox_override("hover",normal)
+	b.add_theme_stylebox_override("pressed",pressed)
+	b.add_theme_stylebox_override("focus",normal)
+	var icon := HudGlyph.new()
+	icon.name="ActionIcon"
+	icon.kind=icon_kind
+	icon.tint=edge.lightened(0.24)
+	var icon_size := 26.0 if value=="FIRE" else 22.0
+	icon.anchor_left=0.5
+	icon.anchor_right=0.5
+	icon.offset_left=-icon_size*0.5
+	icon.offset_right=icon_size*0.5
+	icon.offset_top=8 if value=="FIRE" else 6
+	icon.offset_bottom=icon.offset_top+icon_size
+	b.add_child(icon)
+	var action_label := _label(value,7 if value=="FIRE" else 6,IVORY)
+	action_label.name="ActionLabel"
+	action_label.anchor_right=1.0
+	action_label.anchor_top=0.67
+	action_label.anchor_bottom=0.96
+	action_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	action_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	b.add_child(action_label)
 	add_child(b)
 	return b
 
@@ -517,13 +695,15 @@ func _build_scenario_tools() -> void:
 	var test_button := _button("TEST", Vector2(35, 20), BRASS)
 	test_button.anchor_left = 0.5
 	test_button.anchor_right = 0.5
-	test_button.anchor_top = 0.12
-	test_button.anchor_bottom = 0.12
+	test_button.name = "TestButton"
+	test_button.anchor_top = 0.205
+	test_button.anchor_bottom = 0.205
 	test_button.offset_left = -17
 	test_button.offset_right = 18
 	test_button.offset_bottom = 20
 	test_button.add_theme_font_size_override("font_size", 6)
 	test_button.pressed.connect(_toggle_scenario_panel)
+	test_button.visible = false
 	add_child(test_button)
 	scenario_panel = _panel("ScenarioTools", Rect2(0.32, 0.15, 0.36, 0.55))
 	scenario_panel.visible = false
@@ -562,6 +742,7 @@ func _content(panel: PanelContainer) -> VBoxContainer:
 func _label(value: String, size: int, tint: Color) -> Label:
 	var l := Label.new()
 	l.text = value
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", tint)
 	l.add_theme_color_override("font_outline_color", Color("#07151d"))
@@ -590,13 +771,13 @@ func _frame(fill: Color, edge: Color) -> StyleBoxFlat:
 	s.bg_color = fill
 	s.border_color = edge
 	s.set_border_width_all(1)
-	s.set_corner_radius_all(2)
-	s.content_margin_left = 5
-	s.content_margin_right = 5
-	s.content_margin_top = 3
-	s.content_margin_bottom = 3
-	s.shadow_color = Color(0, 0, 0, 0.42)
-	s.shadow_size = 3
+	s.set_corner_radius_all(3)
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	s.shadow_color = Color(0, 0, 0, 0.28)
+	s.shadow_size = 2
 	return s
 
 func _meter(fill: Color, height: int) -> ProgressBar:
@@ -622,19 +803,58 @@ func _timer(wait: float) -> Timer:
 	return t
 
 func _refresh_all() -> void:
-	health_label.text = "HP  %03d / %03d" % [health, max_health]
-	shield_label.text = "SHIELD  %03d / %03d" % [shield, max_shield]
-	health_bar.value = float(health) / float(max_health) * 100.0
-	shield_bar.value = float(shield) / float(max_shield) * 100.0
-	ammo_label.text = "%02d  /  %02d" % [ammo, reserve_ammo]
-	reload_button.visible = ammo < 12 and reserve_ammo > 0
+	health_label.text="HP  %03d / %03d" % [health,max_health]
+	shield_label.text="SHIELD  %03d / %03d" % [shield,max_shield]
+	health_bar.value=float(health)/float(max_health)*100.0
+	shield_bar.value=float(shield)/float(max_shield)*100.0
+	var selected_weapon_name := weapons[selected_weapon] if selected_weapon<weapons.size() else "NO FIREARM"
+	ammo_weapon_label.text="%s  ·  %02d / %02d" % [selected_weapon_name,ammo,reserve_ammo]
+	ammo_label.text="%02d  /  %02d" % [ammo,reserve_ammo]
+	_refresh_collection_labels()
 	for i in range(2):
-		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
-		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
-		weapon_slot_buttons[i].text = ("▶ " if i == selected_weapon else "") + str(i + 1) + "\n" + weapon_name
-		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else "") + str(i + 1) + "\n" + vigor_name
+		var weapon_name := weapons[i] if i<weapons.size() else "EMPTY"
+		var vigor_name := vigors[i] if i<vigors.size() else "EMPTY"
+		var weapon_slot := weapon_slot_buttons[i]
+		var vigor_slot := vigor_slot_buttons[i]
+		(weapon_slot.get_node("SlotName") as Label).text=_slot_label(weapon_name)
+		(vigor_slot.get_node("SlotName") as Label).text=_slot_label(vigor_name)
+		var weapon_icon := weapon_slot.get_node("SlotIcon") as HudGlyph
+		var vigor_icon := vigor_slot.get_node("SlotIcon") as HudGlyph
+		weapon_icon.kind="empty" if weapon_name=="EMPTY" else ("gun" if i==0 else "shotgun")
+		vigor_icon.kind="empty" if vigor_name=="EMPTY" else ("flame" if vigor_name=="DEVIL'S KISS" else "possession")
+		weapon_icon.tint=BRASS.lightened(0.16)
+		vigor_icon.tint=RIFT.lightened(0.16)
+		weapon_icon.queue_redraw()
+		vigor_icon.queue_redraw()
+		weapon_slot.add_theme_stylebox_override("normal",weapon_slot.get_meta("slot_active") if i==selected_weapon else weapon_slot.get_meta("slot_normal"))
+		vigor_slot.add_theme_stylebox_override("normal",vigor_slot.get_meta("slot_active") if i==selected_vigor else vigor_slot.get_meta("slot_normal"))
 	_refresh_vigor_status()
 	_refresh_pickup_hint()
+
+func _slot_label(item_name: String) -> String:
+	match item_name:
+		"RIFT-CARBINE":
+			return "RIFT"
+		"BROADSIDE":
+			return "BROAD"
+		"DEVIL'S KISS":
+			return "DEVIL"
+		"POSSESSION":
+			return "POSSESS"
+		"SHOCK JOCKEY":
+			return "SHOCK"
+		"EMBER-REPEATER":
+			return "EMBER"
+		"EMPTY":
+			return "—"
+		_:
+			return item_name
+
+func _refresh_collection_labels() -> void:
+	if is_instance_valid(weapon_collection_label):
+		weapon_collection_label.text = "FIREARMS"
+	if is_instance_valid(vigor_collection_label):
+		vigor_collection_label.text = "VIGORS"
 
 func _refresh_vigor_status() -> void:
 	if is_instance_valid(vigor_state_label):
@@ -644,10 +864,11 @@ func _refresh_vigor_status() -> void:
 func _refresh_pickup_hint() -> void:
 	var hints: Array[String] = []
 	if not pending_weapon.is_empty():
-		hints.append("FIREARM FOUND: %s  ·  %s" % [pending_weapon, "HOLD GUN TO REPLACE SLOT" if weapons.size() >= 2 else "AUTO-COLLECT INTO EMPTY SLOT"])
+		hints.append("FIREARM FOUND: %s  ·  TAP A SLOT TO REPLACE" % pending_weapon if weapons.size() >= 2 else "NEW FIREARM: %s  ·  ADDED TO EMPTY SLOT" % pending_weapon)
 	if not pending_vigor.is_empty():
-		hints.append("VIGOR FOUND: %s  ·  %s" % [pending_vigor, "HOLD CYCLE TO REPLACE SLOT" if vigors.size() >= 2 else "AUTO-COLLECT INTO EMPTY SLOT"])
+		hints.append("VIGOR FOUND: %s  ·  TAP A SLOT TO REPLACE" % pending_vigor if vigors.size() >= 2 else "NEW VIGOR: %s  ·  ADDED TO EMPTY SLOT" % pending_vigor)
 	pickup_hint.text = "     ".join(hints)
+	pickup_hint.visible = not hints.is_empty()
 
 func _show_toast(message: String) -> void:
 	if not is_instance_valid(status_label):
@@ -678,6 +899,9 @@ func _reload_preview() -> void:
 	_show_toast("RELOAD  ·  %d ROUNDS" % loaded)
 
 func _select_weapon(index: int) -> void:
+	if not pending_weapon.is_empty():
+		_equip_pending_weapon(index)
+		return
 	if index >= weapons.size():
 		_show_toast("EMPTY FIREARM SLOT")
 		return
@@ -686,6 +910,9 @@ func _select_weapon(index: int) -> void:
 	_show_toast("EQUIPPED  ·  " + weapons[index])
 
 func _select_vigor(index: int) -> void:
+	if not pending_vigor.is_empty():
+		_equip_pending_vigor(index)
+		return
 	if index >= vigors.size():
 		_show_toast("EMPTY VIGOR SLOT")
 		return
@@ -693,51 +920,52 @@ func _select_vigor(index: int) -> void:
 	_refresh_all()
 	_show_toast("SELECTED  ·  " + vigors[index])
 
-func _on_weapon_button_down() -> void:
-	weapon_hold_fired = false
-	weapon_hold_timer.start()
-
-func _on_weapon_button_up() -> void:
-	if weapon_hold_timer.time_left > 0.0:
-		weapon_hold_timer.stop()
-		if not weapon_hold_fired:
-			selected_weapon = (selected_weapon + 1) % maxi(1, weapons.size())
-			_refresh_all()
-			var selected_name := weapons[selected_weapon] if selected_weapon < weapons.size() else "EMPTY SLOT"
-			_show_toast("FIREARM SLOT  %d  ·  %s" % [selected_weapon + 1, selected_name])
-
-func _on_weapon_hold_timeout() -> void:
-	weapon_hold_fired = true
+func _equip_pending_weapon(index: int) -> void:
 	if pending_weapon.is_empty():
-		_show_toast("NO FIREARM DROP IN RANGE")
 		return
-	weapons[selected_weapon] = pending_weapon
+	var incoming := pending_weapon
+	if index < weapons.size():
+		var previous := weapons[index]
+		if not weapon_collection.has(previous):
+			weapon_collection.append(previous)
+		weapons[index] = incoming
+	else:
+		weapons.append(incoming)
+	if not weapon_collection.has(incoming):
+		weapon_collection.append(incoming)
+	selected_weapon = index
 	pending_weapon = ""
 	_refresh_all()
-	_show_toast("FIREARM REPLACED  ·  SLOT %d" % [selected_weapon + 1])
+	_show_toast("EQUIPPED  ·  " + incoming)
 
-func _on_vigor_button_down() -> void:
-	vigor_hold_fired = false
-	vigor_hold_timer.start()
-
-func _on_vigor_button_up() -> void:
-	if vigor_hold_timer.time_left > 0.0:
-		vigor_hold_timer.stop()
-		if not vigor_hold_fired:
-			selected_vigor = (selected_vigor + 1) % maxi(1, vigors.size())
-			_refresh_all()
-			var selected_name := vigors[selected_vigor] if selected_vigor < vigors.size() else "EMPTY SLOT"
-			_show_toast("VIGOR SLOT  %d  ·  %s" % [selected_vigor + 1, selected_name])
-
-func _on_vigor_hold_timeout() -> void:
-	vigor_hold_fired = true
+func _equip_pending_vigor(index: int) -> void:
 	if pending_vigor.is_empty():
-		_show_toast("NO VIGOR DROP IN RANGE")
 		return
-	vigors[selected_vigor] = pending_vigor
+	var incoming := pending_vigor
+	if index < vigors.size():
+		var previous := vigors[index]
+		if not vigor_collection.has(previous):
+			vigor_collection.append(previous)
+		vigors[index] = incoming
+	else:
+		vigors.append(incoming)
+	if not vigor_collection.has(incoming):
+		vigor_collection.append(incoming)
+	selected_vigor = index
 	pending_vigor = ""
 	_refresh_all()
-	_show_toast("VIGOR REPLACED  ·  SLOT %d" % [selected_vigor + 1])
+	_show_toast("SELECTED  ·  " + incoming)
+
+func _dodge_preview() -> void:
+	_show_toast("DODGE  ·  INPUT PREVIEW ONLY")
+
+func _melee_preview() -> void:
+	_show_toast("MELEE  ·  INPUT PREVIEW ONLY")
+
+func _interact_preview() -> void:
+	if not interact_available:
+		return
+	_show_toast("ARCHIVE TERMINAL  ·  INTERACTION PREVIEW ONLY")
 
 func _cast_vigor() -> void:
 	if selected_vigor >= vigors.size():
@@ -769,11 +997,10 @@ func _build_pause_page(page: String) -> void:
 	for child in content.get_children():
 		content.remove_child(child)
 		child.queue_free()
-	var title := "EMBERWILD  /  " + page
-	content.add_child(_label(title, 8, BRASS))
+	content.add_child(_label("EMBERWILD  /  " + page, 8, BRASS))
 	if page == "MENU":
 		for item in ["RESUME", "INVENTORY", "MAP / QUEST", "SETTINGS"]:
-			var entry := _button(item, Vector2(0, 25), BRASS)
+			var entry := _button(item, Vector2(0, 24), BRASS)
 			entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			entry.pressed.connect(_pause_preview_action.bind(item))
 			content.add_child(entry)
@@ -781,21 +1008,30 @@ func _build_pause_page(page: String) -> void:
 	var rows: Array[String] = []
 	match page:
 		"INVENTORY":
-			rows = ["FIREARMS  ·  SKY-HOOK / BROADSIDE", "VIGORS  ·  DEVIL'S KISS / POSSESSION", "SALTS  ·  %d / 100" % salts, "TWO EQUIPPED SLOTS PER LOADOUT"]
+			rows = [
+				"EQUIPPED FIREARMS  ·  " + _format_items(weapons),
+				"FIREARM COLLECTION  ·  " + _format_items(weapon_collection),
+				"EQUIPPED VIGORS  ·  " + _format_items(vigors),
+				"VIGOR COLLECTION  ·  " + _format_items(vigor_collection),
+				"SALTS  ·  %d" % salts
+			]
 		"MAP / QUEST":
-			rows = ["CLOUDREACH  /  GRAND SPIRE", "OBJECTIVE  ·  FIND THE LOST SIGNAL", "ROUTE  ·  SANCTUM GATE TO THE NORTH", "MAP MARKERS ARE PREVIEW DATA"]
+			rows = ["CLOUDREACH  /  GRAND SPIRE", "OBJECTIVE  ·  FIND THE LOST SIGNAL", "ROUTE  ·  SANCTUM GATE TO THE NORTH"]
 		"SETTINGS":
-			rows = ["HUD SCALE  ·  100%", "SAFE MARGINS  ·  ENABLED", "TOUCH FEEDBACK  ·  ENABLED", "DISPLAY OPTIONS  ·  PREVIEW ONLY"]
+			rows = ["HUD SCALE  ·  100%", "SAFE MARGINS  ·  ENABLED", "TOUCH FEEDBACK  ·  ENABLED"]
 		_:
 			rows = ["PREVIEW PAGE"]
 	for row_text in rows:
 		var row_label := _label(row_text, 6, IVORY)
 		row_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		content.add_child(row_label)
-	var back := _button("BACK", Vector2(0, 24), BRASS)
+	var back := _button("BACK", Vector2(0, 22), BRASS)
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(_pause_preview_action.bind("BACK"))
 	content.add_child(back)
+
+func _format_items(items: Array[String]) -> String:
+	return " / ".join(PackedStringArray(items))
 
 func _pause_preview_action(action: String) -> void:
 	if action == "RESUME":
@@ -808,28 +1044,31 @@ func _pause_preview_action(action: String) -> void:
 		_show_toast(action + "  ·  MOCK UI PREVIEW")
 
 func _scenario_weapon_drop() -> void:
-	pending_weapon = "RIFT-CARBINE"
+	pending_weapon = "EMBER-REPEATER"
 	if weapons.size() < 2:
 		weapons.append(pending_weapon)
+		if not weapon_collection.has(pending_weapon):
+			weapon_collection.append(pending_weapon)
 		pending_weapon = ""
 		_show_toast("FIREARM AUTO-COLLECTED  ·  EMPTY SLOT")
 	else:
-		_show_toast("FIREARM NEARBY  ·  HOLD GUN TO REPLACE")
+		_show_toast("FIREARM NEARBY  ·  TAP A SLOT TO REPLACE")
 	_refresh_all()
 
 func _scenario_vigor_drop() -> void:
 	pending_vigor = "SHOCK JOCKEY"
 	if vigors.size() < 2:
 		vigors.append(pending_vigor)
+		if not vigor_collection.has(pending_vigor):
+			vigor_collection.append(pending_vigor)
 		pending_vigor = ""
 		_show_toast("VIGOR AUTO-COLLECTED  ·  EMPTY SLOT")
 	else:
-		_show_toast("VIGOR NEARBY  ·  HOLD CYCLE TO REPLACE")
+		_show_toast("VIGOR NEARBY  ·  TAP A SLOT TO REPLACE")
 	_refresh_all()
 
 func _scenario_interact() -> void:
-	interaction_forced = not interaction_forced
-	interact_available = interaction_forced
+	interact_available = not interact_available
 	interact_button.visible = interact_available
 	_show_toast("INTERACTION TARGET IN RANGE" if interact_available else "INTERACTION TARGET CLEARED")
 
@@ -850,14 +1089,15 @@ func _scenario_reset() -> void:
 	ammo = 7
 	reserve_ammo = 42
 	vigor_cooldown = 0.0
-	weapons = ["SKY-HOOK", "BROADSIDE"]
+	weapons = ["RIFT-CARBINE", "BROADSIDE"]
 	vigors = ["DEVIL'S KISS", "POSSESSION"]
+	weapon_collection = ["RIFT-CARBINE", "BROADSIDE"]
+	vigor_collection = ["DEVIL'S KISS", "POSSESSION"]
 	selected_weapon = 0
 	selected_vigor = 0
 	pending_weapon = ""
 	pending_vigor = ""
 	interact_available = false
-	interaction_forced = false
 	interact_button.visible = false
 	scenario_panel.visible = false
 	_refresh_all()
