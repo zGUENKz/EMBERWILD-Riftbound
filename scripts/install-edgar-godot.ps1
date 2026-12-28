@@ -15,13 +15,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Could not clone Edgar.Godot." }
     git -C $tempRoot fetch --depth 1 origin $PinnedCommit
     if ($LASTEXITCODE -ne 0) { throw "Could not fetch the pinned Edgar.Godot commit." }
+    git -C $tempRoot sparse-checkout init --cone
+    git -C $tempRoot sparse-checkout set addons/edgar.godot
+    if ($LASTEXITCODE -ne 0) { throw "Could not select the add-on files." }
     git -C $tempRoot checkout --detach $PinnedCommit
     if ($LASTEXITCODE -ne 0) { throw "Could not check out the pinned commit." }
     $actualCommit = (git -C $tempRoot rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $PinnedCommit) { throw "Edgar.Godot commit verification failed." }
-    git -C $tempRoot sparse-checkout init --cone
-    git -C $tempRoot sparse-checkout set addons/edgar.godot
-    if ($LASTEXITCODE -ne 0) { throw "Could not select the add-on files." }
     $source = Join-Path $tempRoot $PluginRelativePath
     if (-not (Test-Path (Join-Path $source "plugin.cfg"))) { throw "Pinned source has no plugin.cfg." }
     Copy-Item -Path $source -Destination (Join-Path $ProjectRoot $PluginRelativePath) -Recurse
