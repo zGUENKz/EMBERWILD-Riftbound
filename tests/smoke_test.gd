@@ -2,7 +2,6 @@ extends SceneTree
 
 const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
-const EdgarLayoutScript = preload("res://scripts/roguelite_edgar_layout.gd")
 const ProfileStore = preload("res://scripts/roguelite_save_store.gd")
 const RunPickup = preload("res://scripts/roguelite_item_pickup_3d.gd")
 const Enemy3D = preload("res://scripts/enemy_3d.gd")
