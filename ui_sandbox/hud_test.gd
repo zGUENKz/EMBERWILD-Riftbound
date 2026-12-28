@@ -372,7 +372,7 @@ func _build_canvas() -> void:
 	add_child(bottom_shade)
 
 func _build_hud() -> void:
-	var vitals := _panel("VitalsPanel", Rect2(0.035,0.035,0.205,0.155))
+	var vitals := _panel("VitalsPanel", Rect2(0.035,0.035,0.205,0.18))
 	var vitals_style := StyleBoxFlat.new()
 	vitals_style.bg_color=Color("#081b20",0.82)
 	vitals_style.border_color=Color(BRASS,0.62)
@@ -467,8 +467,8 @@ func _build_hud() -> void:
 	joystick.set_script(load("res://ui_sandbox/hud_test_joystick.gd"))
 	joystick.anchor_left=0.045
 	joystick.anchor_right=0.045
-	joystick.anchor_top=0.655
-	joystick.anchor_bottom=0.655
+	joystick.anchor_top=0.54
+	joystick.anchor_bottom=0.54
 	joystick.offset_right=112
 	joystick.offset_bottom=112
 	joystick.custom_minimum_size=Vector2(112,112)
@@ -551,11 +551,11 @@ func _build_hud() -> void:
 
 	var fire := _action_button("FIRE",Vector2(72,72),RED,Vector2(0.89,0.75),"fire")
 	fire.pressed.connect(_fire_weapon)
-	var cast := _action_button("CAST",Vector2(58,58),RIFT,Vector2(0.75,0.65),"cast")
+	var cast := _action_button("CAST",Vector2(58,58),RIFT,Vector2(0.75,0.625),"cast")
 	cast.pressed.connect(_cast_vigor)
-	var dodge := _action_button("DODGE",Vector2(58,58),TEAL,Vector2(0.75,0.83),"dodge")
+	var dodge := _action_button("DODGE",Vector2(58,58),TEAL,Vector2(0.75,0.85),"dodge")
 	dodge.pressed.connect(_dodge_preview)
-	var melee := _action_button("MELEE",Vector2(56,56),BRASS,Vector2(0.89,0.83),"melee")
+	var melee := _action_button("MELEE",Vector2(56,56),BRASS,Vector2(0.89,0.85),"melee")
 	melee.name="MeleeButton"
 	melee.pressed.connect(_melee_preview)
 
@@ -741,6 +741,7 @@ func _content(panel: PanelContainer) -> VBoxContainer:
 func _label(value: String, size: int, tint: Color) -> Label:
 	var l := Label.new()
 	l.text = value
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", tint)
 	l.add_theme_color_override("font_outline_color", Color("#07151d"))
@@ -813,8 +814,8 @@ func _refresh_all() -> void:
 		var vigor_name := vigors[i] if i<vigors.size() else "EMPTY"
 		var weapon_slot := weapon_slot_buttons[i]
 		var vigor_slot := vigor_slot_buttons[i]
-		weapon_slot.get_node("SlotName").text=_slot_label(weapon_name)
-		vigor_slot.get_node("SlotName").text=_slot_label(vigor_name)
+		(weapon_slot.get_node("SlotName") as Label).text=_slot_label(weapon_name)
+		(vigor_slot.get_node("SlotName") as Label).text=_slot_label(vigor_name)
 		var weapon_icon := weapon_slot.get_node("SlotIcon") as HudGlyph
 		var vigor_icon := vigor_slot.get_node("SlotIcon") as HudGlyph
 		weapon_icon.kind="empty" if weapon_name=="EMPTY" else ("gun" if i==0 else "shotgun")
