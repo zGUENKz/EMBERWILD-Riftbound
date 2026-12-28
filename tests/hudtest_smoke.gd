@@ -45,7 +45,7 @@ func _run_checks() -> void:
 	var dodge_button := ui.get_node("DodgeButton") as Control
 	var melee_button := ui.get_node("MeleeButton") as Control
 	_check(is_equal_approx(vitals_panel.anchor_right - vitals_panel.anchor_left, 0.205), "player status plate remains compact")
-	_check(weapon_panel.anchor_top == 0.855 and vigor_panel.anchor_top == 0.855, "firearm and Vigor quick groups sit above the bottom safe margin")
+	_check(is_equal_approx(weapon_panel.anchor_top, 0.855) and is_equal_approx(vigor_panel.anchor_top, 0.855), "firearm and Vigor quick groups sit above the bottom safe margin")
 	_check(weapon_panel.anchor_right < vigor_panel.anchor_left, "firearm and Vigor quick groups remain visually separate")
 	_check((ui.get("weapon_slot_buttons") as Array).size() == 2 and (ui.get("vigor_slot_buttons") as Array).size() == 2, "exactly two firearm and two Vigor quick slots are rendered")
 	_check((ui.get("weapon_slot_buttons") as Array)[0].custom_minimum_size.y == 34, "quick slots use compact tap targets instead of tall inventory cards")
