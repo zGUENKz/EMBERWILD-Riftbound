@@ -462,12 +462,6 @@ func _build_hud() -> void:
 	pause.pressed.connect(_toggle_pause_panel)
 	add_child(pause)
 
-	var test_button := _button("LAB",Vector2(30,18),BRASS)
-	test_button.name="TestButton"
-	test_button.visible=false
-	test_button.pressed.connect(_toggle_scenario_panel)
-	add_child(test_button)
-
 	var joystick := Control.new()
 	joystick.name="ThumbstickPreview"
 	joystick.set_script(load("res://ui_sandbox/hud_test_joystick.gd"))
@@ -708,6 +702,7 @@ func _build_scenario_tools() -> void:
 	test_button.offset_bottom = 20
 	test_button.add_theme_font_size_override("font_size", 6)
 	test_button.pressed.connect(_toggle_scenario_panel)
+	test_button.visible = false
 	add_child(test_button)
 	scenario_panel = _panel("ScenarioTools", Rect2(0.32, 0.15, 0.36, 0.55))
 	scenario_panel.visible = false
