@@ -729,7 +729,7 @@ func _run() -> void:
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
         _expect(roguelite.get("enemies").size() == 3, "First promenade patrol spawns three test enemies")
-        var live_room_composition: Array = model.call("get_room_encounter_composition", "combat_01")
+        var live_room_composition: Array = roguelite.get("run_model").call("get_room_encounter_composition", "combat_01")
         var spawned_role_match := true
         for role_index in range(mini(live_room_composition.size(), roguelite.get("enemies").size())):
             var expected_role: Dictionary = live_room_composition[role_index]
