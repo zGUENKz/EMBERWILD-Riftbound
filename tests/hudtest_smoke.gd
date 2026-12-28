@@ -37,6 +37,19 @@ func _run_checks() -> void:
 	_check(ui.get_node_or_null("InteractButton") is Button, "contextual interaction control exists")
 	_check(ui.get_node_or_null("FireButton") is Button, "primary FIRE control exists")
 	_check(ui.get_node_or_null("TestButton") is Button, "mock scenario drawer control exists")
+	var vitals_panel := ui.get_node("VitalsPanel") as Control
+	var weapon_panel := ui.get_node("WeaponLoadout") as Control
+	var vigor_panel := ui.get_node("VigorLoadout") as Control
+	var fire_button := ui.get_node("FireButton") as Control
+	var cast_button := ui.get_node("CastButton") as Control
+	var dodge_button := ui.get_node("DodgeButton") as Control
+	var melee_button := ui.get_node("MeleeButton") as Control
+	_check(is_equal_approx(vitals_panel.anchor_right - vitals_panel.anchor_left, 0.205), "player status plate uses the reduced compact width")
+	_check(weapon_panel.anchor_top >= 0.88 and vigor_panel.anchor_top >= 0.88, "firearm and Vigor quick slots are confined to the bottom edge")
+	_check(weapon_panel.anchor_right < vigor_panel.anchor_left, "firearm and Vigor quick-slot groups do not overlap")
+	_check(fire_button.anchor_left > 0.88 and cast_button.anchor_left < fire_button.anchor_left, "FIRE is primary in the right-thumb action cluster")
+	_check(dodge_button.anchor_top > cast_button.anchor_top and melee_button.anchor_left > dodge_button.anchor_left, "DODGE and MELEE occupy separate supporting positions")
+	_check(not bool((ui.get_node("InteractButton") as Control).visible), "context INTERACT is hidden until a target is available")
 
 	if player != null:
 		var start_position := player.global_position
