@@ -14,6 +14,7 @@ const VIGOR_PURPLE := Color("#7a57b8")
 var player: CharacterBody3D
 var camera: Camera3D
 var terminal: Node3D
+var enemy_target: Node3D
 var firearm_drop: Node3D
 var vigor_drop: Node3D
 var move_vector := Vector2.ZERO
@@ -58,6 +59,11 @@ func _process(delta: float) -> void:
 		var in_range := player.global_position.distance_to(terminal.global_position) < 3.0
 		if in_range != interact_ready:
 			interact_ready = in_range
+			_update_context_action()
+	if is_instance_valid(player) and is_instance_valid(enemy_target):
+		var enemy_in_range := player.global_position.distance_to(enemy_target.global_position) < 3.0
+		if enemy_in_range != enemy_actionable:
+			enemy_actionable = enemy_in_range
 			_update_context_action()
 	_update_nearby_pickup()
 	_update_cycle_progress()
@@ -128,6 +134,12 @@ func _build_world() -> void:
 	_add_box(terminal, "TerminalCap", Vector3(0, 1.68, 0), Vector3(1.08, 0.14, 0.78), BRASS)
 	_add_column(root, -4.5, -3.0)
 	_add_column(root, 4.5, -3.0)
+	enemy_target = Node3D.new()
+	enemy_target.name = "PreviewEnemyCombatPriority"
+	enemy_target.position = Vector3(0, 0, -1.0)
+	root.add_child(enemy_target)
+	_add_box(enemy_target, "EnemyBody", Vector3(0, 0.75, 0), Vector3(0.7, 1.5, 0.55), Color("#8f3832"))
+	_add_box(enemy_target, "EnemyArmor", Vector3(0, 1.15, 0.28), Vector3(0.78, 0.32, 0.12), BRASS)
 	firearm_drop = Node3D.new()
 	firearm_drop.name = "DroppedShotgun"
 	firearm_drop.position = Vector3(2.0, 0.12, 0.8)
@@ -509,7 +521,7 @@ func _update_nearby_pickup() -> void:
 	else:
 		is_empty = vigor_names.has("")
 	var control_name := "GUN" if nearby_drop_type == "firearm" else "VIGOR"
-	pickup_prompt.text = "%s  ·  %s" % [nearby_drop_name, "WALK CLOSER TO COLLECT" if is_empty else "HOLD %s TO REPLACE SELECTED" % control_name]
+	pickup_prompt.text = "%s  ·  %s" % [nearby_drop_name, "EMPTY SLOT — AUTO-COLLECT" if is_empty else "HOLD %s TO REPLACE SELECTED" % control_name]
 	pickup_prompt.visible = true
 	if is_empty:
 		_replace_selected_equipment(nearby_drop_type, nearby_drop_name)
