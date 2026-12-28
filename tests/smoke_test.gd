@@ -493,8 +493,7 @@ func _run() -> void:
         var bridge_names: Array[String] = []
         for bridge in room_link_bridges:
             bridge_names.append(str(bridge.name))
-        print("DEBUG: stage graph links = ", stage_graph_links)
-        print("DEBUG: generated room-link bridges = ", bridge_names)
+        _expect(room_link_bridges.size() == stage_graph_links.size(), "Every campaign graph edge has a physical room-link bridge")
         _expect(bridge_names.any(func(name: String) -> bool: return name.contains("checkpoint") and name.contains("elite")), "The SAFE approach has a physical room-link bridge")
         _expect(bridge_names.any(func(name: String) -> bool: return name.contains("checkpoint") and name.contains("guardian")), "The Guardian approach has a physical room-link bridge")
         _expect(room_link_bridges.all(func(bridge: Node) -> bool: return bridge.get_children().any(func(child: Node) -> bool: return child is CollisionShape3D)), "Every room-link bridge has a matching collision shape")
