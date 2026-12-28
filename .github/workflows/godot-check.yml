@@ -19,6 +19,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install pinned Edgar.Godot runtime add-on
+        run: bash scripts/install-edgar-godot.sh
+
       - name: Download Godot 4.8 stable
         run: |
           curl --fail --location --retry 3 \
