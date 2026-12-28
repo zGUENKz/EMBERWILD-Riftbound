@@ -34,7 +34,7 @@ After local installation, reopen the project in Godot 4.8 and confirm **Edgar.Go
 The first runtime integration is deliberately bounded:
 
 - `EmberRogueliteRun` remains authoritative for run seeds, room identities, graph topology, stage progression, SAFE/Guardian rules, merchant and miniboss assignment, loot, encounters and save data.
-- `EmberRogueliteEdgarLayout` passes that existing room graph and a four-door square room template to Edgar.Godot.
+- `EmberRogueliteEdgarLayout` builds a deterministic spanning tree from the authoritative room graph, inserts two-door passage nodes, and supplies three four-door chamber templates plus one passage template to Edgar.Godot.
 - The existing map seed (combined with the stage index and normalized to Edgar's 32-bit seed input) drives deterministic spatial placement.
 - Edgar's room and passage bounds are mapped to the game's XZ plane. Gameplay shortcut edges not included in the spanning tree remain active and are rendered as secondary connectors. The existing 3D stage builder continues to render floors, landmarks, encounter regions and loot.
 - If the add-on is unavailable or returns an invalid/overlapping layout, the previous deterministic placement algorithm remains as a safe fallback.
