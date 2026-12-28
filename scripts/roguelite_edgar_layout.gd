@@ -25,11 +25,17 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             return {}
         nodes[room_id] = {"edgar_layer": 0, "is_corridor_room": false}
 
+    # Edgar solves a spanning tree of the authoritative campaign graph. Extra
+    # gameplay shortcuts are preserved and rendered as secondary connectors.
+    var layout_links := _build_spanning_tree(room_ids, corridor_links)
+    if layout_links.size() != room_ids.size() - 1:
+        return {}
+
     var edges: Array[Dictionary] = []
     var corridor_connections: Dictionary = {}
     var edge_keys: Dictionary = {}
-    for link_index in range(corridor_links.size()):
-        var link_value: Variant = corridor_links[link_index]
+    for link_index in range(layout_links.size()):
+        var link_value: Variant = layout_links[link_index]
         if not link_value is Array or link_value.size() != 2:
             return {}
         var from_room := str(link_value[0])
@@ -129,9 +135,9 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             centers[room_id] = world_center
             sizes[room_id] = world_size
 
-    if centers.size() != room_ids.size() or corridor_placements.size() != corridor_links.size():
+    if centers.size() != room_ids.size() or corridor_placements.size() != layout_links.size():
         push_warning("EDGAR_DIAG placement counts centers=%d/%d corridors=%d/%d generated=%s" % [
-            centers.size(), room_ids.size(), corridor_placements.size(), corridor_links.size(),
+            centers.size(), room_ids.size(), corridor_placements.size(), layout_links.size(),
             str(generated_rooms.map(func(item: Dictionary) -> String: return str(item.get("room", "?"))))
         ])
         return {}
@@ -159,9 +165,40 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         "centers": centers,
         "room_sizes": sizes,
         "corridor_placements": corridor_placements,
+        "layout_links": layout_links,
         "seed": edgar_seed,
         "backend": str(generator.call("get_backend"))
     }
+
+
+static func _build_spanning_tree(room_ids: Array, corridor_links: Array) -> Array:
+    var adjacency: Dictionary = {}
+    for room_value in room_ids:
+        adjacency[str(room_value)] = []
+    for link_value in corridor_links:
+        if not link_value is Array or link_value.size() != 2:
+            return []
+        var from_room := str(link_value[0])
+        var to_room := str(link_value[1])
+        if not adjacency.has(from_room) or not adjacency.has(to_room):
+            return []
+        adjacency[from_room].append(to_room)
+        adjacency[to_room].append(from_room)
+
+    var start_room := "entrance" if adjacency.has("entrance") else str(room_ids[0])
+    var pending: Array[String] = [start_room]
+    var visited: Dictionary = {start_room: true}
+    var tree: Array = []
+    while not pending.is_empty():
+        var current := pending.pop_front()
+        for neighbor_value in adjacency[current]:
+            var neighbor := str(neighbor_value)
+            if visited.has(neighbor):
+                continue
+            visited[neighbor] = true
+            pending.append(neighbor)
+            tree.append([current, neighbor])
+    return tree if visited.size() == room_ids.size() else []
 
 
 static func _room_template_square() -> Dictionary:
