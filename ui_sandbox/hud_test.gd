@@ -296,28 +296,28 @@ func _build_canvas() -> void:
 	var bottom_shade := ColorRect.new()
 	bottom_shade.name = "BottomHudShade"
 	bottom_shade.color = Color(0.015, 0.035, 0.045, 0.46)
-	bottom_shade.anchor_top = 0.84
+	bottom_shade.anchor_top = 0.83
 	bottom_shade.anchor_right = 1.0
 	bottom_shade.anchor_bottom = 1.0
 	bottom_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom_shade)
 
 func _build_hud() -> void:
-	# TOP EDGE: compact status, location and weapon information. Keep the centre clear.
-	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.205, 0.135))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
-	_content(vitals).add_child(row)
-	var portrait := _panel("PortraitFrame", Rect2(), row)
-	portrait.custom_minimum_size = Vector2(27, 32)
-	var portrait_mark := _label("✦", 14, RED)
-	portrait_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	portrait_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_content(portrait).add_child(portrait_mark)
+	# HADES-INSPIRED INFORMATION HIERARCHY: only essential status at the top edge.
+	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.205, 0.12))
+	var vitals_style := StyleBoxFlat.new()
+	vitals_style.bg_color = Color(0.035, 0.075, 0.08, 0.78)
+	vitals_style.border_color = Color(BRASS, 0.72)
+	vitals_style.set_border_width_all(1)
+	vitals_style.set_corner_radius_all(5)
+	vitals_style.content_margin_left = 7
+	vitals_style.content_margin_right = 7
+	vitals_style.content_margin_top = 4
+	vitals_style.content_margin_bottom = 4
+	vitals.add_theme_stylebox_override("panel", vitals_style)
 	var stats := VBoxContainer.new()
-	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_theme_constant_override("separation", 1)
-	row.add_child(stats)
+	_content(vitals).add_child(stats)
 	var name_row := HBoxContainer.new()
 	name_row.add_child(_label("PATHFINDER", 7, IVORY))
 	var name_spacer := Control.new()
@@ -337,13 +337,32 @@ func _build_hud() -> void:
 	var zone := _label("CLOUDREACH  /  THE GRAND SPIRE", 8, IVORY)
 	zone.anchor_left = 0.29
 	zone.anchor_right = 0.68
-	zone.anchor_top = 0.035
-	zone.anchor_bottom = 0.105
+	zone.anchor_top = 0.025
+	zone.anchor_bottom = 0.075
 	zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zone.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(zone)
+	var objective := _label("REACH THE GRAND SPIRE  ·  FIND THE LOST SIGNAL", 5, MUTED)
+	objective.anchor_left = 0.29
+	objective.anchor_right = 0.68
+	objective.anchor_top = 0.075
+	objective.anchor_bottom = 0.115
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(objective)
 
-	var ammo_panel := _panel("AmmoPanel", Rect2(0.765, 0.035, 0.115, 0.135))
+	# AMMO is a compact readout, not a second large inventory panel.
+	var ammo_panel := _panel("AmmoPanel", Rect2(0.765, 0.035, 0.108, 0.115))
+	var ammo_style := StyleBoxFlat.new()
+	ammo_style.bg_color = Color(0.035, 0.075, 0.08, 0.78)
+	ammo_style.border_color = Color(BRASS, 0.72)
+	ammo_style.set_border_width_all(1)
+	ammo_style.set_corner_radius_all(5)
+	ammo_style.content_margin_left = 5
+	ammo_style.content_margin_right = 5
+	ammo_style.content_margin_top = 3
+	ammo_style.content_margin_bottom = 3
+	ammo_panel.add_theme_stylebox_override("panel", ammo_style)
 	ammo_weapon_label = _label("", 5, BRASS)
 	ammo_weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content(ammo_panel).add_child(ammo_weapon_label)
@@ -356,7 +375,17 @@ func _build_hud() -> void:
 	reload_button.pressed.connect(_reload_preview)
 	_content(ammo_panel).add_child(reload_button)
 
-	var map := _panel("MinimapPanel", Rect2(0.89, 0.035, 0.092, 0.17))
+	var map := _panel("MinimapPanel", Rect2(0.89, 0.035, 0.092, 0.145))
+	var map_style := StyleBoxFlat.new()
+	map_style.bg_color = Color(0.035, 0.075, 0.08, 0.72)
+	map_style.border_color = Color(TEAL, 0.68)
+	map_style.set_border_width_all(1)
+	map_style.set_corner_radius_all(5)
+	map_style.content_margin_left = 3
+	map_style.content_margin_right = 3
+	map_style.content_margin_top = 3
+	map_style.content_margin_bottom = 3
+	map.add_theme_stylebox_override("panel", map_style)
 	var compass := _label("N", 6, BRASS)
 	compass.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content(map).add_child(compass)
@@ -378,62 +407,89 @@ func _build_hud() -> void:
 	pause.pressed.connect(_toggle_pause_panel)
 	add_child(pause)
 
-	# LEFT THUMB ZONE: joystick stays isolated from the quick slots.
+	# LEFT THUMB ZONE: isolated movement control with a clear safe margin.
 	var joystick := Control.new()
 	joystick.name = "ThumbstickPreview"
 	joystick.set_script(load("res://ui_sandbox/hud_test_joystick.gd"))
-	joystick.anchor_left = 0.025
-	joystick.anchor_right = 0.025
-	joystick.anchor_top = 0.755
-	joystick.anchor_bottom = 0.755
-	joystick.offset_right = 82
-	joystick.offset_bottom = 82
+	joystick.anchor_left = 0.035
+	joystick.anchor_right = 0.035
+	joystick.anchor_top = 0.765
+	joystick.anchor_bottom = 0.765
+	joystick.offset_right = 78
+	joystick.offset_bottom = 78
 	add_child(joystick)
 	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
 
-	# LOW-CENTRE: four compact, always-visible slots; no oversized shared inventory tray.
-	var weapon_panel := _panel("WeaponLoadout", Rect2(0.285, 0.885, 0.175, 0.095))
+	# LOADOUTS: four individual quick slots, no large framed trays or clipped content.
+	var weapon_group := Control.new()
+	weapon_group.name = "WeaponLoadout"
+	weapon_group.anchor_left = 0.275
+	weapon_group.anchor_right = 0.445
+	weapon_group.anchor_top = 0.855
+	weapon_group.anchor_bottom = 0.975
+	add_child(weapon_group)
 	weapon_collection_label = _label("FIREARMS", 5, BRASS)
-	_content(weapon_panel).add_child(weapon_collection_label)
+	weapon_collection_label.anchor_right = 1.0
+	weapon_collection_label.anchor_bottom = 0.25
+	weapon_group.add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
-	weapon_row.add_theme_constant_override("separation", 3)
-	_content(weapon_panel).add_child(weapon_row)
+	weapon_row.anchor_top = 0.27
+	weapon_row.anchor_right = 1.0
+	weapon_row.anchor_bottom = 1.0
+	weapon_row.add_theme_constant_override("separation", 4)
+	weapon_group.add_child(weapon_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 25), BRASS)
-		slot.add_theme_font_size_override("font_size", 6)
+		var slot := _quick_slot(BRASS)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
 
-	var vigor_panel := _panel("VigorLoadout", Rect2(0.47, 0.885, 0.175, 0.095))
+	var vigor_group := Control.new()
+	vigor_group.name = "VigorLoadout"
+	vigor_group.anchor_left = 0.455
+	vigor_group.anchor_right = 0.625
+	vigor_group.anchor_top = 0.855
+	vigor_group.anchor_bottom = 0.975
+	add_child(vigor_group)
 	vigor_collection_label = _label("VIGORS", 5, RIFT)
-	_content(vigor_panel).add_child(vigor_collection_label)
+	vigor_collection_label.anchor_right = 1.0
+	vigor_collection_label.anchor_bottom = 0.25
+	vigor_group.add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
-	vigor_row.add_theme_constant_override("separation", 3)
-	_content(vigor_panel).add_child(vigor_row)
+	vigor_row.anchor_top = 0.27
+	vigor_row.anchor_right = 1.0
+	vigor_row.anchor_bottom = 1.0
+	vigor_row.add_theme_constant_override("separation", 4)
+	vigor_group.add_child(vigor_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 25), RIFT)
-		slot.add_theme_font_size_override("font_size", 6)
+		var slot := _quick_slot(RIFT)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
 		vigor_row.add_child(slot)
 		vigor_slot_buttons.append(slot)
 	vigor_state_label = _label("", 5, MUTED)
-	_content(vigor_panel).add_child(vigor_state_label)
+	vigor_state_label.anchor_left = 0.455
+	vigor_state_label.anchor_right = 0.625
+	vigor_state_label.anchor_top = 0.825
+	vigor_state_label.anchor_bottom = 0.855
+	vigor_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(vigor_state_label)
 
-	# RIGHT THUMB ZONE: FIRE is primary; support actions form a separated arc.
-	var fire := _action_button("FIRE", Vector2(50, 50), RED, Vector2(0.91, 0.80))
+	# RIGHT THUMB ZONE: MOBA-style primary attack and a spaced supporting action arc.
+	var fire := _action_button("FIRE", Vector2(58, 58), RED, Vector2(0.91, 0.80))
 	fire.pressed.connect(_fire_weapon)
-	var cast := _action_button("CAST", Vector2(39, 39), RIFT, Vector2(0.805, 0.705))
+	var cast := _action_button("CAST", Vector2(43, 43), RIFT, Vector2(0.805, 0.735))
 	cast.pressed.connect(_cast_vigor)
-	var dodge := _action_button("DODGE", Vector2(37, 37), TEAL, Vector2(0.805, 0.895))
+	var dodge := _action_button("DODGE", Vector2(41, 41), TEAL, Vector2(0.805, 0.90))
 	dodge.pressed.connect(func() -> void: _show_toast("DODGE  ·  INPUT PREVIEW"))
-	var melee := _action_button("MELEE", Vector2(36, 36), BRASS, Vector2(0.91, 0.94))
+	var melee := _action_button("MELEE", Vector2(40, 40), BRASS, Vector2(0.91, 0.945))
 	melee.name = "MeleeButton"
 	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
 
-	# Context action appears near the interaction target, only while it is available.
+	# Contextual interaction is anchored near the world target and hidden otherwise.
 	interact_button = _button("INTERACT", Vector2(68, 20), TEAL)
 	interact_button.name = "InteractButton"
 	interact_button.anchor_left = 0.52
@@ -451,7 +507,7 @@ func _build_hud() -> void:
 	pickup_hint.anchor_left = 0.25
 	pickup_hint.anchor_right = 0.70
 	pickup_hint.anchor_top = 0.78
-	pickup_hint.anchor_bottom = 0.84
+	pickup_hint.anchor_bottom = 0.82
 	pickup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pickup_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pickup_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -467,6 +523,30 @@ func _build_hud() -> void:
 	add_child(status_label)
 	toast_timer = _timer(2.2)
 	toast_timer.timeout.connect(func() -> void: status_label.text = "")
+
+func _quick_slot(edge: Color) -> Button:
+	var slot := _button("", Vector2(0, 34), edge)
+	slot.add_theme_font_size_override("font_size", 6)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.075, 0.08, 0.84)
+	normal.border_color = Color(edge, 0.78)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(5)
+	normal.content_margin_left = 3
+	normal.content_margin_right = 3
+	normal.content_margin_top = 2
+	normal.content_margin_bottom = 2
+	var active := normal.duplicate() as StyleBoxFlat
+	active.bg_color = Color(edge, 0.22)
+	active.border_color = edge.lightened(0.2)
+	active.set_border_width_all(2)
+	slot.add_theme_stylebox_override("normal", normal)
+	slot.add_theme_stylebox_override("hover", active)
+	slot.add_theme_stylebox_override("pressed", active)
+	slot.add_theme_stylebox_override("focus", normal)
+	slot.set_meta("slot_normal", normal)
+	slot.set_meta("slot_active", active)
+	return slot
 
 func _action_button(value: String, minimum: Vector2, edge: Color, anchor: Vector2) -> Button:
 	var b := _button(value, minimum, edge)
@@ -622,8 +702,10 @@ func _refresh_all() -> void:
 	for i in range(2):
 		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
 		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
-		weapon_slot_buttons[i].text = ("● " if i == selected_weapon else "") + str(i + 1) + " " + _slot_label(weapon_name)
-		vigor_slot_buttons[i].text = ("● " if i == selected_vigor else "") + str(i + 1) + " " + _slot_label(vigor_name)
+		weapon_slot_buttons[i].text = ("◆ " if i == selected_weapon else "") + str(i + 1) + "\n" + _slot_label(weapon_name)
+		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else "") + str(i + 1) + "\n" + _slot_label(vigor_name)
+		weapon_slot_buttons[i].add_theme_stylebox_override("normal", weapon_slot_buttons[i].get_meta("slot_active") if i == selected_weapon else weapon_slot_buttons[i].get_meta("slot_normal"))
+		vigor_slot_buttons[i].add_theme_stylebox_override("normal", vigor_slot_buttons[i].get_meta("slot_active") if i == selected_vigor else vigor_slot_buttons[i].get_meta("slot_normal"))
 	_refresh_vigor_status()
 	_refresh_pickup_hint()
 
