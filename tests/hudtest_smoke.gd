@@ -64,6 +64,19 @@ func _run_checks() -> void:
 	_check((ui.get_node("ThumbstickPreview") as Control).custom_minimum_size.x >= 112, "movement joystick has a thumb-sized touch area")
 	_check(not ui.find_child("SwitchButton", true, false) is Button, "no additional switch action is introduced")
 	_check(not bool((ui.get_node("InteractButton") as Control).visible), "context INTERACT is hidden until a target is available")
+	var combat_buttons: Array[Control] = [fire_button, cast_button, dodge_button, melee_button]
+	_check(combat_buttons.size() == 4, "HUD renders exactly four combat action targets")
+	for i in range(combat_buttons.size()):
+		for j in range(i + 1, combat_buttons.size()):
+			var a := combat_buttons[i]
+			var b := combat_buttons[j]
+			var rect_a := Rect2(Vector2(a.anchor_left * 480.0 + a.offset_left, a.anchor_top * 270.0 + a.offset_top), Vector2(a.offset_right - a.offset_left, a.offset_bottom - a.offset_top))
+			var rect_b := Rect2(Vector2(b.anchor_left * 480.0 + b.offset_left, b.anchor_top * 270.0 + b.offset_top), Vector2(b.offset_right - b.offset_left, b.offset_bottom - b.offset_top))
+			_check(not rect_a.intersects(rect_b), "combat action touch targets do not overlap")
+	var stick_control := ui.get_node("ThumbstickPreview") as Control
+	var stick_rect := Rect2(Vector2(stick_control.anchor_left * 480.0 + stick_control.offset_left, stick_control.anchor_top * 270.0 + stick_control.offset_top), Vector2(112, 112))
+	var weapon_rect := Rect2(Vector2(weapon_panel.anchor_left * 480.0, weapon_panel.anchor_top * 270.0), Vector2((weapon_panel.anchor_right - weapon_panel.anchor_left) * 480.0, (weapon_panel.anchor_bottom - weapon_panel.anchor_top) * 270.0))
+	_check(not stick_rect.intersects(weapon_rect), "left-thumb joystick does not collide with firearm slots")
 
 	if player != null:
 		var start_position := player.global_position
