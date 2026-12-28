@@ -3,6 +3,7 @@ class_name EmberRogueliteRun
 
 # Campaign state is split into transient run state and deliberate safe-point saves.
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
+const EdgarLayout = preload("res://scripts/roguelite_edgar_layout.gd")
 const ROOM_IDS := StageData.ROOM_IDS
 const SHOP_SOCKETS := StageData.SHOP_SOCKETS
 const MINIBOSS_ROOMS := StageData.MINIBOSS_ROOMS
@@ -17,6 +18,7 @@ var rooms: Array[Dictionary] = []
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
 var corridor_links: Array = []
+var layout_backend := "fallback"
 var layout_variant: int = 0
 var current_room_id: String = "entrance"
 var merchant_room_id: String = ""
@@ -182,6 +184,22 @@ func _build_stage_graph() -> void:
         for linked_room in graph[room_id]:
             if room_id < str(linked_room):
                 corridor_links.append([room_id, str(linked_room)])
+
+    # Edgar owns spatial placement only. The campaign graph, room identities,
+    # SAFE/Guardian rules and progression remain defined by this run model.
+    var edgar_layout := EdgarLayout.generate(
+        ROOM_IDS,
+        corridor_links,
+        map_seed_value ^ (0xED6A + stage_index * 7919)
+    )
+    if not edgar_layout.is_empty():
+        room_centers = edgar_layout["centers"].duplicate(true)
+        room_sizes = edgar_layout["room_sizes"].duplicate(true)
+        layout_backend = "edgar"
+    else:
+        # Keep the established deterministic layout as a safe fallback if the
+        # add-on is missing or rejects a future graph/template combination.
+        layout_backend = "fallback"
 
 func _connect_rooms(graph: Dictionary, room_a: String, room_b: String) -> void:
     if not graph.has(room_a) or not graph.has(room_b):
