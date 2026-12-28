@@ -45,7 +45,7 @@ try {
         throw "The extracted add-on version does not match the pinned v$Version release."
     }
 
-    New-Item -ItemType Directory -Path (Split-Path -Parent $Target) -Force | Out-Null
+    New-Item -ItemType Directory -Path $Target -Force | Out-Null
     Copy-Item -Path (Join-Path $PluginConfig.Directory.FullName "*") -Destination $Target -Recurse -Force
     Write-Host "Installed Godot AI v$Version to addons/godot_ai."
     Write-Host ""
