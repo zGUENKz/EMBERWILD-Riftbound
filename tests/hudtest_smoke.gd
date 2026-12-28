@@ -30,7 +30,7 @@ func _run_checks() -> void:
 	_check(ui.find_child("WeaponSwitchButton", true, false) is Button, "compact firearm switch / hold-to-replace control exists")
 	_check(ui.find_child("VigorSwitchButton", true, false) is Button, "compact Vigor switch / hold-to-replace control exists")
 	_check(ui.find_child("MeleeButton", true, false) is Button, "melee attack action button remains available")
-	_check(not str(ui.get_node("WeaponLoadout").get_children()).contains("MELEE"), "melee is not a firearm loadout item")
+	_check(not ui.get("weapons").has("MELEE") and not ui.get("weapons").has("Melee"), "melee is not listed as an equipped firearm")
 	_check(ui.get_node_or_null("ThumbstickPreview") is Control, "isolated touch joystick exists")
 	_check(ui.get_node_or_null("InteractButton") is Button, "contextual interaction control exists")
 	_check(ui.get_node_or_null("FireButton") is Button, "primary FIRE control exists")
