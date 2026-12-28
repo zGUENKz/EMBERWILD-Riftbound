@@ -110,7 +110,7 @@ jobs:
       - name: Run HUDTEST runtime, interaction and rendered-frame checks
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
-        run: xvfb-run -a godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tests/hudtest_runtime_test.gd
+        run: xvfb-run -a godot --audio-driver Dummy --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tests/hudtest_runtime_test.gd
 
       - name: Export standalone HUDTEST APK
         env:
