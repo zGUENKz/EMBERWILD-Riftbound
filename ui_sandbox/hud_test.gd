@@ -304,6 +304,7 @@ func _build_canvas() -> void:
 
 func _build_hud() -> void:
 	# HADES-INSPIRED INFORMATION HIERARCHY: only essential status at the top edge.
+	# Layout review build: compact quick slots and safe-area spacing are under validation.
 	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.205, 0.12))
 	var vitals_style := StyleBoxFlat.new()
 	vitals_style.bg_color = Color(0.035, 0.075, 0.08, 0.78)
