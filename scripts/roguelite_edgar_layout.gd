@@ -6,8 +6,7 @@ class_name EmberRogueliteEdgarLayout
 
 const EDGAR_GENERATOR_PATH := "res://addons/edgar.godot/kernel/edgar_godot_generator.gd"
 const ROOM_HALF_EXTENT := 12
-const CORRIDOR_HALF_WIDTH := 3
-const CORRIDOR_HALF_LENGTH := 12
+const CORRIDOR_HALF_EXTENT := 3
 const WORLD_UNITS_PER_GRID := 1.0
 const ROOM_TEMPLATE_NAME := "emberwild_room_24"
 const CORRIDOR_TEMPLATE_NAME := "emberwild_corridor_24"
@@ -56,7 +55,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         {ROOM_TEMPLATE_NAME: _room_template()},
         {CORRIDOR_TEMPLATE_NAME: _corridor_template()}
     ]
-    var generator_value: Variant = generator_script.call("cons", nodes, edges, layers, 0, 0, 0)
+    var generator_value: Variant = generator_script.call("cons", nodes, edges, layers, 1, 0, 0)
     if not generator_value is RefCounted:
         return {}
     var generator: RefCounted = generator_value
@@ -178,23 +177,22 @@ static func _room_template() -> Dictionary:
             [Vector2i(2, extent), Vector2i(-2, extent)],
             [Vector2i(-extent, 2), Vector2i(-extent, -2)]
         ],
-        "transformations": [0, 1, 2, 3, 4, 5, 6, 7]
+        "transformations": [0]
     }
 
 
 static func _corridor_template() -> Dictionary:
-    var half_width := CORRIDOR_HALF_WIDTH
-    var half_length := CORRIDOR_HALF_LENGTH
+    var extent := CORRIDOR_HALF_EXTENT
     return {
         "boundary": [
-            Vector2i(-half_width, -half_length),
-            Vector2i(half_width, -half_length),
-            Vector2i(half_width, half_length),
-            Vector2i(-half_width, half_length)
+            Vector2i(-extent, -extent),
+            Vector2i(extent, -extent),
+            Vector2i(extent, extent),
+            Vector2i(-extent, extent)
         ],
         "doors": [
-            [Vector2i(-2, -half_length), Vector2i(2, -half_length)],
-            [Vector2i(2, half_length), Vector2i(-2, half_length)]
+            [Vector2i(-extent, -1), Vector2i(-extent, 1)],
+            [Vector2i(extent, 1), Vector2i(extent, -1)]
         ],
-        "transformations": [0, 1, 2, 3, 4, 5, 6, 7]
+        "transformations": [0, 1]
     }
