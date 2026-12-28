@@ -448,7 +448,11 @@ func _update_attack_telegraph() -> void:
     if is_instance_valid(attack_telegraph):
         attack_telegraph.visible = (pending_attack_kind == "ranged" or pending_attack_kind == "possessed_ranged") and attack_windup > 0.0
     if (pending_attack_kind == "ranged" or pending_attack_kind == "possessed_ranged") and attack_windup > 0.0 and is_instance_valid(attack_telegraph):
-        var aim := pending_attack_direction if pending_attack_kind == "possessed_ranged" else target.global_position - global_position
+        var aim := target.global_position - global_position
+        if pending_attack_kind == "possessed_ranged":
+            var rival := _find_nearest_rival()
+            if is_instance_valid(rival):
+                aim = rival.global_position - global_position
         aim.y = 0.0
         if aim.length() > 0.01:
             attack_telegraph.rotation.y = 0.0
