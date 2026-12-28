@@ -190,7 +190,7 @@ static func _build_spanning_tree(room_ids: Array, corridor_links: Array) -> Arra
     var visited: Dictionary = {start_room: true}
     var tree: Array = []
     while not pending.is_empty():
-        var current := pending.pop_front()
+        var current: String = pending.pop_front()
         for neighbor_value in adjacency[current]:
             var neighbor := str(neighbor_value)
             if visited.has(neighbor):
