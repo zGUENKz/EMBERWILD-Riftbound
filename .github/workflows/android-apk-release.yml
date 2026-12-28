@@ -21,6 +21,9 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Install pinned Edgar.Godot runtime add-on
+        run: bash scripts/install-edgar-godot.sh
+
       - name: Read game version
         id: version
         shell: bash
