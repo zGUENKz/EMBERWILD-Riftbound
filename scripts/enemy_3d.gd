@@ -498,8 +498,13 @@ func apply_burning(duration: float) -> void:
     burn_tick = minf(burn_tick, 0.15) if burn_tick > 0.0 else 0.15
 
 func apply_possession(duration: float) -> bool:
-    if is_boss or is_miniboss:
+    if is_boss or is_miniboss or duration <= 0.0:
         return false
+    # Taking control interrupts the hostile's previous attack commitment.
+    # Otherwise a frozen windup could resume and strike after possession ends.
+    _hide_attack_telegraph()
+    vigor_cast_pending = false
+    vigor_cast_windup = 0.0
     possessed_time = maxf(possessed_time, duration)
     return true
 
