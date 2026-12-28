@@ -230,29 +230,26 @@ func _build_world() -> void:
         _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(room_size.x + 0.2, 0.07, room_size.y + 0.2), Color("#a7804a"), false)
         _room_landmark(room_id, center)
 
-    for link in run_model.call("get_corridor_links"):
-        var from_center: Vector3 = room_centers[link[0]]
-        var to_center: Vector3 = room_centers[link[1]]
-        var offset := to_center - from_center
-        var length := Vector2(offset.x, offset.z).length()
-        var midpoint := (from_center + to_center) * 0.5
-        var corridor := StaticBody3D.new()
-        corridor.name = "Marble corridor %s to %s" % [link[0], link[1]]
-        corridor.position = midpoint + Vector3(0, -0.36, 0)
-        corridor.rotation.y = atan2(offset.x, offset.z)
-        world_root.add_child(corridor)
-        var mesh_node := MeshInstance3D.new()
-        var mesh := BoxMesh.new()
-        mesh.size = Vector3(14.0, 0.72, length + 3.0)
-        mesh_node.mesh = mesh
-        mesh_node.material_override = _material(Color("#a99e89"), 0.72)
-        corridor.add_child(mesh_node)
-        var collision := CollisionShape3D.new()
-        var shape := BoxShape3D.new()
-        shape.size = mesh.size
-        collision.shape = shape
-        corridor.add_child(collision)
-        _box("Corridor brass inlay", midpoint + Vector3(0, 0.035, 0), Vector3(0.18, 0.06, length), Color("#c49a5b"), false)
+    var generated_corridors: Array = run_model.get("corridor_placements")
+    if not generated_corridors.is_empty():
+        for corridor_data in generated_corridors:
+            _build_corridor_piece(
+                str(corridor_data.get("id", "Generated corridor")),
+                corridor_data.get("center", Vector3.ZERO),
+                corridor_data.get("size", Vector2(6.0, 24.0))
+            )
+    else:
+        for link in run_model.call("get_corridor_links"):
+            var from_center: Vector3 = room_centers[link[0]]
+            var to_center: Vector3 = room_centers[link[1]]
+            var offset := to_center - from_center
+            var length := Vector2(offset.x, offset.z).length()
+            var midpoint := (from_center + to_center) * 0.5
+            _build_corridor_piece(
+                "Marble corridor %s to %s" % [link[0], link[1]],
+                midpoint,
+                Vector2(14.0, length + 3.0)
+            )
 
     # The Rift aperture follows the generated Guardian room instead of a fixed world coordinate.
     var rift_center: Vector3 = room_centers["guardian"] + Vector3(0, 0, -8.0)
@@ -269,6 +266,34 @@ func _build_world() -> void:
 
     _populate_procedural_room_cover()
     _populate_stage_loot()
+
+
+func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: Vector2) -> void:
+    var corridor := StaticBody3D.new()
+    corridor.name = "Marble corridor " + corridor_name
+    corridor.position = center + Vector3(0, -0.36, 0)
+    world_root.add_child(corridor)
+
+    var mesh_node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(dimensions.x, 0.72, dimensions.y)
+    mesh_node.mesh = mesh
+    mesh_node.material_override = _material(Color("#a99e89"), 0.72)
+    corridor.add_child(mesh_node)
+
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = mesh.size
+    collision.shape = shape
+    corridor.add_child(collision)
+
+    var inlay := MeshInstance3D.new()
+    var inlay_mesh := BoxMesh.new()
+    inlay_mesh.size = Vector3(dimensions.x, 0.06, 0.18) if dimensions.x > dimensions.y else Vector3(0.18, 0.06, dimensions.y)
+    inlay_mesh.material = _material(Color("#c49a5b"), 0.48)
+    inlay.mesh = inlay_mesh
+    inlay.position = Vector3(0, 0.395, 0)
+    corridor.add_child(inlay)
 
 func _populate_procedural_room_cover() -> void:
     # Stable per-room streams keep obstacle placement independent from loot/enemy RNG.
