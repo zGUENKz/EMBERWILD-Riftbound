@@ -479,15 +479,15 @@ func _build_hud() -> void:
 	weapon_group.name="WeaponLoadout"
 	weapon_group.anchor_left=0.295
 	weapon_group.anchor_right=0.485
-	weapon_group.anchor_top=0.765
+	weapon_group.anchor_top=0.75
 	weapon_group.anchor_bottom=0.965
 	add_child(weapon_group)
 	weapon_collection_label=_label("FIREARMS",7,BRASS)
 	weapon_collection_label.anchor_right=1.0
-	weapon_collection_label.anchor_bottom=0.19
+	weapon_collection_label.anchor_bottom=0.15
 	weapon_group.add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
-	weapon_row.anchor_top=0.22
+	weapon_row.anchor_top=0.15
 	weapon_row.anchor_right=1.0
 	weapon_row.anchor_bottom=1.0
 	weapon_row.add_theme_constant_override("separation",5)
@@ -505,15 +505,15 @@ func _build_hud() -> void:
 	vigor_group.name="VigorLoadout"
 	vigor_group.anchor_left=0.505
 	vigor_group.anchor_right=0.695
-	vigor_group.anchor_top=0.765
+	vigor_group.anchor_top=0.75
 	vigor_group.anchor_bottom=0.965
 	add_child(vigor_group)
 	vigor_collection_label=_label("VIGORS",7,RIFT)
 	vigor_collection_label.anchor_right=1.0
-	vigor_collection_label.anchor_bottom=0.19
+	vigor_collection_label.anchor_bottom=0.15
 	vigor_group.add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
-	vigor_row.anchor_top=0.22
+	vigor_row.anchor_top=0.15
 	vigor_row.anchor_right=1.0
 	vigor_row.anchor_bottom=1.0
 	vigor_row.add_theme_constant_override("separation",5)
@@ -530,23 +530,24 @@ func _build_hud() -> void:
 	vigor_state_label=_label("",6,RIFT)
 	vigor_state_label.anchor_left=0.505
 	vigor_state_label.anchor_right=0.695
-	vigor_state_label.anchor_top=0.735
-	vigor_state_label.anchor_bottom=0.765
+	vigor_state_label.anchor_top=0.715
+	vigor_state_label.anchor_bottom=0.75
 	vigor_state_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	add_child(vigor_state_label)
 	ammo_weapon_label=_label("",6,BRASS)
 	ammo_weapon_label.anchor_left=0.295
 	ammo_weapon_label.anchor_right=0.485
 	ammo_weapon_label.anchor_top=0.715
-	ammo_weapon_label.anchor_bottom=0.74
+	ammo_weapon_label.anchor_bottom=0.75
 	ammo_weapon_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	add_child(ammo_weapon_label)
 	ammo_label=_label("",7,IVORY)
 	ammo_label.anchor_left=0.295
 	ammo_label.anchor_right=0.485
-	ammo_label.anchor_top=0.74
-	ammo_label.anchor_bottom=0.765
+	ammo_label.anchor_top=0.715
+	ammo_label.anchor_bottom=0.75
 	ammo_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	ammo_label.visible=false
 	add_child(ammo_label)
 
 	var fire := _action_button("FIRE",Vector2(72,72),RED,Vector2(0.89,0.61),"fire")
@@ -563,8 +564,8 @@ func _build_hud() -> void:
 	interact_button.name="InteractButton"
 	interact_button.anchor_left=0.52
 	interact_button.anchor_right=0.52
-	interact_button.anchor_top=0.61
-	interact_button.anchor_bottom=0.61
+	interact_button.anchor_top=0.56
+	interact_button.anchor_bottom=0.56
 	interact_button.offset_left=-52
 	interact_button.offset_right=52
 	interact_button.offset_top=-18
@@ -576,8 +577,8 @@ func _build_hud() -> void:
 	pickup_hint=_label("",7,BRASS)
 	pickup_hint.anchor_left=0.285
 	pickup_hint.anchor_right=0.715
-	pickup_hint.anchor_top=0.675
-	pickup_hint.anchor_bottom=0.715
+	pickup_hint.anchor_top=0.66
+	pickup_hint.anchor_bottom=0.70
 	pickup_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	pickup_hint.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	pickup_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -806,7 +807,8 @@ func _refresh_all() -> void:
 	shield_label.text="SHIELD  %03d / %03d" % [shield,max_shield]
 	health_bar.value=float(health)/float(max_health)*100.0
 	shield_bar.value=float(shield)/float(max_shield)*100.0
-	ammo_weapon_label.text=weapons[selected_weapon] if selected_weapon<weapons.size() else "NO FIREARM"
+	var selected_weapon_name := weapons[selected_weapon] if selected_weapon<weapons.size() else "NO FIREARM"
+	ammo_weapon_label.text="%s  ·  %02d / %02d" % [selected_weapon_name,ammo,reserve_ammo]
 	ammo_label.text="%02d  /  %02d" % [ammo,reserve_ammo]
 	_refresh_collection_labels()
 	for i in range(2):
