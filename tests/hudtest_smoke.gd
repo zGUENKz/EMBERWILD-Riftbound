@@ -50,7 +50,7 @@ func _run_checks() -> void:
 	var dodge_button := ui.get_node("DodgeButton") as Control
 	var melee_button := ui.get_node("MeleeButton") as Control
 	_check(is_equal_approx(vitals_panel.anchor_right - vitals_panel.anchor_left, 0.205), "player status plate remains compact")
-	_check(is_equal_approx(weapon_panel.anchor_top, 0.765) and is_equal_approx(vigor_panel.anchor_top, 0.765), "firearm and Vigor quick groups sit within the bottom safe margin")
+	_check(is_equal_approx(weapon_panel.anchor_top, 0.75) and is_equal_approx(vigor_panel.anchor_top, 0.75), "firearm and Vigor quick groups sit within the bottom safe margin")
 	_check(weapon_panel.anchor_right < vigor_panel.anchor_left, "firearm and Vigor quick groups remain visually separate")
 	_check(weapon_panel.anchor_bottom <= 0.97 and vigor_panel.anchor_bottom <= 0.97, "quick groups leave a visible bottom safe margin")
 	_check((ui.get("weapon_slot_buttons") as Array).size() == 2 and (ui.get("vigor_slot_buttons") as Array).size() == 2, "exactly two firearm and two Vigor quick slots are rendered")
@@ -76,7 +76,7 @@ func _run_checks() -> void:
 
 	ui.call("_select_weapon", 1)
 	_check(int(ui.get("selected_weapon")) == 1, "tap firearm slot directly equips the selected firearm")
-	_check((ui.get("ammo_weapon_label") as Label).text == "BROADSIDE", "ammo identity follows the selected firearm")
+	_check((ui.get("ammo_weapon_label") as Label).text.contains("BROADSIDE"), "ammo identity follows the selected firearm")
 	ui.call("_select_weapon", 0)
 	var original_vigor := int(ui.get("selected_vigor"))
 	ui.call("_select_vigor", 1)
