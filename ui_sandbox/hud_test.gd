@@ -403,19 +403,19 @@ func _build_hud() -> void:
 	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
 
 	# BOTTOM-CENTRE: equipment quick slots. Slots select; hold controls cycle/swap.
-	var weapon_panel := _panel("WeaponLoadout", Rect2(0.225, 0.77, 0.235, 0.22))
-	weapon_collection_label = _label("", 6, BRASS)
+	var weapon_panel := _panel("WeaponLoadout", Rect2(0.245, 0.80, 0.205, 0.18))
+	weapon_collection_label = _label("", 5, BRASS)
 	_content(weapon_panel).add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
 	weapon_row.add_theme_constant_override("separation", 3)
 	_content(weapon_panel).add_child(weapon_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 23), BRASS)
+		var slot := _button("", Vector2(0, 20), BRASS)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
-	var weapon_action := _button("GUN  ·  TAP CYCLE / HOLD SWAP", Vector2(0, 14), BRASS)
+	var weapon_action := _button("SWITCH  ·  HOLD TO REPLACE", Vector2(0, 12), BRASS)
 	weapon_action.add_theme_font_size_override("font_size", 5)
 	weapon_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content(weapon_panel).add_child(weapon_action)
@@ -424,19 +424,19 @@ func _build_hud() -> void:
 	weapon_action.button_down.connect(_on_weapon_button_down)
 	weapon_action.button_up.connect(_on_weapon_button_up)
 
-	var vigor_panel := _panel("VigorLoadout", Rect2(0.475, 0.77, 0.235, 0.22))
-	vigor_collection_label = _label("", 6, RIFT)
+	var vigor_panel := _panel("VigorLoadout", Rect2(0.46, 0.80, 0.205, 0.18))
+	vigor_collection_label = _label("", 5, RIFT)
 	_content(vigor_panel).add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
 	vigor_row.add_theme_constant_override("separation", 3)
 	_content(vigor_panel).add_child(vigor_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 23), RIFT)
+		var slot := _button("", Vector2(0, 20), RIFT)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
 		vigor_row.add_child(slot)
 		vigor_slot_buttons.append(slot)
-	var vigor_cycle := _button("VIGOR  ·  TAP CYCLE / HOLD SWAP", Vector2(0, 14), RIFT)
+	var vigor_cycle := _button("SWITCH  ·  HOLD TO REPLACE", Vector2(0, 12), RIFT)
 	vigor_cycle.add_theme_font_size_override("font_size", 5)
 	vigor_cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content(vigor_panel).add_child(vigor_cycle)
@@ -453,9 +453,7 @@ func _build_hud() -> void:
 	cast.pressed.connect(_cast_vigor)
 	var dodge := _action_button("DODGE", Vector2(41, 41), TEAL, Vector2(0.755, 0.865))
 	dodge.pressed.connect(func() -> void: _show_toast("DODGE  ·  INPUT PREVIEW"))
-	var melee := _action_button("MELEE", Vector2(39, 39), BRASS, Vector2(0.92, 0.90))
-	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
-
+	
 	interact_button = _button("INTERACT", Vector2(76, 22), TEAL)
 	interact_button.name = "InteractButton"
 	interact_button.anchor_left = 0.55
