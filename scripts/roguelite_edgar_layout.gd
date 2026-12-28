@@ -1,15 +1,15 @@
 extends RefCounted
 class_name EmberRogueliteEdgarLayout
 
-## Converts the campaign graph into an Edgar.Godot graph with explicit corridor
-## nodes, then maps the solved room and corridor bounds onto the game's XZ plane.
+## Converts the campaign graph into an Edgar.Godot graph with explicit passage
+## nodes, then maps solved chamber and passage bounds onto the game's XZ plane.
 
 const EDGAR_GENERATOR_PATH := "res://addons/edgar.godot/kernel/edgar_godot_generator.gd"
-const ROOM_HALF_EXTENT := 12
-const CORRIDOR_HALF_EXTENT := 3
-const WORLD_UNITS_PER_GRID := 1.0
-const ROOM_TEMPLATE_NAME := "emberwild_room_24"
-const CORRIDOR_TEMPLATE_NAME := "emberwild_corridor_24"
+const GRID_UNITS_TO_WORLD := 24.0 / 9.0
+const ROOM_TEMPLATE_SQUARE := "emberwild_chamber"
+const ROOM_TEMPLATE_OSSUARY := "emberwild_ossuary"
+const ROOM_TEMPLATE_CHAPEL := "emberwild_chapel"
+const CORRIDOR_TEMPLATE_NAME := "emberwild_passage"
 
 static func generate(room_ids: Array, corridor_links: Array, seed_value: int) -> Dictionary:
     if room_ids.is_empty() or corridor_links.is_empty():
@@ -40,21 +40,24 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             return {}
         edge_keys[edge_key] = true
 
-        # Splitting each gameplay connection with a two-door corridor node
-        # makes every graph cycle embeddable on Edgar's orthogonal grid.
-        var corridor_id := "__corridor_%02d" % link_index
-        nodes[corridor_id] = {"edgar_layer": 1, "is_corridor_room": true}
-        corridor_connections[corridor_id] = [from_room, to_room]
-        edges.append({"from_node": from_room, "to_node": corridor_id})
-        edges.append({"from_node": corridor_id, "to_node": to_room})
+        var passage_id := "__passage_%02d" % link_index
+        nodes[passage_id] = {"edgar_layer": 1, "is_corridor_room": true}
+        corridor_connections[passage_id] = [from_room, to_room]
+        edges.append({"from_node": from_room, "to_node": passage_id})
+        edges.append({"from_node": passage_id, "to_node": to_room})
 
     var generator_script := load(EDGAR_GENERATOR_PATH) as Script
     if generator_script == null:
         return {}
-    var layers := [
-        {ROOM_TEMPLATE_NAME: _room_template()},
-        {CORRIDOR_TEMPLATE_NAME: _corridor_template()}
-    ]
+    var room_templates := {
+        ROOM_TEMPLATE_SQUARE: _room_template_square(),
+        ROOM_TEMPLATE_OSSUARY: _room_template_ossuary(),
+        ROOM_TEMPLATE_CHAPEL: _room_template_chapel()
+    }
+    var corridor_templates := {
+        CORRIDOR_TEMPLATE_NAME: _corridor_template()
+    }
+    var layers := [room_templates, corridor_templates]
     var generator_value: Variant = generator_script.call("cons", nodes, edges, layers, 1, 0, 0)
     if not generator_value is RefCounted:
         return {}
@@ -100,14 +103,14 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
 
         var local_center := Vector2((min_x + max_x) * 0.5, (min_y + max_y) * 0.5)
         var center_grid := Vector2(room_position) + local_center
-        var room_width := (max_x - min_x) * WORLD_UNITS_PER_GRID
-        var room_depth := (max_y - min_y) * WORLD_UNITS_PER_GRID
+        var room_width := (max_x - min_x) * GRID_UNITS_TO_WORLD
+        var room_depth := (max_y - min_y) * GRID_UNITS_TO_WORLD
         if room_width <= 0.0 or room_depth <= 0.0:
             return {}
         var world_center := Vector3(
-            center_grid.x * WORLD_UNITS_PER_GRID,
+            center_grid.x * GRID_UNITS_TO_WORLD,
             0.0,
-            center_grid.y * WORLD_UNITS_PER_GRID
+            center_grid.y * GRID_UNITS_TO_WORLD
         )
         var world_size := Vector2(room_width, room_depth)
 
@@ -136,8 +139,6 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         if not centers.has(room_id) or not sizes.has(room_id):
             return {}
 
-    # Check only actual room footprints; corridor templates intentionally meet
-    # room boundaries at their doors and are expected to touch those footprints.
     var room_keys: Array = centers.keys()
     for first_index in range(room_keys.size()):
         var first_id := str(room_keys[first_index])
@@ -162,37 +163,59 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
     }
 
 
-static func _room_template() -> Dictionary:
-    var extent := ROOM_HALF_EXTENT
+static func _room_template_square() -> Dictionary:
     return {
-        "boundary": [
-            Vector2i(-extent, -extent),
-            Vector2i(extent, -extent),
-            Vector2i(extent, extent),
-            Vector2i(-extent, extent)
-        ],
+        "boundary": PackedVector2Array([Vector2(0, 0), Vector2(9, 0), Vector2(9, 9), Vector2(0, 9)]),
         "doors": [
-            [Vector2i(-2, -extent), Vector2i(2, -extent)],
-            [Vector2i(extent, -2), Vector2i(extent, 2)],
-            [Vector2i(2, extent), Vector2i(-2, extent)],
-            [Vector2i(-extent, 2), Vector2i(-extent, -2)]
+            PackedVector2Array([Vector2(3, 0), Vector2(6, 0)]),
+            PackedVector2Array([Vector2(9, 3), Vector2(9, 6)]),
+            PackedVector2Array([Vector2(6, 9), Vector2(3, 9)]),
+            PackedVector2Array([Vector2(0, 6), Vector2(0, 3)])
         ],
-        "transformations": [0]
+        "transformations": PackedInt32Array([0])
+    }
+
+
+static func _room_template_ossuary() -> Dictionary:
+    return {
+        "boundary": PackedVector2Array([
+            Vector2(2, 0), Vector2(7, 0), Vector2(7, 2), Vector2(9, 2),
+            Vector2(9, 7), Vector2(7, 7), Vector2(7, 9), Vector2(2, 9),
+            Vector2(2, 7), Vector2(0, 7), Vector2(0, 2), Vector2(2, 2)
+        ]),
+        "doors": [
+            PackedVector2Array([Vector2(3, 0), Vector2(6, 0)]),
+            PackedVector2Array([Vector2(9, 3), Vector2(9, 6)]),
+            PackedVector2Array([Vector2(6, 9), Vector2(3, 9)]),
+            PackedVector2Array([Vector2(0, 6), Vector2(0, 3)])
+        ],
+        "transformations": PackedInt32Array([0])
+    }
+
+
+static func _room_template_chapel() -> Dictionary:
+    return {
+        "boundary": PackedVector2Array([
+            Vector2(1, 0), Vector2(8, 0), Vector2(8, 1), Vector2(9, 1),
+            Vector2(9, 8), Vector2(8, 8), Vector2(8, 9), Vector2(1, 9),
+            Vector2(1, 8), Vector2(0, 8), Vector2(0, 1), Vector2(1, 1)
+        ]),
+        "doors": [
+            PackedVector2Array([Vector2(3, 0), Vector2(6, 0)]),
+            PackedVector2Array([Vector2(9, 3), Vector2(9, 6)]),
+            PackedVector2Array([Vector2(6, 9), Vector2(3, 9)]),
+            PackedVector2Array([Vector2(0, 6), Vector2(0, 3)])
+        ],
+        "transformations": PackedInt32Array([0])
     }
 
 
 static func _corridor_template() -> Dictionary:
-    var extent := CORRIDOR_HALF_EXTENT
     return {
-        "boundary": [
-            Vector2i(-extent, -extent),
-            Vector2i(extent, -extent),
-            Vector2i(extent, extent),
-            Vector2i(-extent, extent)
-        ],
+        "boundary": PackedVector2Array([Vector2(0, 0), Vector2(5, 0), Vector2(5, 3), Vector2(0, 3)]),
         "doors": [
-            [Vector2i(-extent, -1), Vector2i(-extent, 1)],
-            [Vector2i(extent, 1), Vector2i(extent, -1)]
+            PackedVector2Array([Vector2(0, 0), Vector2(0, 3)]),
+            PackedVector2Array([Vector2(5, 0), Vector2(5, 3)])
         ],
-        "transformations": [0, 1]
+        "transformations": PackedInt32Array([0, 1])
     }
