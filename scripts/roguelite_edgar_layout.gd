@@ -49,15 +49,18 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
     }]
     var generator_value: Variant = generator_script.call("cons", nodes, edges, templates, 0, 0, 0)
     if not generator_value is RefCounted:
+        push_warning("EDGAR_DEBUG: cons did not return RefCounted: " + str(generator_value))
         return {}
     var generator: RefCounted = generator_value
     var edgar_seed := int(posmod(seed_value, 4294967296))
     var layout_value: Variant = generator.call("generate_layout_with_seed_injection", edgar_seed)
     if not layout_value is Dictionary or layout_value.is_empty():
+        push_warning("EDGAR_DEBUG: generator returned empty layout for seed " + str(edgar_seed))
         return {}
     var layout: Dictionary = layout_value
     var generated_rooms: Variant = layout.get("rooms", [])
     if not generated_rooms is Array or generated_rooms.size() != nodes.size():
+        push_warning("EDGAR_DEBUG: room count mismatch " + str(generated_rooms))
         return {}
 
     var centers: Dictionary = {}
@@ -109,6 +112,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             return {}
 
     # Reject any malformed output that would overlap two room footprints.
+    print("EDGAR_DEBUG centers=", centers, " sizes=", sizes)
     var room_keys: Array = centers.keys()
     for first_index in range(room_keys.size()):
         var first_id := str(room_keys[first_index])
@@ -121,6 +125,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             var overlap_x := absf(first_center.x - second_center.x) < (first_size.x + second_size.x) * 0.5 - 0.01
             var overlap_z := absf(first_center.z - second_center.z) < (first_size.y + second_size.y) * 0.5 - 0.01
             if overlap_x and overlap_z:
+                push_warning("EDGAR_DEBUG: overlapping rooms " + first_id + " / " + second_id + " centers=" + str(first_center) + " / " + str(second_center))
                 return {}
 
     return {
