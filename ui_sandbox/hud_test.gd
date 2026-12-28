@@ -46,10 +46,15 @@ var shield_fill: ColorRect
 var status_label: Label
 var status_timer: Timer
 var paused_overlay: Control
+var hud_layer: CanvasLayer
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_world()
+	hud_layer = CanvasLayer.new()
+	hud_layer.name = "HUDOverlay"
+	hud_layer.layer = 10
+	add_child(hud_layer)
 	_build_hud()
 	_refresh_resources()
 	_show_status("HUDTEST  /  MOCK DATA — MOVE TO THE TERMINAL")
@@ -234,14 +239,14 @@ func _build_hud() -> void:
 	shade_top.anchor_right = 1.0
 	shade_top.anchor_bottom = 0.25
 	shade_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade_top)
+	hud_layer.add_child(shade_top)
 	var shade_bottom := ColorRect.new()
 	shade_bottom.color = Color(0.015, 0.035, 0.04, 0.26)
 	shade_bottom.anchor_top = 0.76
 	shade_bottom.anchor_right = 1.0
 	shade_bottom.anchor_bottom = 1.0
 	shade_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade_bottom)
+	hud_layer.add_child(shade_bottom)
 
 	# TOP LEFT — minimap
 	var map_panel := _panel("MinimapPanel", Vector2(10, 9), Vector2(104, 66))
@@ -251,27 +256,27 @@ func _build_hud() -> void:
 	map_field.position = Vector2(7, 18)
 	map_field.size = Vector2(90, 40)
 	map_field.color = Color("#112729")
-	map_panel.add_child(map_field)
+	map_panel.hud_layer.add_child(map_field)
 	var route := ColorRect.new()
 	route.position = Vector2(16, 35)
 	route.size = Vector2(72, 2)
 	route.color = Color("#8a8d72", 0.7)
-	map_field.add_child(route)
+	map_field.hud_layer.add_child(route)
 	var route_b := ColorRect.new()
 	route_b.position = Vector2(47, 7)
 	route_b.size = Vector2(2, 30)
 	route_b.color = Color("#8a8d72", 0.7)
-	map_field.add_child(route_b)
+	map_field.hud_layer.add_child(route_b)
 	var player_dot := ColorRect.new()
 	player_dot.position = Vector2(42, 23)
 	player_dot.size = Vector2(6, 6)
 	player_dot.color = Color("#e8dec2")
-	map_field.add_child(player_dot)
+	map_field.hud_layer.add_child(player_dot)
 	var objective_dot := ColorRect.new()
 	objective_dot.position = Vector2(70, 10)
 	objective_dot.size = Vector2(5, 5)
 	objective_dot.color = BRASS
-	map_field.add_child(objective_dot)
+	map_field.hud_layer.add_child(objective_dot)
 
 	# TOP CENTER — district and objective
 	var title_panel := _panel("AreaObjective", Vector2(165, 9), Vector2(150, 43))
@@ -295,7 +300,7 @@ func _build_hud() -> void:
 	joystick.size = Vector2(76, 76)
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.gui_input.connect(_on_joystick_input)
-	add_child(joystick)
+	hud_layer.add_child(joystick)
 	joystick_knob = joystick.size * 0.5
 	joystick.draw.connect(func() -> void:
 		joystick.draw_circle(Vector2(38, 38), 36, Color("#071316", 0.74))
@@ -304,7 +309,7 @@ func _build_hud() -> void:
 		joystick.draw_circle(joystick_knob, 13, Color("#c7964f", 0.95))
 		joystick.draw_arc(joystick_knob, 9, 0, TAU, 48, IVORY, 1.4, true)
 	)
-	_add_text(self, "MOVE", 6, BRASS, Vector2(28, 254), Vector2(54, 10), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(hud_layer, "MOVE", 6, BRASS, Vector2(28, 254), Vector2(54, 10), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# BOTTOM CENTER — HP, Shield, Salt
 	var resources := _panel("ResourceBar", Vector2(151, 224), Vector2(178, 39))
@@ -326,7 +331,7 @@ func _build_hud() -> void:
 	_add_action("DodgeButton", "DODGE", "➤", Vector2(375, 235), Vector2(43, 34), SHIELD_BLUE, _on_dodge)
 	fire_button = _action_button("FireButton", "FIRE", "✣", Vector2(423, 235), Vector2(43, 34), BRASS)
 	fire_button.pressed.connect(_on_fire)
-	add_child(fire_button)
+	hud_layer.add_child(fire_button)
 	fire_label = fire_button.get_node("ActionLabel") as Label
 
 	# Small unobtrusive pause control; not a combat action.
@@ -339,17 +344,17 @@ func _build_hud() -> void:
 	pause.add_theme_color_override("font_color", IVORY)
 	pause.add_theme_stylebox_override("normal", _style(PANEL, BRASS, 2))
 	pause.pressed.connect(_toggle_pause)
-	add_child(pause)
+	hud_layer.add_child(pause)
 
-	pickup_prompt = _add_text(self, "", 7, IVORY, Vector2(112, 157), Vector2(256, 17), HORIZONTAL_ALIGNMENT_CENTER)
+	pickup_prompt = _add_text(hud_layer, "", 7, IVORY, Vector2(112, 157), Vector2(256, 17), HORIZONTAL_ALIGNMENT_CENTER)
 	pickup_prompt.visible = false
-	status_label = _add_text(self, "", 7, IVORY, Vector2(125, 194), Vector2(220, 16), HORIZONTAL_ALIGNMENT_CENTER)
+	status_label = _add_text(hud_layer, "", 7, IVORY, Vector2(125, 194), Vector2(220, 16), HORIZONTAL_ALIGNMENT_CENTER)
 	status_label.visible = false
 	status_timer = Timer.new()
 	status_timer.one_shot = true
 	status_timer.wait_time = 2.0
 	status_timer.timeout.connect(func() -> void: status_label.visible = false)
-	add_child(status_timer)
+	hud_layer.add_child(status_timer)
 
 func _panel(node_name: String, at: Vector2, dimensions: Vector2) -> Panel:
 	var p := Panel.new()
@@ -558,9 +563,6 @@ func _replace_selected_equipment(slot_type: String, item_name: String) -> void:
 	_show_status("%s EQUIPPED  /  MOCK PICKUP" % item_name)
 
 func _meter_track(parent: Control, at: Vector2, dimensions: Vector2) -> ColorRect:
-
-
-func _meter_track(parent: Control, at: Vector2, dimensions: Vector2) -> ColorRect:
 	var track := ColorRect.new()
 	track.position = at
 	track.size = dimensions
@@ -684,7 +686,7 @@ func _toggle_pause() -> void:
 	paused_overlay.name = "PausePreview"
 	paused_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	paused_overlay.color = Color(0.01, 0.025, 0.03, 0.88)
-	add_child(paused_overlay)
+	hud_layer.add_child(paused_overlay)
 	var card := Panel.new()
 	card.position = Vector2(166, 75)
 	card.size = Vector2(148, 120)
