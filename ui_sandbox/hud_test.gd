@@ -46,15 +46,10 @@ var shield_fill: ColorRect
 var status_label: Label
 var status_timer: Timer
 var paused_overlay: Control
-var hud_layer: CanvasLayer
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_world()
-	hud_layer = CanvasLayer.new()
-	hud_layer.name = "HUDOverlay"
-	hud_layer.layer = 10
-	add_child(hud_layer)
 	_build_hud()
 	_refresh_resources()
 	_show_status("HUDTEST  /  MOCK DATA — MOVE TO THE TERMINAL")
@@ -239,14 +234,14 @@ func _build_hud() -> void:
 	shade_top.anchor_right = 1.0
 	shade_top.anchor_bottom = 0.25
 	shade_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_layer.add_child(shade_top)
+	add_child(shade_top)
 	var shade_bottom := ColorRect.new()
 	shade_bottom.color = Color(0.015, 0.035, 0.04, 0.26)
 	shade_bottom.anchor_top = 0.76
 	shade_bottom.anchor_right = 1.0
 	shade_bottom.anchor_bottom = 1.0
 	shade_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_layer.add_child(shade_bottom)
+	add_child(shade_bottom)
 
 	# TOP LEFT — minimap
 	var map_panel := _panel("MinimapPanel", Vector2(10, 9), Vector2(104, 66))
@@ -300,7 +295,7 @@ func _build_hud() -> void:
 	joystick.size = Vector2(76, 76)
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.gui_input.connect(_on_joystick_input)
-	hud_layer.add_child(joystick)
+	add_child(joystick)
 	joystick_knob = joystick.size * 0.5
 	joystick.draw.connect(func() -> void:
 		joystick.draw_circle(Vector2(38, 38), 36, Color("#071316", 0.74))
@@ -309,7 +304,7 @@ func _build_hud() -> void:
 		joystick.draw_circle(joystick_knob, 13, Color("#c7964f", 0.95))
 		joystick.draw_arc(joystick_knob, 9, 0, TAU, 48, IVORY, 1.4, true)
 	)
-	_add_text(hud_layer, "MOVE", 6, BRASS, Vector2(28, 254), Vector2(54, 10), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(self, "MOVE", 6, BRASS, Vector2(28, 254), Vector2(54, 10), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# BOTTOM CENTER — HP, Shield, Salt
 	var resources := _panel("ResourceBar", Vector2(151, 224), Vector2(178, 39))
@@ -331,7 +326,7 @@ func _build_hud() -> void:
 	_add_action("DodgeButton", "DODGE", "➤", Vector2(375, 235), Vector2(43, 34), SHIELD_BLUE, _on_dodge)
 	fire_button = _action_button("FireButton", "FIRE", "✣", Vector2(423, 235), Vector2(43, 34), BRASS)
 	fire_button.pressed.connect(_on_fire)
-	hud_layer.add_child(fire_button)
+	add_child(fire_button)
 	fire_label = fire_button.get_node("ActionLabel") as Label
 
 	# Small unobtrusive pause control; not a combat action.
@@ -344,17 +339,17 @@ func _build_hud() -> void:
 	pause.add_theme_color_override("font_color", IVORY)
 	pause.add_theme_stylebox_override("normal", _style(PANEL, BRASS, 2))
 	pause.pressed.connect(_toggle_pause)
-	hud_layer.add_child(pause)
+	add_child(pause)
 
-	pickup_prompt = _add_text(hud_layer, "", 7, IVORY, Vector2(112, 157), Vector2(256, 17), HORIZONTAL_ALIGNMENT_CENTER)
+	pickup_prompt = _add_text(self, "", 7, IVORY, Vector2(112, 157), Vector2(256, 17), HORIZONTAL_ALIGNMENT_CENTER)
 	pickup_prompt.visible = false
-	status_label = _add_text(hud_layer, "", 7, IVORY, Vector2(125, 194), Vector2(220, 16), HORIZONTAL_ALIGNMENT_CENTER)
+	status_label = _add_text(self, "", 7, IVORY, Vector2(125, 194), Vector2(220, 16), HORIZONTAL_ALIGNMENT_CENTER)
 	status_label.visible = false
 	status_timer = Timer.new()
 	status_timer.one_shot = true
 	status_timer.wait_time = 2.0
 	status_timer.timeout.connect(func() -> void: status_label.visible = false)
-	hud_layer.add_child(status_timer)
+	add_child(status_timer)
 
 func _panel(node_name: String, at: Vector2, dimensions: Vector2) -> Panel:
 	var p := Panel.new()
@@ -362,7 +357,7 @@ func _panel(node_name: String, at: Vector2, dimensions: Vector2) -> Panel:
 	p.position = at
 	p.size = dimensions
 	p.add_theme_stylebox_override("panel", _style(PANEL, Color(BRASS, 0.78), 1))
-	hud_layer.add_child(p)
+	add_child(p)
 	return p
 
 func _style(fill: Color, edge: Color, border: int) -> StyleBoxFlat:
@@ -595,10 +590,10 @@ func _action_button(node_name: String, caption: String, glyph: String, at: Vecto
 func _add_action(node_name: String, caption: String, glyph: String, at: Vector2, dimensions: Vector2, tint: Color, callback: Callable) -> void:
 	var b := _action_button(node_name, caption, glyph, at, dimensions, tint)
 	b.pressed.connect(callback)
-	hud_layer.add_child(b)
+	add_child(b)
 
 func _on_joystick_input(event: InputEvent) -> void:
-	var stick := hud_layer.get_node("MovementJoystick") as Control
+	var stick := get_node("MovementJoystick") as Control
 	if event is InputEventScreenTouch:
 		if event.pressed and active_touch == -1:
 			active_touch = event.index
@@ -686,7 +681,7 @@ func _toggle_pause() -> void:
 	paused_overlay.name = "PausePreview"
 	paused_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	paused_overlay.color = Color(0.01, 0.025, 0.03, 0.88)
-	hud_layer.add_child(paused_overlay)
+	add_child(paused_overlay)
 	var card := Panel.new()
 	card.position = Vector2(166, 75)
 	card.size = Vector2(148, 120)
