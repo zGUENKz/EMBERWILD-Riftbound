@@ -77,6 +77,15 @@ func _run_checks() -> void:
 	var stick_rect := Rect2(Vector2(stick_control.anchor_left * 480.0 + stick_control.offset_left, stick_control.anchor_top * 270.0 + stick_control.offset_top), Vector2(112, 112))
 	var weapon_rect := Rect2(Vector2(weapon_panel.anchor_left * 480.0, weapon_panel.anchor_top * 270.0), Vector2((weapon_panel.anchor_right - weapon_panel.anchor_left) * 480.0, (weapon_panel.anchor_bottom - weapon_panel.anchor_top) * 270.0))
 	_check(not stick_rect.intersects(weapon_rect), "left-thumb joystick does not collide with firearm slots")
+	var vigor_rect := Rect2(Vector2(vigor_panel.anchor_left * 480.0, vigor_panel.anchor_top * 270.0), Vector2((vigor_panel.anchor_right - vigor_panel.anchor_left) * 480.0, (vigor_panel.anchor_bottom - vigor_panel.anchor_top) * 270.0))
+	var cast_rect := Rect2(Vector2(cast_button.anchor_left * 480.0 + cast_button.offset_left, cast_button.anchor_top * 270.0 + cast_button.offset_top), Vector2(cast_button.offset_right - cast_button.offset_left, cast_button.offset_bottom - cast_button.offset_top))
+	var dodge_rect := Rect2(Vector2(dodge_button.anchor_left * 480.0 + dodge_button.offset_left, dodge_button.anchor_top * 270.0 + dodge_button.offset_top), Vector2(dodge_button.offset_right - dodge_button.offset_left, dodge_button.offset_bottom - dodge_button.offset_top))
+	_check(not vigor_rect.intersects(cast_rect) and not vigor_rect.intersects(dodge_rect), "Vigor slots do not collide with CAST or DODGE touch targets")
+	var safe_rect := Rect2(10.0, 10.0, 460.0, 250.0)
+	_check(safe_rect.encloses(stick_rect), "joystick stays inside the ten-pixel landscape safe inset")
+	for action_rect_button in combat_buttons:
+		var action_rect := Rect2(Vector2(action_rect_button.anchor_left * 480.0 + action_rect_button.offset_left, action_rect_button.anchor_top * 270.0 + action_rect_button.offset_top), Vector2(action_rect_button.offset_right - action_rect_button.offset_left, action_rect_button.offset_bottom - action_rect_button.offset_top))
+		_check(safe_rect.encloses(action_rect), "combat action stays inside the ten-pixel landscape safe inset")
 
 	if player != null:
 		var start_position := player.global_position
