@@ -231,20 +231,49 @@ func _physics_process(delta: float) -> void:
         if is_instance_valid(rival):
             var rival_offset := rival.global_position - global_position
             rival_offset.y = 0.0
-            if rival_offset.length() > 1.55:
-                var possessed_direction := rival_offset.normalized()
-                velocity.x = possessed_direction.x * move_speed * 1.1
-                velocity.z = possessed_direction.z * move_speed * 1.1
-                rotation.y = atan2(possessed_direction.x, possessed_direction.z)
+            var rival_distance := rival_offset.length()
+            if is_ranged:
+                # Possessed ranged archetypes preserve their normal spacing and firing style.
+                if rival_distance > 9.0:
+                    _hide_attack_telegraph()
+                    var approach := rival_offset.normalized()
+                    velocity.x = approach.x * move_speed
+                    velocity.z = approach.z * move_speed
+                elif rival_distance < 5.0:
+                    _hide_attack_telegraph()
+                    var retreat := -rival_offset.normalized()
+                    velocity.x = retreat.x * move_speed * 0.75
+                    velocity.z = retreat.z * move_speed * 0.75
+                else:
+                    velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 4.0)
+                    velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 4.0)
+                    if attack_cooldown <= 0.0 and attack_windup <= 0.0:
+                        _begin_attack_windup("possessed_ranged", 0.48, rival_offset)
+                rotation.y = atan2(rival_offset.x, rival_offset.z)
+                if attack_windup > 0.0:
+                    attack_windup = maxf(0.0, attack_windup - delta)
+                    _update_attack_telegraph()
+                    if attack_windup <= 0.0:
+                        _resolve_pending_attack()
             else:
-                velocity.x = 0.0
-                velocity.z = 0.0
-                if attack_cooldown <= 0.0:
-                    rival.call("take_damage", int(round(10.0 * enemy_damage_scale)))
-                    attack_cooldown = 1.2
+                if rival_distance > 1.55:
+                    var possessed_direction := rival_offset.normalized()
+                    velocity.x = possessed_direction.x * move_speed * 1.1
+                    velocity.z = possessed_direction.z * move_speed * 1.1
+                    rotation.y = atan2(possessed_direction.x, possessed_direction.z)
+                else:
+                    velocity.x = 0.0
+                    velocity.z = 0.0
+                    if attack_cooldown <= 0.0:
+                        rival.call("take_damage", int(round(10.0 * enemy_damage_scale)))
+                        attack_cooldown = 1.2
         else:
             velocity.x = 0.0
             velocity.z = 0.0
+            _hide_attack_telegraph()
+        if possessed_time <= 0.0:
+            # Do not let a possessed attack wind-up fire after control has ended.
+            _hide_attack_telegraph()
         velocity.y -= 18.0 * delta
         move_and_slide()
         return
@@ -417,8 +446,8 @@ func _begin_attack_windup(kind: String, duration: float, direction: Vector3) -> 
 func _update_attack_telegraph() -> void:
     _update_melee_threat_indicator()
     if is_instance_valid(attack_telegraph):
-        attack_telegraph.visible = pending_attack_kind == "ranged" and attack_windup > 0.0
-    if pending_attack_kind == "ranged" and attack_windup > 0.0 and is_instance_valid(attack_telegraph):
+        attack_telegraph.visible = (pending_attack_kind == "ranged" or pending_attack_kind == "possessed_ranged") and attack_windup > 0.0
+    if (pending_attack_kind == "ranged" or pending_attack_kind == "possessed_ranged") and attack_windup > 0.0 and is_instance_valid(attack_telegraph):
         var aim := target.global_position - global_position
         aim.y = 0.0
         if aim.length() > 0.01:
@@ -469,12 +498,22 @@ func _resolve_pending_attack() -> void:
         if offset.length() <= 12.0:
             _fire_ranged_attack(offset)
         attack_cooldown = 1.85
+    elif attack_kind == "possessed_ranged":
+        var rival := _find_nearest_rival()
+        if is_instance_valid(rival):
+            var rival_offset := rival.global_position - global_position
+            rival_offset.y = 0.0
+            if rival_offset.length() <= 12.0:
+                _fire_ranged_attack(rival_offset, true)
+        attack_cooldown = 1.85
 
 func _find_nearest_rival() -> Node3D:
     var nearest: Node3D
     var nearest_distance := 14.0
     for candidate in game.enemies:
         if candidate == self or not is_instance_valid(candidate):
+            continue
+        if float(candidate.get("possessed_time")) > 0.0:
             continue
         var offset: Vector3 = candidate.global_position - global_position
         offset.y = 0.0
@@ -511,11 +550,13 @@ func apply_possession(duration: float) -> bool:
 func apply_launch(upward_speed: float) -> void:
     velocity.y = maxf(velocity.y, upward_speed)
     apply_stun(0.65)
-func _fire_ranged_attack(offset: Vector3) -> void:
+func _fire_ranged_attack(offset: Vector3, against_enemies: bool = false) -> void:
     var projectile := Node3D.new()
     projectile.set_script(load("res://scripts/projectile_3d.gd"))
     projectile.game = game
-    projectile.is_enemy_projectile = true
+    projectile.is_enemy_projectile = not against_enemies
+    projectile.is_possessed_projectile = against_enemies
+    projectile.source_enemy = self
     projectile.damage = ranged_attack_damage
     projectile.speed = 13.0
     projectile.direction = offset.normalized()
