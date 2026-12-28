@@ -463,6 +463,10 @@ func _run() -> void:
         await process_frame
         await process_frame
         _expect(roguelite.get("run_model") != null, "Playable stage creates a persistent run model")
+        var stage_graph_links: Array = roguelite.get("run_model").call("get_corridor_links")
+        var room_link_bridges: Array = roguelite.get("world_root").find_children("Room Link Bridge *", "StaticBody3D", true, false)
+        _expect(room_link_bridges.size() == stage_graph_links.size(), "Every seeded campaign graph edge has a physical room-link bridge")
+        _expect(room_link_bridges.all(func(bridge: Node) -> bool: return bridge.get_node_or_null("CollisionShape3D") is CollisionShape3D), "Every room-link bridge has a matching collision shape")
         _expect(roguelite.get("player") is CharacterBody3D, "Playable stage creates the 3D Pathfinder")
         _expect(roguelite.get("pause_input") is Node and roguelite.get("pause_input").process_mode == Node.PROCESS_MODE_ALWAYS, "Pause input bridge remains active while SceneTree is paused")
         _expect(roguelite.get("pause_layer") is CanvasLayer and roguelite.get("pause_layer").process_mode == Node.PROCESS_MODE_ALWAYS and roguelite.get("pause_button") is Button, "Pause overlay remains interactive and exposes a touch Pause button")
