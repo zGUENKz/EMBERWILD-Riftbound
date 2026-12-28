@@ -633,9 +633,17 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
             room_cleared[room_id] = true
         elif count > 0:
             room_cleared[room_id] = false
+            var composition: Array = run_model.call("get_room_encounter_composition", room_id)
             for index in range(count):
                 var spawn: Vector3 = _environmental_spawn_position(room_id, index, count)
-                _spawn_stage_enemy(spawn, false, room_id == str(run_model.get("miniboss_room_id")) and index == 0, true)
+                var role: Dictionary = composition[index] if index < composition.size() else {}
+                _spawn_stage_enemy(
+                    spawn,
+                    false,
+                    bool(role.get("is_miniboss", false)),
+                    true,
+                    role
+                )
         else:
             room_cleared[room_id] = true
     # The first arrival at SAFE secures the campaign automatically. Later
@@ -667,7 +675,7 @@ func _environmental_spawn_position(room_id: String, index: int, count: int) -> V
     var side_step := Vector3(cos(angle), 0, sin(angle)) * encounter_rng.randf_range(2.4, 3.8)
     return base + side_step
 
-func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environmental: bool = false) -> void:
+func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environmental: bool = false, encounter_role: Dictionary = {}) -> void:
     var enemy: Variant = CharacterBody3D.new()
     enemy.set_script(load("res://scripts/enemy_3d.gd"))
     enemy.game = self
@@ -675,7 +683,13 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
-    enemy.is_ranged = not boss and not miniboss and encounter_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
+    if boss or miniboss:
+        enemy.is_ranged = false
+    elif encounter_role.has("is_ranged"):
+        enemy.is_ranged = bool(encounter_role.get("is_ranged"))
+    else:
+        enemy.is_ranged = encounter_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
+    enemy.encounter_role_id = "rift_warden" if boss else ("miniboss" if miniboss else str(encounter_role.get("role_id", "marksman" if enemy.is_ranged else "frontline")))
     var vigor_pool: Array = run_model.call("get_zone_vigor_pool")
     var available_vigors: Array[String] = []
     for vigor_id in vigor_pool:

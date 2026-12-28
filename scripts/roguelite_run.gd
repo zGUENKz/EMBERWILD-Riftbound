@@ -277,6 +277,64 @@ func get_room_encounter_count(room_id: String) -> int:
     var progression_bonus := floori(float(stage_index) / 2.0)
     return mini(5, base_count + progression_bonus)
 
+func get_room_encounter_composition(room_id: String) -> Array[Dictionary]:
+    # Composition is tied to the immutable map seed, not the rerollable loot
+    # seed. Resting at SAFE can refresh supplies without changing room tactics.
+    var count := get_room_encounter_count(room_id)
+    var composition: Array[Dictionary] = []
+    if count <= 0:
+        return composition
+
+    var rng := RandomNumberGenerator.new()
+    rng.seed = map_seed_value ^ room_id.hash() ^ (stage_index * 104729) ^ 0xC04B47
+
+    var miniboss_in_room := room_id == miniboss_room_id
+    if miniboss_in_room:
+        composition.append({
+            "role_id": "miniboss",
+            "is_miniboss": true,
+            "is_ranged": false
+        })
+
+    var regular_count := count - composition.size()
+    if regular_count <= 0:
+        return composition
+
+    # Only roles already supported by enemy_3d.gd are used: frontline melee
+    # pressure and ranged firearm support. No new enemy types are fabricated.
+    var ranged_count := 0
+    match room_id:
+        "combat_01", "west_gallery", "east_foundry", "elite":
+            ranged_count = 1 if regular_count >= 2 else 0
+        "junction":
+            ranged_count = 0
+        _:
+            ranged_count = 0
+
+    # Later districts introduce a second marksman only in larger encounters.
+    if stage_index >= 2 and room_id in ["combat_01", "elite"] and regular_count >= 4:
+        ranged_count = 2
+    elif stage_index >= 3 and room_id in ["west_gallery", "east_foundry"] and regular_count >= 3:
+        ranged_count = 2
+    ranged_count = mini(ranged_count, mini(2, floori(float(regular_count) / 2.0)))
+
+    var regular_roles: Array[Dictionary] = []
+    for index in range(ranged_count):
+        regular_roles.append({"role_id": "marksman", "is_miniboss": false, "is_ranged": true})
+    for index in range(regular_count - ranged_count):
+        regular_roles.append({"role_id": "frontline", "is_miniboss": false, "is_ranged": false})
+
+    # Deterministic Fisher-Yates shuffle varies positions without depending on
+    # room-entry order or any other random stream.
+    for index in range(regular_roles.size() - 1, 0, -1):
+        var swap_index := rng.randi_range(0, index)
+        var temporary: Dictionary = regular_roles[index]
+        regular_roles[index] = regular_roles[swap_index]
+        regular_roles[swap_index] = temporary
+
+    composition.append_array(regular_roles)
+    return composition
+
 func _room_kind(room_id: String) -> String:
     if room_id == "entrance": return "entrance"
     if room_id == "checkpoint": return "checkpoint"

@@ -7,6 +7,7 @@ var health := 48
 var is_boss := false
 var is_miniboss := false
 var is_ranged := false
+var encounter_role_id := "frontline"
 var firearm_id := ""
 var archetype_id := "cloudreach_guard"
 var stage_index := 0
