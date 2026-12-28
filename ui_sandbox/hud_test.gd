@@ -455,6 +455,9 @@ func _build_hud() -> void:
 	cast.pressed.connect(_cast_vigor)
 	var dodge := _action_button("DODGE", Vector2(41, 41), TEAL, Vector2(0.755, 0.865))
 	dodge.pressed.connect(func() -> void: _show_toast("DODGE  ·  INPUT PREVIEW"))
+	var melee := _action_button("MELEE", Vector2(39, 39), BRASS, Vector2(0.86, 0.90))
+	melee.name = "MeleeButton"
+	melee.pressed.connect(func() -> void: _show_toast("MELEE  ·  INPUT PREVIEW"))
 	
 	interact_button = _button("INTERACT", Vector2(76, 22), TEAL)
 	interact_button.name = "InteractButton"
