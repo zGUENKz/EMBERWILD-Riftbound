@@ -632,9 +632,9 @@ func _refresh_all() -> void:
 
 func _refresh_collection_labels() -> void:
 	if is_instance_valid(weapon_collection_label):
-		weapon_collection_label.text = "FIREARMS  ·  COLLECTION %02d" % weapon_collection.size()
+		weapon_collection_label.text = "FIREARMS"
 	if is_instance_valid(vigor_collection_label):
-		vigor_collection_label.text = "VIGORS  ·  COLLECTION %02d" % vigor_collection.size()
+		vigor_collection_label.text = "VIGORS"
 
 func _refresh_vigor_status() -> void:
 	if is_instance_valid(vigor_state_label):
