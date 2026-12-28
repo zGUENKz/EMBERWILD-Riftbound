@@ -2,7 +2,7 @@ name: HUDTEST Android APK
 
 on:
   push:
-    branches: [ui/hudtest-android]
+    branches: [ui/hudtest-redesign]
     paths:
       - "ui_sandbox/**"
       - "scenes/ui_sandbox/**"
