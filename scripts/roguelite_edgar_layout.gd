@@ -25,9 +25,11 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             return {}
         nodes[room_id] = {"edgar_layer": 0, "is_corridor_room": false, "is_pivot": room_id == "entrance"}
 
-    # Keep every campaign edge in the generator graph. The entrance is the
-    # pivot, while explicit passage nodes make cycles orthogonal and solvable.
-    var layout_links: Array = corridor_links.duplicate(true)
+    # Edgar solves a deterministic spanning tree. Additional gameplay
+    # shortcuts remain in the run graph and are rendered after room placement.
+    var layout_links := _build_spanning_tree(room_ids, corridor_links)
+    if layout_links.size() != room_ids.size() - 1:
+        return {}
 
     var edges: Array[Dictionary] = []
     var corridor_connections: Dictionary = {}
@@ -134,10 +136,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             sizes[room_id] = world_size
 
     if centers.size() != room_ids.size() or corridor_placements.size() != layout_links.size():
-        push_warning("EDGAR_DIAG placement counts centers=%d/%d corridors=%d/%d generated=%s" % [
-            centers.size(), room_ids.size(), corridor_placements.size(), layout_links.size(),
-            str(generated_rooms.map(func(item: Dictionary) -> String: return str(item.get("room", "?"))))
-        ])
+        push_warning("Edgar rejected incomplete room or passage placement; using the deterministic fallback layout.")
         return {}
     for room_value in room_ids:
         var room_id := str(room_value)
@@ -156,7 +155,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
             var overlap_x := absf(first_center.x - second_center.x) < (first_size.x + second_size.x) * 0.5 - 0.01
             var overlap_z := absf(first_center.z - second_center.z) < (first_size.y + second_size.y) * 0.5 - 0.01
             if overlap_x and overlap_z:
-                push_warning("EDGAR_DIAG room overlap %s and %s at %s / %s" % [first_id, second_id, str(first_center), str(second_center)])
+                push_warning("Edgar rejected overlapping room placements; using the deterministic fallback layout.")
                 return {}
 
     return {
