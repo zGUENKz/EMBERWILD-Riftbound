@@ -385,7 +385,7 @@ func _build_hud() -> void:
 	vitals_style.content_margin_bottom=4
 	vitals.add_theme_stylebox_override("panel",vitals_style)
 	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation",1)
+	stats.add_theme_constant_override("separation",0)
 	_content(vitals).add_child(stats)
 	var name_row := HBoxContainer.new()
 	name_row.add_child(_label("PATHFINDER",8,IVORY))
