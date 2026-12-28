@@ -1298,6 +1298,7 @@ func _run() -> void:
             live_enemies.clear()
             live_enemies.append(ranged_test_enemy)
             live_enemies.append(rival_test_enemy)
+            ranged_test_enemy.set("stun_time", 0.0)
             ranged_test_enemy.set("attack_cooldown", 0.0)
             ranged_test_enemy.call("_physics_process", 0.016)
             _expect(str(ranged_test_enemy.get("pending_attack_kind")) == "possessed_ranged", "Possessed ranged enemies keep distance and prepare a ranged attack against another hostile")
