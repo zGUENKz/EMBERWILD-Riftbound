@@ -1,0 +1,82 @@
+extends SceneTree
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run_checks")
+
+func _run_checks() -> void:
+	var packed := load("res://scenes/ui_sandbox/hud_test.tscn") as PackedScene
+	_check(packed != null, "isolated HUDTEST scene loads")
+	if packed == null:
+		quit(1)
+		return
+	var ui := packed.instantiate()
+	root.add_child(ui)
+	await process_frame
+	await process_frame
+
+	_check(ui is Control, "HUDTEST root is a Control-only UI scene")
+	_check(ui.get_node_or_null("VitalsPanel") is PanelContainer, "player vitals panel exists")
+	_check(ui.get_node_or_null("WeaponLoadout") is PanelContainer, "two-slot firearm loadout exists")
+	_check(ui.get_node_or_null("VigorLoadout") is PanelContainer, "two-slot Vigor loadout exists")
+	_check(ui.get_node_or_null("ThumbstickPreview") is Control, "isolated touch joystick exists")
+	_check(ui.get_node_or_null("InteractButton") is Button, "contextual interaction control exists")
+	_check(ui.get_node_or_null("FireButton") is Button, "primary FIRE control exists")
+	_check(ui.get_node_or_null("TestButton") is Button, "mock scenario drawer control exists")
+
+	var start_ammo := int(ui.get("ammo"))
+	ui.call("_fire_weapon")
+	_check(int(ui.get("ammo")) == start_ammo - 1, "FIRE consumes one mock magazine round")
+	ui.call("_reload_preview")
+	_check(int(ui.get("ammo")) > start_ammo - 1, "RELOAD transfers mock reserve ammunition")
+	var start_salts := int(ui.get("salts"))
+	ui.call("_cast_vigor")
+	_check(int(ui.get("salts")) == start_salts - 20, "CAST consumes mock Salts")
+	_check(float(ui.get("vigor_cooldown")) > 0.0, "CAST starts mock cooldown")
+
+	ui.call("_scenario_empty_slot")
+	_check((ui.get("weapons") as Array).size() == 1 and (ui.get("vigors") as Array).size() == 1, "empty-slot scenario leaves one equipped slot in each loadout")
+	ui.call("_scenario_weapon_drop")
+	_check((ui.get("weapons") as Array).size() == 2 and (ui.get("weapon_collection") as Array).has("RIFT-CARBINE"), "firearm drop auto-collects into an empty slot and Collection")
+	ui.call("_scenario_vigor_drop")
+	_check((ui.get("vigors") as Array).size() == 2 and (ui.get("vigor_collection") as Array).has("SHOCK JOCKEY"), "Vigor drop auto-collects into an empty slot and Collection")
+
+	ui.call("_scenario_reset")
+	ui.set("pending_weapon", "RIFT-CARBINE")
+	ui.call("_on_weapon_hold_timeout")
+	_check((ui.get("weapons") as Array)[0] == "RIFT-CARBINE", "hold-to-replace equips the pending firearm")
+	_check((ui.get("weapon_collection") as Array).has("SKY-HOOK") and (ui.get("weapon_collection") as Array).has("RIFT-CARBINE"), "replaced firearm remains in Collection")
+	ui.set("pending_vigor", "SHOCK JOCKEY")
+	ui.call("_on_vigor_hold_timeout")
+	_check((ui.get("vigors") as Array)[0] == "SHOCK JOCKEY", "hold-to-replace equips the pending Vigor")
+	_check((ui.get("vigor_collection") as Array).has("DEVIL'S KISS") and (ui.get("vigor_collection") as Array).has("SHOCK JOCKEY"), "replaced Vigor remains in Collection")
+
+	ui.call("_scenario_interact")
+	_check(bool(ui.get("interact_available")) and bool(ui.get("interact_button").visible), "INTERACT appears only after a contextual target is enabled")
+	ui.call("_toggle_pause_panel")
+	_check(bool(ui.get("pause_panel").visible), "pause preview opens")
+	ui.call("_pause_preview_action", "INVENTORY")
+	_check(bool(ui.get("pause_panel").visible), "inventory page opens inside pause preview")
+	ui.call("_pause_preview_action", "BACK")
+	ui.call("_pause_preview_action", "RESUME")
+	_check(not bool(ui.get("pause_panel").visible), "pause preview returns to HUD")
+
+	ui.call("_scenario_reset")
+	_check(int(ui.get("ammo")) == 7 and int(ui.get("salts")) == 68, "reset restores deterministic mock values")
+	_check(not bool(ui.get("interact_button").visible), "reset hides contextual INTERACT")
+	_check((ui.get("weapon_collection") as Array).size() == 2 and (ui.get("vigor_collection") as Array).size() == 2, "reset restores collection fixtures")
+
+	if failures == 0:
+		print("HUDTEST CHECKS PASSED")
+		quit(0)
+	else:
+		printerr("HUDTEST CHECKS FAILED: %d" % failures)
+		quit(1)
+
+func _check(condition: bool, description: String) -> void:
+	if condition:
+		print("PASS: " + description)
+	else:
+		failures += 1
+		printerr("FAIL: " + description)
