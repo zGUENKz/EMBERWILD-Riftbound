@@ -23,6 +23,8 @@ var shield := 80.0
 var salts := 125
 var fire_button: Button
 var fire_label: Label
+var selected_firearm := 0
+var selected_vigor := 0
 var hp_fill: ColorRect
 var shield_fill: ColorRect
 var status_label: Label
@@ -232,13 +234,13 @@ func _build_hud() -> void:
 	_add_text(title_panel, "Reach the next Rift Well", 6, MUTED, Vector2(4, 29), Vector2(142, 10), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# TOP RIGHT — exactly two firearm and two Vigor slots
-	var gear := _panel("EquipmentTray", Vector2(337, 9), Vector2(133, 62))
-	_add_text(gear, "FIREARMS", 6, BRASS, Vector2(5, 2), Vector2(60, 10))
-	_add_text(gear, "VIGORS", 6, VIGOR_PURPLE, Vector2(69, 2), Vector2(58, 10))
-	_add_gear_slot(gear, "I", "PISTOL", Vector2(5, 15), BRASS, true)
-	_add_gear_slot(gear, "II", "RIFLE", Vector2(37, 15), BRASS, false)
-	_add_gear_slot(gear, "火", "KISS", Vector2(69, 15), VIGOR_PURPLE, true)
-	_add_gear_slot(gear, "◉", "POSSESS", Vector2(101, 15), VIGOR_PURPLE, false)
+	var gear := _panel("EquipmentTray", Vector2(337, 9), Vector2(133, 82))
+	_add_text(gear, "FIREARMS", 6, BRASS, Vector2(4, 2), Vector2(59, 12), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(gear, "VIGORS", 6, VIGOR_PURPLE, Vector2(69, 2), Vector2(59, 12), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_gear_slot(gear, "I", "PISTOL", Vector2(4, 17), BRASS, true, "firearm")
+	_add_gear_slot(gear, "II", "RIFLE", Vector2(4, 49), BRASS, false, "firearm")
+	_add_gear_slot(gear, "✦", "KISS", Vector2(69, 17), VIGOR_PURPLE, true, "vigor")
+	_add_gear_slot(gear, "◉", "POSSESS", Vector2(69, 49), VIGOR_PURPLE, false, "vigor")
 
 	# BOTTOM LEFT — touch movement joystick
 	var joystick := Control.new()
@@ -336,14 +338,29 @@ func _add_text(parent: Control, value: String, font_size: int, tint: Color, at: 
 	parent.add_child(l)
 	return l
 
-func _add_gear_slot(parent: Control, symbol: String, caption: String, at: Vector2, tint: Color, selected: bool) -> void:
-	var slot := Panel.new()
+func _add_gear_slot(parent: Control, symbol: String, caption: String, at: Vector2, tint: Color, selected: bool, slot_type: String) -> void:
+	# The entire wide tile is a Button hit target, not just the small icon.
+	var slot := Button.new()
+	slot.name = "%s_%s" % [slot_type.capitalize(), caption]
 	slot.position = at
-	slot.size = Vector2(27, 41)
-	slot.add_theme_stylebox_override("panel", _style(Color("#14282a") if selected else Color("#071316", 0.9), tint if selected else Color(tint, 0.45), 2 if selected else 1))
+	slot.size = Vector2(59, 28)
+	slot.focus_mode = Control.FOCUS_NONE
+	slot.add_theme_stylebox_override("normal", _style(Color("#193033") if selected else Color("#071316", 0.94), tint if selected else Color(tint, 0.55), 2 if selected else 1))
+	slot.add_theme_stylebox_override("pressed", _style(Color(tint, 0.3), tint.lightened(0.25), 2))
+	slot.add_theme_stylebox_override("hover", _style(Color("#203a3d"), tint.lightened(0.18), 2))
+	slot.add_theme_color_override("font_color", IVORY)
 	parent.add_child(slot)
-	_add_text(slot, symbol, 12, tint, Vector2(1, 2), Vector2(25, 22), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_text(slot, caption, 5, IVORY, Vector2(0, 25), Vector2(27, 12), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(slot, symbol, 12, tint, Vector2(3, 1), Vector2(18, 25), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_text(slot, caption, 7, IVORY, Vector2(21, 1), Vector2(35, 25), HORIZONTAL_ALIGNMENT_CENTER)
+	slot.pressed.connect(_on_equipment_slot.bind(slot_type, caption))
+
+func _on_equipment_slot(slot_type: String, caption: String) -> void:
+	if slot_type == "firearm":
+		selected_firearm = 0 if caption == "PISTOL" else 1
+	else:
+		selected_vigor = 0 if caption == "KISS" else 1
+	_show_status("%s SELECTED  /  MOCK LOADOUT" % caption)
+
 
 func _meter_track(parent: Control, at: Vector2, dimensions: Vector2) -> ColorRect:
 	var track := ColorRect.new()
