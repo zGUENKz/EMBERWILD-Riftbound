@@ -2,7 +2,7 @@ name: HUDTEST Android APK
 
 on:
   push:
-    branches: [ui/hudtest-android]
+    branches: [ui/hudtest-android-v2]
     paths:
       - "ui_sandbox/**"
       - "scenes/ui_sandbox/**"
@@ -13,7 +13,17 @@ on:
       - "assets/**"
       - "project.godot"
       - "export_presets.cfg"
+      - "tests/hudtest_smoke.gd"
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ui_sandbox/**"
+      - "scenes/ui_sandbox/**"
+      - ".github/workflows/hudtest-apk.yml"
+      - "tests/hudtest_smoke.gd"
+      - "project.godot"
+      - "export_presets.cfg"
 
 permissions:
   contents: read
@@ -97,6 +107,16 @@ jobs:
       - name: Import project and parse scripts
         run: godot --headless --editor --path . --quit
 
+      - name: Run HUDTEST movement and interaction regression checks
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/hudtest_smoke.gd 2>&1 | tee /tmp/hudtest-tests.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" /tmp/hudtest-tests.log; then
+            echo "HUDTEST regression checks reported runtime errors."
+            exit 1
+          fi
+          grep -q "HUDTEST CHECKS PASSED" /tmp/hudtest-tests.log
       - name: Run HUDTEST scene smoke check
         run: godot --headless --path . --quit-after 5 res://scenes/ui_sandbox/hud_test.tscn
 
