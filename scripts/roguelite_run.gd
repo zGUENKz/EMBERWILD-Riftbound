@@ -316,7 +316,7 @@ func get_room_encounter_composition(room_id: String) -> Array[Dictionary]:
         ranged_count = 2
     elif stage_index >= 3 and room_id in ["west_gallery", "east_foundry"] and regular_count >= 3:
         ranged_count = 2
-    ranged_count = mini(ranged_count, mini(2, regular_count / 2))
+    ranged_count = mini(ranged_count, mini(2, floori(float(regular_count) / 2.0)))
 
     var regular_roles: Array[Dictionary] = []
     for index in range(ranged_count):

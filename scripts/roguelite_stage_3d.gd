@@ -683,7 +683,12 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
-    enemy.is_ranged = false if boss or miniboss else bool(encounter_role.get("is_ranged", encounter_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)))
+    if boss or miniboss:
+        enemy.is_ranged = false
+    elif encounter_role.has("is_ranged"):
+        enemy.is_ranged = bool(encounter_role.get("is_ranged"))
+    else:
+        enemy.is_ranged = encounter_rng.randf() < (0.30 + float(run_model.get("stage_index")) * 0.04)
     enemy.encounter_role_id = "rift_warden" if boss else ("miniboss" if miniboss else str(encounter_role.get("role_id", "marksman" if enemy.is_ranged else "frontline")))
     var vigor_pool: Array = run_model.call("get_zone_vigor_pool")
     var available_vigors: Array[String] = []
