@@ -1,4 +1,5 @@
 name: HUDTEST Android APK
+# Kept in the HUDTEST path filter so the latest branch revision can be rebuilt on demand.
 
 on:
   push:
