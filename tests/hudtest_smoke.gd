@@ -27,6 +27,7 @@ func _run_checks() -> void:
 	_check(ui.get_node_or_null("VitalsPanel") is PanelContainer, "player vitals panel exists")
 	_check(ui.get_node_or_null("WeaponLoadout") is PanelContainer, "two-slot firearm loadout exists")
 	_check(ui.get_node_or_null("VigorLoadout") is PanelContainer, "two-slot Vigor loadout exists")
+	_check(ui.get_node_or_null("AmmoPanel") is PanelContainer and ui.get("ammo_weapon_label") is Label, "ammo panel identifies the currently selected firearm")
 	_check(ui.find_child("WeaponSwitchButton", true, false) == null, "redundant firearm switch button is removed")
 	_check(ui.find_child("VigorSwitchButton", true, false) == null, "redundant Vigor switch button is removed")
 	_check((ui.get("weapons") as Array).has("RIFT-CARBINE") and (ui.get("weapons") as Array).has("BROADSIDE") and not (ui.get("weapons") as Array).has("SKY-HOOK"), "firearm slots contain firearms only and exclude Sky-Hook")
@@ -48,6 +49,7 @@ func _run_checks() -> void:
 
 	ui.call("_select_weapon", 1)
 	_check(int(ui.get("selected_weapon")) == 1, "tap firearm slot directly equips the selected firearm")
+	_check((ui.get("ammo_weapon_label") as Label).text == "BROADSIDE", "ammo identity follows the selected firearm")
 	ui.call("_select_weapon", 0)
 	var original_vigor := int(ui.get("selected_vigor"))
 	ui.call("_select_vigor", 1)
