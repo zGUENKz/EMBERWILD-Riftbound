@@ -50,8 +50,14 @@ var scenario_panel: PanelContainer
 var pause_panel: PanelContainer
 var health_bar: ProgressBar
 var shield_bar: ProgressBar
+var player_body: CharacterBody3D
+var world_camera: Camera3D
+var world_terminal: Node3D
+var move_vector := Vector2.ZERO
+var interaction_forced := false
 
 func _ready() -> void:
+	_build_world_preview()
 	_build_canvas()
 	_build_hud()
 	_build_scenario_tools()
@@ -63,38 +69,241 @@ func _process(delta: float) -> void:
 		vigor_cooldown = maxf(0.0, vigor_cooldown - delta)
 		_refresh_vigor_status()
 
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(player_body):
+		return
+	var input_vector := move_vector
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		input_vector.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		input_vector.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		input_vector.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		input_vector.y += 1.0
+	input_vector = input_vector.limit_length(1.0)
+	var direction := Vector3.ZERO
+	if input_vector.length_squared() > 0.001:
+		var forward := -world_camera.global_transform.basis.z
+		forward.y = 0.0
+		forward = forward.normalized()
+		var right := world_camera.global_transform.basis.x
+		right.y = 0.0
+		right = right.normalized()
+		direction = (right * input_vector.x + forward * -input_vector.y).normalized()
+	player_body.velocity.x = direction.x * 3.1
+	player_body.velocity.z = direction.z * 3.1
+	player_body.velocity.y = 0.0
+	player_body.move_and_slide()
+	if direction.length_squared() > 0.01:
+		player_body.rotation.y = lerp_angle(player_body.rotation.y, atan2(direction.x, direction.z), clampf(delta * 10.0, 0.0, 1.0))
+	var camera_target := player_body.global_position + Vector3(0.0, 8.0, 9.0)
+	world_camera.global_position = world_camera.global_position.lerp(camera_target, clampf(delta * 5.0, 0.0, 1.0))
+	world_camera.look_at(player_body.global_position + Vector3(0.0, 0.85, 0.0), Vector3.UP)
+	if not interaction_forced and is_instance_valid(world_terminal) and is_instance_valid(interact_button):
+		var in_range := player_body.global_position.distance_to(world_terminal.global_position) <= 2.6
+		if in_range != interact_available:
+			interact_available = in_range
+			interact_button.visible = in_range
+
+func _build_world_preview() -> void:
+	var layer := SubViewportContainer.new()
+	layer.name = "WorldPreviewLayer"
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.stretch = true
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer)
+	var viewport := SubViewport.new()
+	viewport.name = "WorldPreview"
+	viewport.size = Vector2i(480, 270)
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	layer.add_child(viewport)
+	var world := Node3D.new()
+	world.name = "WorldRoot"
+	viewport.add_child(world)
+
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#132b31")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#a9b6a6")
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_environment.environment = environment
+	world.add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+	sun.light_color = Color("#f1d8a7")
+	sun.light_energy = 1.25
+	sun.shadow_enabled = false
+	world.add_child(sun)
+
+	var floor := MeshInstance3D.new()
+	floor.name = "ArtDecoCourtyardFloor"
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(26.0, 26.0)
+	floor.mesh = floor_mesh
+	floor.material_override = _world_material(Color("#526b68"))
+	floor.position.y = -0.08
+	world.add_child(floor)
+	for index in range(-10, 11, 2):
+		_add_box(world, "FloorInlayX_%d" % index, Vector3(float(index), -0.045, 0.0), Vector3(0.035, 0.012, 22.0), Color("#9b8054"))
+		_add_box(world, "FloorInlayZ_%d" % index, Vector3(0.0, -0.044, float(index)), Vector3(22.0, 0.012, 0.035), Color("#9b8054"))
+
+	_add_box(world, "RearFacade", Vector3(0.0, 2.0, -7.2), Vector3(18.0, 4.0, 0.55), Color("#29454a"))
+	_add_box(world, "RearFacadeBrassBand", Vector3(0.0, 3.55, -6.88), Vector3(18.2, 0.12, 0.12), Color("#b58a4b"))
+	_add_box(world, "CentralLintel", Vector3(0.0, 3.1, -6.65), Vector3(5.4, 0.32, 0.8), Color("#d0bd91"))
+	_add_box(world, "CentralDoorShadow", Vector3(0.0, 1.35, -6.88), Vector3(2.3, 2.7, 0.12), Color("#10252b"))
+	for side in [-1.0, 1.0]:
+		_add_deco_column(world, side * 3.0, -6.7)
+		_add_deco_column(world, side * 7.0, -4.0)
+		_add_deco_column(world, side * 7.0, 3.0)
+	_add_box(world, "LeftBalustrade", Vector3(-7.0, 0.65, 0.0), Vector3(0.25, 1.3, 8.0), Color("#344f50"))
+	_add_box(world, "RightBalustrade", Vector3(7.0, 0.65, 0.0), Vector3(0.25, 1.3, 8.0), Color("#344f50"))
+	_add_box(world, "BalustradeBrassLeft", Vector3(-7.0, 1.34, 0.0), Vector3(0.32, 0.07, 8.1), Color("#b58a4b"))
+	_add_box(world, "BalustradeBrassRight", Vector3(7.0, 1.34, 0.0), Vector3(0.32, 0.07, 8.1), Color("#b58a4b"))
+
+	world_terminal = Node3D.new()
+	world_terminal.name = "ContextTerminal"
+	world_terminal.position = Vector3(0.0, 0.0, -3.8)
+	world.add_child(world_terminal)
+	_add_cylinder(world_terminal, "TerminalBase", Vector3(0.0, 0.25, 0.0), 0.72, 0.5, Color("#9b8054"))
+	_add_box(world_terminal, "TerminalBody", Vector3(0.0, 1.0, 0.0), Vector3(0.78, 1.0, 0.5), Color("#29464b"))
+	_add_box(world_terminal, "TerminalFace", Vector3(0.0, 1.05, 0.27), Vector3(0.48, 0.62, 0.035), Color("#78aaa2"))
+	_add_box(world_terminal, "TerminalCap", Vector3(0.0, 1.58, 0.0), Vector3(1.05, 0.12, 0.72), Color("#b58a4b"))
+	var terminal_label := Label3D.new()
+	terminal_label.text = "ARCHIVE TERMINAL"
+	terminal_label.position = Vector3(0.0, 2.05, 0.0)
+	terminal_label.font_size = 24
+	terminal_label.pixel_size = 0.006
+	terminal_label.modulate = Color("#f0e5ce")
+	world_terminal.add_child(terminal_label)
+
+	_add_display_pedestal(world, Vector3(-4.0, 0.0, -2.6), Color("#c27b62"), "FIREARM")
+	_add_display_pedestal(world, Vector3(4.0, 0.0, -2.6), Color("#a47bd0"), "VIGOR")
+
+	player_body = CharacterBody3D.new()
+	player_body.name = "PreviewPlayer"
+	player_body.position = Vector3(0.0, 0.0, 2.8)
+	player_body.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	var collision := CollisionShape3D.new()
+	var capsule_shape := CapsuleShape3D.new()
+	capsule_shape.radius = 0.34
+	capsule_shape.height = 1.65
+	collision.shape = capsule_shape
+	collision.position.y = 0.82
+	player_body.add_child(collision)
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.34
+	body_mesh.height = 1.45
+	body.mesh = body_mesh
+	body.position.y = 0.83
+	body.material_override = _world_material(Color("#315c5b"))
+	player_body.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.46
+	head.mesh = head_mesh
+	head.position.y = 1.65
+	head.material_override = _world_material(Color("#d4b992"))
+	player_body.add_child(head)
+	_add_box(player_body, "ShoulderMantle", Vector3(0.0, 1.25, 0.0), Vector3(0.82, 0.22, 0.48), Color("#b58a4b"))
+	_add_box(player_body, "BackMantle", Vector3(0.0, 0.82, 0.28), Vector3(0.62, 0.82, 0.12), Color("#243b42"))
+	world.add_child(player_body)
+
+	world_camera = Camera3D.new()
+	world_camera.name = "PreviewCamera"
+	world_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	world_camera.size = 13.5
+	world_camera.position = player_body.position + Vector3(0.0, 8.0, 9.0)
+	world_camera.current = true
+	world.add_child(world_camera)
+	world_camera.look_at(player_body.position + Vector3(0.0, 0.85, 0.0), Vector3.UP)
+
+func _world_material(tint: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.88
+	return material
+
+func _add_box(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = _world_material(tint)
+	parent.add_child(instance)
+	return instance
+
+func _add_cylinder(parent: Node3D, node_name: String, at: Vector3, radius: float, height: float, tint: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius * 0.88
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 10
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = _world_material(tint)
+	parent.add_child(instance)
+	return instance
+
+func _add_deco_column(parent: Node3D, x: float, z: float) -> void:
+	_add_box(parent, "ColumnFoot", Vector3(x, 0.18, z), Vector3(1.1, 0.36, 1.1), Color("#b58a4b"))
+	_add_cylinder(parent, "ColumnShaft", Vector3(x, 1.75, z), 0.38, 2.8, Color("#d0c2a2"))
+	_add_box(parent, "ColumnCapital", Vector3(x, 3.22, z), Vector3(0.96, 0.28, 0.96), Color("#b58a4b"))
+
+func _add_display_pedestal(parent: Node3D, at: Vector3, glow: Color, label_text: String) -> void:
+	var pedestal := Node3D.new()
+	pedestal.name = label_text + "ModelStand"
+	pedestal.position = at
+	parent.add_child(pedestal)
+	_add_cylinder(pedestal, "StandBase", Vector3(0.0, 0.2, 0.0), 0.48, 0.4, Color("#9b8054"))
+	_add_cylinder(pedestal, "StandColumn", Vector3(0.0, 0.62, 0.0), 0.22, 0.48, Color("#29464b"))
+	_add_cylinder(pedestal, "StandTop", Vector3(0.0, 0.9, 0.0), 0.4, 0.12, Color("#b58a4b"))
+	var orb := MeshInstance3D.new()
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = 0.28
+	orb_mesh.height = 0.56
+	orb.mesh = orb_mesh
+	orb.position.y = 1.35
+	var orb_material := _world_material(glow)
+	orb_material.emission_enabled = true
+	orb_material.emission = glow
+	orb_material.emission_energy_multiplier = 0.45
+	orb.material_override = orb_material
+	pedestal.add_child(orb)
+
+func _on_joystick_move_changed(value: Vector2) -> void:
+	move_vector = value.limit_length(1.0)
+
+
 func _build_canvas() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.name = "PreviewBackdrop"
-	background.color = Color("#07141b")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
-
-	# Restrained architectural guides: keep the centre visually quiet.
-	var upper_wash := ColorRect.new()
-	upper_wash.color = Color("#10262d")
-	upper_wash.anchor_right = 1.0
-	upper_wash.anchor_bottom = 0.31
-	upper_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(upper_wash)
-	var lower_wash := ColorRect.new()
-	lower_wash.color = Color("#0b1c23")
-	lower_wash.anchor_top = 0.72
-	lower_wash.anchor_right = 1.0
-	lower_wash.anchor_bottom = 1.0
-	lower_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(lower_wash)
-	var horizon := ColorRect.new()
-	horizon.color = Color("#98784d")
-	horizon.anchor_left = 0.025
-	horizon.anchor_right = 0.975
-	horizon.anchor_top = 0.72
-	horizon.anchor_bottom = 0.72
-	horizon.offset_bottom = 1
-	horizon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(horizon)
+	# Transparent edge shading keeps the 3D preview visible while preserving HUD contrast.
+	var top_shade := ColorRect.new()
+	top_shade.name = "TopHudShade"
+	top_shade.color = Color(0.025, 0.06, 0.07, 0.36)
+	top_shade.anchor_right = 1.0
+	top_shade.anchor_bottom = 0.28
+	top_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_shade)
+	var bottom_shade := ColorRect.new()
+	bottom_shade.name = "BottomHudShade"
+	bottom_shade.color = Color(0.015, 0.035, 0.045, 0.46)
+	bottom_shade.anchor_top = 0.72
+	bottom_shade.anchor_right = 1.0
+	bottom_shade.anchor_bottom = 1.0
+	bottom_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bottom_shade)
 
 func _build_hud() -> void:
 	# TOP-LEFT: compact player vitals, like a MOBA status plate.
@@ -191,6 +400,7 @@ func _build_hud() -> void:
 	joystick.offset_right = 88
 	joystick.offset_bottom = 88
 	add_child(joystick)
+	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
 
 	# BOTTOM-CENTRE: equipment quick slots. Slots select; hold controls cycle/swap.
 	var weapon_panel := _panel("WeaponLoadout", Rect2(0.225, 0.77, 0.235, 0.22))
