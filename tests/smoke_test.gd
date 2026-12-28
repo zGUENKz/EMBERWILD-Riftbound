@@ -1241,6 +1241,15 @@ func _run() -> void:
             combat_enemy.call("_resolve_pending_attack")
             _expect(not melee_threat_indicator.visible, "Spider-Sense direction indicator clears immediately after the melee strike")
             _expect(int(visual_slice.get("player_health")) == health_before_telegraph - 8, "Melee strike resolves after its telegraph and deals the expected damage")
+
+            combat_enemy.call("_begin_attack_windup", "melee", 0.42, Vector3(0.0, 0.0, 1.0))
+            combat_enemy.call("apply_stun", 0.65)
+            _expect(float(combat_enemy.get("attack_windup")) == 0.0 and str(combat_enemy.get("pending_attack_kind")).is_empty(), "Stun immediately cancels a pending melee attack")
+            _expect(not melee_threat_indicator.visible, "Stun clears the melee threat indicator immediately")
+            var health_after_stun_cancel := int(visual_slice.get("player_health"))
+            combat_enemy.call("_resolve_pending_attack")
+            _expect(int(visual_slice.get("player_health")) == health_after_stun_cancel, "Cancelled melee windup cannot deal delayed damage")
+
             var ranged_test_enemy: CharacterBody3D = CharacterBody3D.new()
             ranged_test_enemy.set_script(load("res://scripts/enemy_3d.gd"))
             ranged_test_enemy.set("game", visual_slice)
@@ -1252,6 +1261,12 @@ func _run() -> void:
             ranged_test_enemy.call("_begin_attack_windup", "ranged", 0.48, Vector3(1.0, 0.0, 0.0))
             var ranged_telegraph := ranged_test_enemy.get("attack_telegraph") as MeshInstance3D
             _expect(is_instance_valid(ranged_telegraph) and ranged_telegraph.visible, "Ranged enemies show a visible attack telegraph during their windup")
+            ranged_test_enemy.call("apply_stun", 0.65)
+            _expect(float(ranged_test_enemy.get("attack_windup")) == 0.0 and str(ranged_test_enemy.get("pending_attack_kind")).is_empty(), "Stun immediately cancels a pending ranged attack")
+            _expect(not ranged_telegraph.visible, "Stun clears the ranged firing-lane telegraph immediately")
+            ranged_test_enemy.call("_resolve_pending_attack")
+            _expect(not visual_slice.get_children().any(func(child: Node) -> bool: return child is Node3D and child.get_script() == load("res://scripts/projectile_3d.gd") and bool(child.get("is_enemy_projectile"))), "Cancelled ranged windup cannot release a delayed projectile")
+            ranged_test_enemy.call("_begin_attack_windup", "ranged", 0.48, Vector3(1.0, 0.0, 0.0))
             ranged_test_enemy.call("_resolve_pending_attack")
             _expect(visual_slice.get_children().any(func(child: Node) -> bool: return child is Node3D and child.get_script() == load("res://scripts/projectile_3d.gd") and bool(child.get("is_enemy_projectile"))), "Ranged attack releases its projectile only after the telegraph")
             ranged_test_enemy.queue_free()

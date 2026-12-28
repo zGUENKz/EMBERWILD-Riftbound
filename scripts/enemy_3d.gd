@@ -484,7 +484,14 @@ func _find_nearest_rival() -> Node3D:
     return nearest
 
 func apply_stun(duration: float) -> void:
+    if duration <= 0.0:
+        return
     stun_time = maxf(stun_time, duration)
+    # Crowd control interrupts committed attacks; stale windups must not fire
+    # after the stun expires.
+    _hide_attack_telegraph()
+    vigor_cast_pending = false
+    vigor_cast_windup = 0.0
 
 func apply_burning(duration: float) -> void:
     burn_time = maxf(burn_time, duration)
