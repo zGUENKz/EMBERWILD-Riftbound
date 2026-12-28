@@ -702,7 +702,13 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.vigor_id = ""
     if boss:
         boss_loadout_rng.seed = int(run_model.get("seed_value")) ^ (int(run_model.get("stage_index")) * 130363) ^ 0xB055
-        if boss_loadout_rng.randf() < 0.5 and not firearm_pool.is_empty():
+        var current_stage := int(run_model.get("stage_index"))
+        # Cloudreach teaches both starter Vigors deliberately: the roaming
+        # miniboss carries Devil's Kiss and the Rift Warden carries Possession.
+        # Later stages retain the seeded firearm/Vigor loadout roll.
+        if current_stage == 0 and not unlocked_vigors.has("possession"):
+            enemy.vigor_id = "possession"
+        elif boss_loadout_rng.randf() < 0.5 and not firearm_pool.is_empty():
             enemy.firearm_id = str(firearm_pool[boss_loadout_rng.randi_range(0, firearm_pool.size() - 1)])
             enemy.is_ranged = true
         elif not vigor_pool.is_empty():
@@ -712,7 +718,10 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
             enemy.is_ranged = true
     elif miniboss and not vigor_pool.is_empty():
         var reward_pool: Array = available_vigors if not available_vigors.is_empty() else vigor_pool
-        enemy.vigor_id = str(reward_pool[encounter_rng.randi_range(0, reward_pool.size() - 1)])
+        if int(run_model.get("stage_index")) == 0 and not unlocked_vigors.has("devils_kiss"):
+            enemy.vigor_id = "devils_kiss"
+        else:
+            enemy.vigor_id = str(reward_pool[encounter_rng.randi_range(0, reward_pool.size() - 1)])
     elif enemy.is_ranged and not firearm_pool.is_empty():
         enemy.firearm_id = str(firearm_pool[encounter_rng.randi_range(0, firearm_pool.size() - 1)])
     var stage_level := int(run_model.get("stage_index"))
@@ -802,13 +811,19 @@ func enemy_defeated(enemy: Node3D) -> void:
     if was_boss:
         _spawn_currency(death_position + Vector3(0, 0.5, 0), LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "boss"))
         run_model.call("secure_boss_rewards")
-        var progression_reward := _roll_boss_progression_reward(enemy_firearm, enemy_vigor)
         var reward_notice := "RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED"
+        # A boss drops the Vigor it actually wielded. This was previously
+        # missing, so a Vigor-equipped boss could defeat the player without
+        # ever making its carried Vigor available as loot.
+        if not enemy_vigor.is_empty() and not unlocked_vigors.has(enemy_vigor):
+            _spawn_ground_pickup(death_position + Vector3(0, 0.0, 0.8), "vigor", enemy_vigor)
+            reward_notice = "RIFT WARDEN DEFEATED — %s DROPPED" % Arsenal.vigor_name(enemy_vigor).to_upper()
+        var progression_reward := _roll_boss_progression_reward(enemy_firearm, enemy_vigor)
         if not progression_reward.is_empty():
             run_model.set("boss_equipment_reward_kind", str(progression_reward.get("kind", "")))
             run_model.set("boss_equipment_reward_id", str(progression_reward.get("id", "")))
-            _spawn_ground_pickup(death_position + Vector3(0, 0.0, 0.8), str(progression_reward.get("kind", "")), str(progression_reward.get("id", "")))
-            reward_notice = "RIFT WARDEN DEFEATED — SIGIL + NEXT-STAGE %s" % str(progression_reward.get("kind", "")).to_upper()
+            _spawn_ground_pickup(death_position + Vector3(0, 0.0, -0.8), str(progression_reward.get("kind", "")), str(progression_reward.get("id", "")))
+            reward_notice += " + NEXT-STAGE %s" % str(progression_reward.get("kind", "").to_upper())
         room_cleared["guardian"] = true
         _build_archive_portal()
         _spawn_ground_pickup(death_position, "boss_sigil")
