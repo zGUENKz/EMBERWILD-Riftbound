@@ -1,15 +1,15 @@
 extends Control
 signal move_changed(value: Vector2)
 
-const RADIUS := 29.0
-const KNOB_RADIUS := 10.0
+const RADIUS := 45.0
+const KNOB_RADIUS := 14.0
 var active_touch := -1
 var stick_vector := Vector2.ZERO
 var knob_position := Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(86, 86)
+	custom_minimum_size = Vector2(112, 112)
 	knob_position = size * 0.5
 
 func _gui_input(event: InputEvent) -> void:
