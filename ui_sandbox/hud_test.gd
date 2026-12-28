@@ -503,8 +503,8 @@ func _build_hud() -> void:
 
 	var vigor_group := Control.new()
 	vigor_group.name="VigorLoadout"
-	vigor_group.anchor_left=0.505
-	vigor_group.anchor_right=0.695
+	vigor_group.anchor_left=0.50
+	vigor_group.anchor_right=0.68
 	vigor_group.anchor_top=0.75
 	vigor_group.anchor_bottom=0.965
 	add_child(vigor_group)
@@ -528,8 +528,8 @@ func _build_hud() -> void:
 		vigor_slot_buttons.append(slot)
 
 	vigor_state_label=_label("",6,RIFT)
-	vigor_state_label.anchor_left=0.505
-	vigor_state_label.anchor_right=0.695
+	vigor_state_label.anchor_left=0.50
+	vigor_state_label.anchor_right=0.68
 	vigor_state_label.anchor_top=0.715
 	vigor_state_label.anchor_bottom=0.75
 	vigor_state_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -574,9 +574,9 @@ func _build_hud() -> void:
 	interact_button.pressed.connect(_interact_preview)
 	add_child(interact_button)
 
-	pickup_hint=_label("",7,BRASS)
+	pickup_hint=_label("",6,BRASS)
 	pickup_hint.anchor_left=0.285
-	pickup_hint.anchor_right=0.715
+	pickup_hint.anchor_right=0.68
 	pickup_hint.anchor_top=0.66
 	pickup_hint.anchor_bottom=0.70
 	pickup_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
