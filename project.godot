@@ -35,4 +35,4 @@ pause={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":41943
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_wingman/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_wingman/plugin.cfg", "res://addons/edgar.godot/plugin.cfg")

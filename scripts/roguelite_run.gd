@@ -17,6 +17,8 @@ var rooms: Array[Dictionary] = []
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
 var corridor_links: Array = []
+var corridor_placements: Array[Dictionary] = []
+var layout_backend := "fallback"
 var layout_variant: int = 0
 var current_room_id: String = "entrance"
 var merchant_room_id: String = ""
@@ -164,6 +166,7 @@ func _build_stage_graph() -> void:
         var depth := 25.0 if room_id in ["entrance", "checkpoint"] else (29.0 if room_id in ["elite", "guardian"] else size_rng.randf_range(21.0, 28.0))
         room_sizes[room_id] = Vector2(width, depth)
     corridor_links.clear()
+    corridor_placements.clear()
     rooms.clear()
     for room_id in ROOM_IDS:
         var room_links: Array = graph[room_id].duplicate()
@@ -182,6 +185,24 @@ func _build_stage_graph() -> void:
         for linked_room in graph[room_id]:
             if room_id < str(linked_room):
                 corridor_links.append([room_id, str(linked_room)])
+
+    # Edgar owns spatial placement only. The campaign graph, room identities,
+    # SAFE/Guardian rules and progression remain defined by this run model.
+    var edgar_layout := EmberRogueliteEdgarLayout.generate(
+        ROOM_IDS,
+        corridor_links,
+        map_seed_value ^ (0xED6A + stage_index * 7919)
+    )
+    if not edgar_layout.is_empty():
+        room_centers = edgar_layout["centers"].duplicate(true)
+        room_sizes = edgar_layout["room_sizes"].duplicate(true)
+        corridor_placements = edgar_layout["corridor_placements"].duplicate(true)
+        layout_backend = "edgar"
+    else:
+        # Keep the established deterministic layout as a safe fallback if the
+        # add-on is missing or rejects a future graph/template combination.
+        corridor_placements.clear()
+        layout_backend = "fallback"
 
 func _connect_rooms(graph: Dictionary, room_a: String, room_b: String) -> void:
     if not graph.has(room_a) or not graph.has(room_b):

@@ -1,47 +1,57 @@
-# Edgar.Godot Setup
+# Edgar.Godot Integration
 
-## Purpose
+## Purpose and compatibility
 
-Edgar.Godot is an editor-assisted, seed-driven room-layout generator. It combines a designed room graph with handcrafted room templates, then produces alternate layouts while preserving required connections. It is a candidate tool for EMBERWILD's future district/room generation. It does not replace our run seed, loot tables, encounter rules, Safezone placement rules, or progression logic.
+Edgar.Godot is a seed-driven room-layout generator that combines a room graph with room templates, then solves alternate spatial arrangements while preserving the graph's required connections.
 
-## Compatibility and pin
-
-- Engine: Godot 4.8 (upstream documents opening its examples in Godot 4.8).
-- Edition: GDScript kernel; no .NET project conversion is required.
+- Engine: Godot 4.8.
+- Edition: GDScript kernel; no .NET project conversion or native extension.
 - Upstream: https://github.com/RickyYCheng/Edgar.Godot
-- Pinned commit: \`beb000a71a36d2503ad9f950b445c03e97e7c073\`
-- Plugin version: 0.7.0.
-- License: MIT (upstream add-on LICENSE).
+- Pinned version: 0.7.0.
+- Pinned upstream commit: `beb000a71a36d2503ad9f950b445c03e97e7c073`.
+- License: MIT; see [the bundled license](third_party/edgar-godot/LICENSE).
 
 ## Install
 
-From the repository root in PowerShell:
+On Windows, run from the repository root in PowerShell:
 
-\`\`\`powershell
-.\\scripts\\install-edgar-godot.ps1
-\`\`\`
+```powershell
+.\scripts\install-edgar-godot.ps1
+```
 
-The installer requires Git for Windows, checks out the pinned upstream commit, copies only \`addons/edgar.godot\`, verifies the checkout SHA and enables the editor plugin in \`project.godot\`. It refuses to overwrite an existing add-on directory. To update, back up and remove the existing directory first, then update the pinned commit in the installer deliberately.
+On Linux or macOS:
 
-Restart/reopen Godot 4.8 if the plugin does not appear immediately. Check **Project → Project Settings → Plugins** and confirm **Edgar.Godot** is enabled.
+```bash
+bash scripts/install-edgar-godot.sh
+```
 
-## Project integration boundary
+Both installers verify the pinned upstream commit, install only `addons/edgar.godot`, and refuse to overwrite an existing add-on directory. The add-on directory is intentionally ignored by Git. Both GitHub validation and Android APK workflows install the same pinned version before importing the project.
 
-- Keep current combat, enemy AI, loot, save, and run-progression systems authoritative.
-- Use Edgar only after a separate prototype proves it can produce the required room graph and room placements for our 2.5D/isometric-inspired game.
-- Author room templates with explicit door/connector metadata and gameplay tags (entry, combat, elite, boss, Safezone, reward).
-- Feed the existing run seed into Edgar; do not let the add-on generate an independent untracked seed.
-- Validate connectivity, reachable objectives, spawn clearance, mobile performance, and fallback behavior before any production scene uses generated layouts.
-- The upstream built-in renderer is 2D. Our 3D/2.5D presentation requires a project-owned renderer/placement adapter; Edgar does not automatically render our current 3D scenes.
+After local installation, reopen the project in Godot 4.8 and confirm **Edgar.Godot** is enabled under **Project → Project Settings → Plugins**.
+
+## Current game integration
+
+The first runtime integration is deliberately bounded:
+
+- `EmberRogueliteRun` remains authoritative for run seeds, room identities, graph topology, stage progression, SAFE/Guardian rules, merchant and miniboss assignment, loot, encounters and save data.
+- `EmberRogueliteEdgarLayout` builds a deterministic spanning tree from the authoritative room graph, inserts two-door passage nodes, and supplies three four-door chamber templates plus one passage template to Edgar.Godot.
+- The existing map seed (combined with the stage index and normalized to Edgar's 32-bit seed input) drives deterministic spatial placement.
+- Edgar's room and passage bounds are mapped to the game's XZ plane. Gameplay shortcut edges not included in the spanning tree remain active and are rendered as secondary connectors. The existing 3D stage builder continues to render floors, landmarks, encounter regions and loot.
+- If the add-on is unavailable or returns an invalid/overlapping layout, the previous deterministic placement algorithm remains as a safe fallback.
+
+This is the first layout-generation slice, not the final environment generator. Handcrafted 3D room scenes, distinct room geometry, door-specific corridor meshes, room streaming and richer biome dressing remain separate follow-up work. The upstream built-in renderer is 2D; EMBERWILD uses its own 3D placement/rendering adapter.
+
+## Validation requirements
+
+CI imports the pinned add-on, parses all scripts and runs smoke tests that check:
+- Edgar is the active layout backend when installed.
+- Every required campaign room is present.
+- The same seed reconstructs the same room positions.
+- Different seeds can produce different spatial layouts.
+- The existing gameplay smoke tests continue to pass.
+
+Android export additionally validates the APK archive and signature. Device performance and visual clearance still require the normal real-device test.
 
 ## Deferred candidates
 
-LimboAI 1.9.0 has a Godot 4.8 build, but its GDExtension distribution requires matching editor and Android runtime binaries. Do not add it to the production project until the Windows editor binary and Android export libraries are packaged and verified together.
-
-GUT's documented 9.7.1 line targets Godot 4.7.x and 9.6.1 targets 4.6.x. It is not enabled against this Godot 4.8 project until upstream explicitly validates a compatible release.
-
-Phantom Camera is deferred: the project already has a camera implementation, and adding a second camera framework is not justified until a concrete camera requirement is identified.
-
-## Validation
-
-After installation, open Godot 4.8 and confirm the Edgar editor dock loads. Do not add Edgar renderers to gameplay scenes yet. Run the repository's normal import/parse/smoke-test workflow after the add-on has been installed.
+LimboAI remains deferred until matching Godot 4.8 Windows editor and Android runtime GDExtension binaries can be packaged and validated together. GUT remains deferred until its upstream release explicitly supports Godot 4.8. Phantom Camera remains deferred because the project already has a camera implementation and no concrete requirement justifies adding another camera framework.
