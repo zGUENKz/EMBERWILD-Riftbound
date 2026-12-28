@@ -70,6 +70,13 @@ func _run() -> void:
     _expect(str(recovered_profile.get("marker", "")) == "first", "Corrupt primary profile falls back to the last valid backup")
     _expect(ProfileStore.save_profile(save_test_path, {"profile_version": 8, "marker": "third"}, 8), "A new save replaces a corrupt primary without destroying the valid backup")
     _expect(str(ProfileStore.load_profile(save_test_path, 8).get("marker", "")) == "third", "New primary profile loads after backup recovery")
+    var interrupted_temp := FileAccess.open(save_test_temp_absolute, FileAccess.WRITE)
+    if interrupted_temp != null:
+        interrupted_temp.store_string(JSON.stringify({"profile_version": 8, "marker": "uncommitted_fourth"}))
+        interrupted_temp.flush()
+        interrupted_temp.close()
+    _expect(str(ProfileStore.load_profile(save_test_path, 8).get("marker", "")) == "third", "A leftover interrupted temp write never overrides the committed primary")
+    _expect(not FileAccess.file_exists(save_test_temp_absolute), "Loading a committed primary removes its orphaned interrupted temp file")
     _expect(ProfileStore.load_profile(save_test_path, 7).is_empty(), "Save store rejects profiles from an unsupported schema version")
     for test_path in [save_test_absolute, save_test_backup_absolute, save_test_temp_absolute]:
         if FileAccess.file_exists(test_path):

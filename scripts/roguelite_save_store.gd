@@ -59,15 +59,24 @@ static func save_profile(path: String, data: Dictionary, expected_version: int) 
     return true
 
 static func load_profile(path: String, expected_version: int) -> Dictionary:
+    var temp_path := path + ".tmp"
     var primary := _read_valid_profile(path, expected_version)
     if not primary.is_empty():
+        # A leftover temporary file was never committed. The primary remains
+        # authoritative; discard the interrupted write rather than replay it.
+        _remove_file(temp_path)
         return primary
 
     var backup := load_backup_profile(path, expected_version)
     if not backup.is_empty():
+        # Recover only the last-known-good committed snapshot. A newer .tmp
+        # may be incomplete or may represent an operation that never finished.
+        _remove_file(temp_path)
         push_warning("Primary roguelite save is invalid; recovered the last valid backup.")
         return backup
 
+    # No committed snapshot is available. Never promote an orphaned temp file.
+    _remove_file(temp_path)
     if FileAccess.file_exists(path):
         push_warning("Roguelite save and backup are invalid; starting a fresh campaign.")
     return {}
