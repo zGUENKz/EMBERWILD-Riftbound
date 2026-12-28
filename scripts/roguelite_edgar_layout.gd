@@ -23,13 +23,11 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         var room_id := str(room_value)
         if room_id.is_empty() or nodes.has(room_id):
             return {}
-        nodes[room_id] = {"edgar_layer": 0, "is_corridor_room": false}
+        nodes[room_id] = {"edgar_layer": 0, "is_corridor_room": false, "is_pivot": room_id == "entrance"}
 
-    # Edgar solves a spanning tree of the authoritative campaign graph. Extra
-    # gameplay shortcuts are preserved and rendered as secondary connectors.
-    var layout_links := _build_spanning_tree(room_ids, corridor_links)
-    if layout_links.size() != room_ids.size() - 1:
-        return {}
+    # Keep every campaign edge in the generator graph. The entrance is the
+    # pivot, while explicit passage nodes make cycles orthogonal and solvable.
+    var layout_links: Array = corridor_links.duplicate(true)
 
     var edges: Array[Dictionary] = []
     var corridor_connections: Dictionary = {}
@@ -48,7 +46,7 @@ static func generate(room_ids: Array, corridor_links: Array, seed_value: int) ->
         edge_keys[edge_key] = true
 
         var passage_id := "__passage_%02d" % link_index
-        nodes[passage_id] = {"edgar_layer": 1, "is_corridor_room": true}
+        nodes[passage_id] = {"edgar_layer": 1, "is_corridor_room": true, "is_pivot": false}
         corridor_connections[passage_id] = [from_room, to_room]
         edges.append({"from_node": from_room, "to_node": passage_id})
         edges.append({"from_node": passage_id, "to_node": to_room})
