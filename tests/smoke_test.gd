@@ -581,6 +581,18 @@ func _run() -> void:
         _expect(damage_feedback is Label3D and damage_feedback.text == "-13", "Enemy hits create readable floating damage feedback")
         _expect(damage_feedback != null and damage_feedback.billboard == BaseMaterial3D.BILLBOARD_ENABLED and damage_feedback.no_depth_test, "Damage feedback faces the camera and stays legible over combat geometry")
         _expect(damage_feedback != null and damage_feedback.font_size <= 34 and damage_feedback.outline_size <= 4, "Floating damage numbers remain compact on mobile screens")
+        _expect(float(feedback_enemy.get("hit_reaction_time")) > 0.0 and is_equal_approx(float(feedback_enemy.get("flash_time")), 0.14), "Positive damage triggers a brief visual hit reaction and hit flash")
+        var feedback_body: MeshInstance3D = feedback_enemy.get("body_visual")
+        feedback_enemy.call("_physics_process", 0.03)
+        _expect(feedback_body != null and feedback_body.scale.x > 1.0 and feedback_body.scale.y < 1.0, "Enemy body gives a short readable squash-and-stretch response on hit")
+        var first_damage_position := damage_feedback.global_position
+        feedback_enemy.call("take_damage", 7)
+        var second_damage_feedback: Label3D = feedback_enemy.get("last_damage_feedback")
+        _expect(second_damage_feedback != null and second_damage_feedback.global_position.distance_to(first_damage_position) > 0.2, "Rapid damage numbers stagger spatially instead of overlapping")
+        var health_before_invalid_damage := int(feedback_enemy.get("health"))
+        feedback_enemy.call("take_damage", 0)
+        feedback_enemy.call("take_damage", -9)
+        _expect(int(feedback_enemy.get("health")) == health_before_invalid_damage, "Zero or negative damage cannot heal or alter enemy health")
         feedback_enemy.queue_free()
         await process_frame
         _expect(roguelite.get("run_model").get("run_items").is_empty() and not bool(roguelite.get("fire_unlocked")) and not bool(roguelite.get("volt_unlocked")), "A fresh campaign starts with no weapons or special powers")
