@@ -36,7 +36,7 @@ The first runtime integration is deliberately bounded:
 - `EmberRogueliteRun` remains authoritative for run seeds, room identities, graph topology, stage progression, SAFE/Guardian rules, merchant and miniboss assignment, loot, encounters and save data.
 - `EmberRogueliteEdgarLayout` passes that existing room graph and a four-door square room template to Edgar.Godot.
 - The existing map seed (combined with the stage index and normalized to Edgar's 32-bit seed input) drives deterministic spatial placement.
-- Edgar's room bounds are mapped to the game's XZ plane. The existing 3D stage builder continues to render floors, landmarks, corridors, encounter regions and loot.
+- Edgar's room and passage bounds are mapped to the game's XZ plane. Gameplay shortcut edges not included in the spanning tree remain active and are rendered as secondary connectors. The existing 3D stage builder continues to render floors, landmarks, encounter regions and loot.
 - If the add-on is unavailable or returns an invalid/overlapping layout, the previous deterministic placement algorithm remains as a safe fallback.
 
 This is the first layout-generation slice, not the final environment generator. Handcrafted 3D room scenes, distinct room geometry, door-specific corridor meshes, room streaming and richer biome dressing remain separate follow-up work. The upstream built-in renderer is 2D; EMBERWILD uses its own 3D placement/rendering adapter.
