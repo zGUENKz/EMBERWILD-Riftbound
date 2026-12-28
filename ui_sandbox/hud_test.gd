@@ -282,6 +282,7 @@ func _build_hud() -> void:
 
 func _action_button(value: String, minimum: Vector2, edge: Color, anchor: Vector2) -> Button:
 	var b := _button(value, minimum, edge)
+	b.name = value.to_lower().capitalize() + "Button"
 	b.anchor_left = anchor.x
 	b.anchor_right = anchor.x
 	b.anchor_top = anchor.y
@@ -606,10 +607,10 @@ func _build_pause_page(page: String) -> void:
 	match page:
 		"INVENTORY":
 			rows = [
-				"EQUIPPED FIREARMS  ·  " + " / ".join(weapons),
-				"FIREARM COLLECTION  ·  " + " / ".join(weapon_collection),
-				"EQUIPPED VIGORS  ·  " + " / ".join(vigors),
-				"VIGOR COLLECTION  ·  " + " / ".join(vigor_collection),
+				"EQUIPPED FIREARMS  ·  " + _format_items(weapons),
+				"FIREARM COLLECTION  ·  " + _format_items(weapon_collection),
+				"EQUIPPED VIGORS  ·  " + _format_items(vigors),
+				"VIGOR COLLECTION  ·  " + _format_items(vigor_collection),
 				"SALTS  ·  %d" % salts
 			]
 		"MAP / QUEST":
@@ -626,6 +627,9 @@ func _build_pause_page(page: String) -> void:
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(_pause_preview_action.bind("BACK"))
 	content.add_child(back)
+
+func _format_items(items: Array[String]) -> String:
+	return " / ".join(PackedStringArray(items))
 
 func _pause_preview_action(action: String) -> void:
 	if action == "RESUME":
