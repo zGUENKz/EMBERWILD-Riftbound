@@ -33,6 +33,7 @@ var toast_timer: Timer
 var health_label: Label
 var shield_label: Label
 var ammo_label: Label
+var ammo_weapon_label: Label
 var vigor_state_label: Label
 var weapon_collection_label: Label
 var vigor_collection_label: Label
@@ -303,7 +304,7 @@ func _build_canvas() -> void:
 
 func _build_hud() -> void:
 	# TOP-LEFT: compact player vitals, like a MOBA status plate.
-	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.285, 0.205))
+	var vitals := _panel("VitalsPanel", Rect2(0.018, 0.035, 0.245, 0.175))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	_content(vitals).add_child(row)
@@ -352,8 +353,10 @@ func _build_hud() -> void:
 	add_child(objective)
 
 	# TOP-RIGHT: ammunition and a small minimap tile.
-	var ammo_panel := _panel("AmmoPanel", Rect2(0.735, 0.035, 0.135, 0.205))
-	_content(ammo_panel).add_child(_label("CURRENT FIREARM", 5, BRASS))
+	var ammo_panel := _panel("AmmoPanel", Rect2(0.765, 0.035, 0.115, 0.175))
+	ammo_weapon_label = _label("", 5, BRASS)
+	ammo_weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content(ammo_panel).add_child(ammo_weapon_label)
 	ammo_label = _label("", 10, IVORY)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content(ammo_panel).add_child(ammo_label)
@@ -363,7 +366,7 @@ func _build_hud() -> void:
 	reload_button.pressed.connect(_reload_preview)
 	_content(ammo_panel).add_child(reload_button)
 
-	var map := _panel("MinimapPanel", Rect2(0.885, 0.035, 0.095, 0.225))
+	var map := _panel("MinimapPanel", Rect2(0.89, 0.035, 0.092, 0.205))
 	var compass := _label("N", 6, BRASS)
 	compass.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content(map).add_child(compass)
@@ -399,27 +402,27 @@ func _build_hud() -> void:
 	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
 
 	# Bottom-center quick slots: tap to equip; tap a slot again to replace a nearby drop.
-	var weapon_panel := _panel("WeaponLoadout", Rect2(0.255, 0.835, 0.205, 0.135))
+	var weapon_panel := _panel("WeaponLoadout", Rect2(0.255, 0.855, 0.195, 0.115))
 	weapon_collection_label = _label("FIREARMS", 6, BRASS)
 	_content(weapon_panel).add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
 	weapon_row.add_theme_constant_override("separation", 4)
 	_content(weapon_panel).add_child(weapon_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 34), BRASS)
+		var slot := _button("", Vector2(0, 29), BRASS)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
 		weapon_row.add_child(slot)
 		weapon_slot_buttons.append(slot)
 
-	var vigor_panel := _panel("VigorLoadout", Rect2(0.475, 0.835, 0.205, 0.135))
+	var vigor_panel := _panel("VigorLoadout", Rect2(0.465, 0.855, 0.195, 0.115))
 	vigor_collection_label = _label("VIGORS", 6, RIFT)
 	_content(vigor_panel).add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
 	vigor_row.add_theme_constant_override("separation", 4)
 	_content(vigor_panel).add_child(vigor_row)
 	for i in range(2):
-		var slot := _button("", Vector2(0, 34), RIFT)
+		var slot := _button("", Vector2(0, 29), RIFT)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
 		vigor_row.add_child(slot)
@@ -619,6 +622,7 @@ func _refresh_all() -> void:
 	shield_label.text = "SHIELD  %03d / %03d" % [shield, max_shield]
 	health_bar.value = float(health) / float(max_health) * 100.0
 	shield_bar.value = float(shield) / float(max_shield) * 100.0
+	ammo_weapon_label.text = weapons[selected_weapon] if selected_weapon < weapons.size() else "NO FIREARM"
 	ammo_label.text = "%02d  /  %02d" % [ammo, reserve_ammo]
 	_refresh_collection_labels()
 	reload_button.visible = ammo < 12 and reserve_ammo > 0
