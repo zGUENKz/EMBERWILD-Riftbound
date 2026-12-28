@@ -231,36 +231,19 @@ func _build_world() -> void:
         _room_landmark(room_id, center)
 
     var generated_corridors: Array = run_model.get("corridor_placements")
-    var generated_corridor_keys: Dictionary = {}
     for corridor_data in generated_corridors:
-        var generated_from := str(corridor_data.get("from_room", ""))
-        var generated_to := str(corridor_data.get("to_room", ""))
-        var generated_key := generated_from + "|" + generated_to if generated_from < generated_to else generated_to + "|" + generated_from
-        generated_corridor_keys[generated_key] = true
         _build_corridor_piece(
             str(corridor_data.get("id", "Generated corridor")),
             corridor_data.get("center", Vector3.ZERO),
             corridor_data.get("size", Vector2(6.0, 24.0))
         )
 
-    # Edgar lays out a spanning tree. Keep every additional gameplay shortcut
-    # by drawing a secondary connector between its already-placed rooms.
+    # Edgar's solved passages are retained for the randomized layout, but the
+    # game also lays a collision-safe bridge for every authoritative campaign
+    # edge. This prevents a rotated/offset passage template from disconnecting
+    # SAFE, Guardian, or the post-boss Sanctum route.
     for link in run_model.call("get_corridor_links"):
-        var from_room_id := str(link[0])
-        var to_room_id := str(link[1])
-        var link_key := from_room_id + "|" + to_room_id if from_room_id < to_room_id else to_room_id + "|" + from_room_id
-        if generated_corridor_keys.has(link_key):
-            continue
-        var from_center: Vector3 = room_centers[from_room_id]
-        var to_center: Vector3 = room_centers[to_room_id]
-        var offset := to_center - from_center
-        var length := Vector2(offset.x, offset.z).length()
-        var midpoint := (from_center + to_center) * 0.5
-        _build_corridor_piece(
-            "Shortcut corridor %s to %s" % [from_room_id, to_room_id],
-            midpoint,
-            Vector2(14.0, length + 3.0)
-        )
+        _build_room_link_bridge(str(link[0]), str(link[1]))
 
     # The Rift aperture follows the generated Guardian room instead of a fixed world coordinate.
     var rift_center: Vector3 = room_centers["guardian"] + Vector3(0, 0, -8.0)
@@ -305,6 +288,64 @@ func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: V
     inlay.mesh = inlay_mesh
     inlay.position = Vector3(0, 0.395, 0)
     corridor.add_child(inlay)
+ 
+func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
+    if not room_centers.has(from_room_id) or not room_centers.has(to_room_id):
+        return
+    var from_center: Vector3 = room_centers[from_room_id]
+    var to_center: Vector3 = room_centers[to_room_id]
+    var direction := to_center - from_center
+    direction.y = 0.0
+    if direction.length_squared() < 0.001:
+        push_warning("Skipped zero-length room link: %s -> %s" % [from_room_id, to_room_id])
+        return
+    direction = direction.normalized()
+
+    var from_size: Vector2 = room_sizes[from_room_id]
+    var to_size: Vector2 = room_sizes[to_room_id]
+    var from_edge := minf(
+        from_size.x * 0.5 / maxf(absf(direction.x), 0.0001),
+        from_size.y * 0.5 / maxf(absf(direction.z), 0.0001)
+    )
+    var to_edge := minf(
+        to_size.x * 0.5 / maxf(absf(direction.x), 0.0001),
+        to_size.y * 0.5 / maxf(absf(direction.z), 0.0001)
+    )
+    # Extend the bridge slightly into both room floors to avoid hairline gaps.
+    var start := from_center + direction * maxf(0.0, from_edge - 0.8)
+    var finish := to_center - direction * maxf(0.0, to_edge - 0.8)
+    var segment := finish - start
+    segment.y = 0.0
+    var length := segment.length()
+    if length < 0.5:
+        return
+
+    var bridge_body := StaticBody3D.new()
+    bridge_body.name = "Room Link Bridge %s to %s" % [from_room_id, to_room_id]
+    bridge_body.position = (start + finish) * 0.5 + Vector3(0, -0.36, 0)
+    bridge_body.rotation.y = atan2(direction.x, direction.z)
+    world_root.add_child(bridge_body)
+
+    var bridge_mesh := BoxMesh.new()
+    bridge_mesh.size = Vector3(9.0, 0.72, length + 1.6)
+    var bridge_visual := MeshInstance3D.new()
+    bridge_visual.mesh = bridge_mesh
+    bridge_visual.material_override = _material(Color("#a99e89"), 0.72)
+    bridge_body.add_child(bridge_visual)
+
+    var bridge_collision := CollisionShape3D.new()
+    var bridge_shape := BoxShape3D.new()
+    bridge_shape.size = bridge_mesh.size
+    bridge_collision.shape = bridge_shape
+    bridge_body.add_child(bridge_collision)
+
+    var bridge_inlay := MeshInstance3D.new()
+    var inlay_mesh := BoxMesh.new()
+    inlay_mesh.size = Vector3(0.18, 0.06, length + 1.6)
+    inlay_mesh.material = _material(Color("#c49a5b"), 0.48)
+    bridge_inlay.mesh = inlay_mesh
+    bridge_inlay.position = Vector3(0, 0.395, 0)
+    bridge_body.add_child(bridge_inlay)
 
 func _populate_procedural_room_cover() -> void:
     # Stable per-room streams keep obstacle placement independent from loot/enemy RNG.
@@ -527,7 +568,8 @@ func _build_room_gates() -> void:
         zone.name = "Region_" + room_id
         zone.position = room_centers[room_id] + Vector3(0, 1.0, 0)
         zone.collision_layer = 0
-        zone.collision_mask = 1
+        zone.collision_mask = player.collision_layer if is_instance_valid(player) else 1
+        zone.monitoring = true
         var collision := CollisionShape3D.new()
         var shape := BoxShape3D.new()
         var room_size: Vector2 = room_sizes[room_id]
@@ -544,6 +586,26 @@ func _on_region_body_entered(body: Node3D, room_id: String) -> void:
     if not run_model.call("travel_to", room_id):
         return
     _enter_room(room_id)
+ 
+func _sync_room_region_from_position() -> void:
+    if in_archive_zone or victory or not is_instance_valid(player):
+        return
+    var player_position := player.global_position
+    for room_id_value in StageData.ROOM_IDS:
+        var room_id := str(room_id_value)
+        if room_id in ["entrance", "rift_sanctum"] or room_id == active_room_id:
+            continue
+        var center: Vector3 = room_centers.get(room_id, Vector3.ZERO)
+        var size: Vector2 = room_sizes.get(room_id, Vector2.ZERO)
+        # Polling complements Area3D signals so a missed body_entered event
+        # cannot strand the player before SAFE or the Guardian encounter.
+        if absf(player_position.x - center.x) > size.x * 0.42:
+            continue
+        if absf(player_position.z - center.z) > size.y * 0.42:
+            continue
+        if run_model.call("travel_to", room_id):
+            _enter_room(room_id)
+        return
 
 func _enter_room(room_id: String, initial: bool = false) -> void:
     active_room_id = room_id
@@ -1693,6 +1755,7 @@ func _physics_process(delta: float) -> void:
     super._physics_process(delta)
     gate_lock = maxf(0.0, gate_lock - delta)
     if player_health > 0:
+        _sync_room_region_from_position()
         _update_interaction_target()
     if player_health <= 0 and not death_handled:
         _reset_after_death()
