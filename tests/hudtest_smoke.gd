@@ -27,6 +27,9 @@ func _run_checks() -> void:
 	_check(ui.get_node_or_null("VitalsPanel") is PanelContainer, "player vitals panel exists")
 	_check(ui.get_node_or_null("WeaponLoadout") is PanelContainer, "two-slot firearm loadout exists")
 	_check(ui.get_node_or_null("VigorLoadout") is PanelContainer, "two-slot Vigor loadout exists")
+	_check(ui.get_node_or_null("WeaponSwitchButton") is Button, "compact firearm switch / hold-to-replace control exists")
+	_check(ui.get_node_or_null("VigorSwitchButton") is Button, "compact Vigor switch / hold-to-replace control exists")
+	_check(ui.get_node_or_null("MeleeButton") == null, "melee action is not displayed in the HUD")
 	_check(ui.get_node_or_null("ThumbstickPreview") is Control, "isolated touch joystick exists")
 	_check(ui.get_node_or_null("InteractButton") is Button, "contextual interaction control exists")
 	_check(ui.get_node_or_null("FireButton") is Button, "primary FIRE control exists")
@@ -40,6 +43,15 @@ func _run_checks() -> void:
 		await physics_frame
 		_check(player.global_position.distance_to(start_position) > 0.01, "joystick input moves the 3D preview character")
 		stick.emit_signal("move_changed", Vector2.ZERO)
+
+	var original_weapon := int(ui.get("selected_weapon"))
+	ui.call("_on_weapon_button_down")
+	ui.call("_on_weapon_button_up")
+	_check(int(ui.get("selected_weapon")) == (original_weapon + 1) % 2, "tap firearm switch cycles the equipped firearm")
+	var original_vigor := int(ui.get("selected_vigor"))
+	ui.call("_on_vigor_button_down")
+	ui.call("_on_vigor_button_up")
+	_check(int(ui.get("selected_vigor")) == (original_vigor + 1) % 2, "tap Vigor switch cycles the equipped Vigor")
 
 	var start_ammo := int(ui.get("ammo"))
 	ui.call("_fire_weapon")
