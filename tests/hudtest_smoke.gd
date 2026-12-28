@@ -27,7 +27,8 @@ func _run_checks() -> void:
 	_check(ui.get_node_or_null("VitalsPanel") is PanelContainer, "player vitals panel exists")
 	_check(ui.get_node_or_null("WeaponLoadout") is Control, "two-slot firearm quick group exists without a large tray")
 	_check(ui.get_node_or_null("VigorLoadout") is Control, "two-slot Vigor quick group exists without a large tray")
-	_check(ui.get_node_or_null("AmmoPanel") is PanelContainer and ui.get("ammo_weapon_label") is Label, "ammo panel identifies the currently selected firearm")
+	_check(ui.get("ammo_weapon_label") is Label and ui.get("ammo_label") is Label, "ammunition readout is integrated with the firearm quick slots")
+	_check(ui.find_child("AmmoPanel", true, false) == null and ui.find_child("ReloadButton", true, false) == null, "no extra ammo panel or unrequested reload control competes with the four combat actions")
 	_check(ui.find_child("WeaponSwitchButton", true, false) == null, "redundant firearm switch button is removed")
 	_check(ui.find_child("VigorSwitchButton", true, false) == null, "redundant Vigor switch button is removed")
 	_check((ui.get("weapons") as Array).has("RIFT-CARBINE") and (ui.get("weapons") as Array).has("BROADSIDE") and not (ui.get("weapons") as Array).has("SKY-HOOK"), "firearm slots contain firearms only and exclude Sky-Hook")
@@ -44,16 +45,19 @@ func _run_checks() -> void:
 	var cast_button := ui.get_node("CastButton") as Control
 	var dodge_button := ui.get_node("DodgeButton") as Control
 	var melee_button := ui.get_node("MeleeButton") as Control
-	_check(is_equal_approx(vitals_panel.anchor_right - vitals_panel.anchor_left, 0.205), "player status plate remains compact")
-	_check(is_equal_approx(weapon_panel.anchor_top, 0.815) and is_equal_approx(vigor_panel.anchor_top, 0.815), "firearm and Vigor quick groups sit within the bottom safe margin")
+	_check(is_equal_approx(vitals_panel.anchor_right - vitals_panel.anchor_left, 0.19), "player status plate remains compact")
+	_check(is_equal_approx(weapon_panel.anchor_top, 0.795) and is_equal_approx(vigor_panel.anchor_top, 0.795), "firearm and Vigor quick groups sit within the bottom safe margin")
 	_check(weapon_panel.anchor_right < vigor_panel.anchor_left, "firearm and Vigor quick groups remain visually separate")
 	_check(weapon_panel.anchor_bottom <= 0.96 and vigor_panel.anchor_bottom <= 0.96, "quick groups leave a visible bottom safe margin")
 	_check((ui.get("weapon_slot_buttons") as Array).size() == 2 and (ui.get("vigor_slot_buttons") as Array).size() == 2, "exactly two firearm and two Vigor quick slots are rendered")
-	_check((ui.get("weapon_slot_buttons") as Array)[0].custom_minimum_size.y == 20, "quick slots fit the compact HUD strip without forcing the parent taller")
+	_check((ui.get("weapon_slot_buttons") as Array)[0].custom_minimum_size.y == 62, "quick slots fit the compact HUD strip without forcing the parent taller")
 	_check(fire_button.anchor_left > 0.88 and cast_button.anchor_left < fire_button.anchor_left, "FIRE is primary in the right-thumb action cluster")
 	_check(dodge_button.anchor_top > cast_button.anchor_top and melee_button.anchor_left > dodge_button.anchor_left, "DODGE and MELEE occupy separate supporting positions")
-	_check(is_equal_approx((ui.get_node("ThumbstickPreview") as Control).anchor_top, 0.69), "joystick stays fully inside the lower screen edge")
-	_check(melee_button.anchor_top < 0.93 and melee_button.custom_minimum_size.y == 34, "MELEE control stays above the bottom screen edge")
+	_check(is_equal_approx((ui.get_node("ThumbstickPreview") as Control).anchor_top, 0.70), "joystick stays fully inside the lower screen edge")
+	_check(melee_button.anchor_top < 0.93 and melee_button.custom_minimum_size.y == 58, "MELEE control stays above the bottom screen edge")
+	_check(fire_button.custom_minimum_size.x >= 76 and cast_button.custom_minimum_size.x >= 60 and dodge_button.custom_minimum_size.x >= 60, "combat touch targets meet the minimum mobile size")
+	_check((ui.get_node("ThumbstickPreview") as Control).custom_minimum_size.x >= 112, "movement joystick has a thumb-sized touch area")
+	_check(not ui.find_child("SwitchButton", true, false) is Button, "no additional switch action is introduced")
 	_check(not bool((ui.get_node("InteractButton") as Control).visible), "context INTERACT is hidden until a target is available")
 
 	if player != null:
