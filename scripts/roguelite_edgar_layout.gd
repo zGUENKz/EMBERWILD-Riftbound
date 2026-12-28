@@ -138,8 +138,7 @@ static func _room_template() -> Dictionary:
             Vector2i(-extent, -extent),
             Vector2i(extent, -extent),
             Vector2i(extent, extent),
-            Vector2i(-extent, extent),
-            Vector2i(-extent, -extent)
+            Vector2i(-extent, extent)
         ],
         "doors": [
             [Vector2i(-2, -extent), Vector2i(2, -extent)],
