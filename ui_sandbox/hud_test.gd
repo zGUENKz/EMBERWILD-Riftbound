@@ -295,8 +295,8 @@ func _build_canvas() -> void:
 	add_child(top_shade)
 	var bottom_shade := ColorRect.new()
 	bottom_shade.name = "BottomHudShade"
-	bottom_shade.color = Color(0.015, 0.035, 0.045, 0.46)
-	bottom_shade.anchor_top = 0.83
+	bottom_shade.color = Color(0.015, 0.035, 0.045, 0.18)
+	bottom_shade.anchor_top = 0.89
 	bottom_shade.anchor_right = 1.0
 	bottom_shade.anchor_bottom = 1.0
 	bottom_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -421,26 +421,27 @@ func _build_hud() -> void:
 	add_child(joystick)
 	joystick.connect("move_changed", Callable(self, "_on_joystick_move_changed"))
 
-	# LOADOUTS: four individual quick slots, no large framed trays or clipped content.
+	# QUICK EQUIPMENT STRIP: detached slots, fully inside the bottom safe area.
 	var weapon_group := Control.new()
 	weapon_group.name = "WeaponLoadout"
-	weapon_group.anchor_left = 0.275
+	weapon_group.anchor_left = 0.285
 	weapon_group.anchor_right = 0.445
-	weapon_group.anchor_top = 0.855
-	weapon_group.anchor_bottom = 0.975
+	weapon_group.anchor_top = 0.815
+	weapon_group.anchor_bottom = 0.955
 	add_child(weapon_group)
-	weapon_collection_label = _label("FIREARMS", 5, BRASS)
+	weapon_collection_label = _label("WEAPONS", 5, BRASS)
 	weapon_collection_label.anchor_right = 1.0
-	weapon_collection_label.anchor_bottom = 0.25
+	weapon_collection_label.anchor_bottom = 0.22
 	weapon_group.add_child(weapon_collection_label)
 	var weapon_row := HBoxContainer.new()
-	weapon_row.anchor_top = 0.27
+	weapon_row.anchor_top = 0.25
 	weapon_row.anchor_right = 1.0
-	weapon_row.anchor_bottom = 1.0
-	weapon_row.add_theme_constant_override("separation", 4)
+	weapon_row.anchor_bottom = 0.96
+	weapon_row.add_theme_constant_override("separation", 3)
 	weapon_group.add_child(weapon_row)
 	for i in range(2):
 		var slot := _quick_slot(BRASS)
+		slot.custom_minimum_size = Vector2(0, 20)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_weapon.bind(i))
@@ -450,22 +451,23 @@ func _build_hud() -> void:
 	var vigor_group := Control.new()
 	vigor_group.name = "VigorLoadout"
 	vigor_group.anchor_left = 0.455
-	vigor_group.anchor_right = 0.625
-	vigor_group.anchor_top = 0.855
-	vigor_group.anchor_bottom = 0.975
+	vigor_group.anchor_right = 0.615
+	vigor_group.anchor_top = 0.815
+	vigor_group.anchor_bottom = 0.955
 	add_child(vigor_group)
 	vigor_collection_label = _label("VIGORS", 5, RIFT)
 	vigor_collection_label.anchor_right = 1.0
-	vigor_collection_label.anchor_bottom = 0.25
+	vigor_collection_label.anchor_bottom = 0.22
 	vigor_group.add_child(vigor_collection_label)
 	var vigor_row := HBoxContainer.new()
-	vigor_row.anchor_top = 0.27
+	vigor_row.anchor_top = 0.25
 	vigor_row.anchor_right = 1.0
-	vigor_row.anchor_bottom = 1.0
-	vigor_row.add_theme_constant_override("separation", 4)
+	vigor_row.anchor_bottom = 0.96
+	vigor_row.add_theme_constant_override("separation", 3)
 	vigor_group.add_child(vigor_row)
 	for i in range(2):
 		var slot := _quick_slot(RIFT)
+		slot.custom_minimum_size = Vector2(0, 20)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_select_vigor.bind(i))
@@ -473,9 +475,9 @@ func _build_hud() -> void:
 		vigor_slot_buttons.append(slot)
 	vigor_state_label = _label("", 5, MUTED)
 	vigor_state_label.anchor_left = 0.455
-	vigor_state_label.anchor_right = 0.625
-	vigor_state_label.anchor_top = 0.825
-	vigor_state_label.anchor_bottom = 0.855
+	vigor_state_label.anchor_right = 0.615
+	vigor_state_label.anchor_top = 0.785
+	vigor_state_label.anchor_bottom = 0.815
 	vigor_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(vigor_state_label)
 
@@ -526,21 +528,22 @@ func _build_hud() -> void:
 	toast_timer.timeout.connect(func() -> void: status_label.text = "")
 
 func _quick_slot(edge: Color) -> Button:
-	var slot := _button("", Vector2(0, 34), edge)
-	slot.add_theme_font_size_override("font_size", 6)
+	var slot := _button("", Vector2(0, 20), edge)
+	slot.add_theme_font_size_override("font_size", 5)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.035, 0.075, 0.08, 0.84)
-	normal.border_color = Color(edge, 0.78)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(5)
-	normal.content_margin_left = 3
-	normal.content_margin_right = 3
-	normal.content_margin_top = 2
-	normal.content_margin_bottom = 2
+	normal.bg_color = Color(0.035, 0.075, 0.08, 0.58)
+	normal.border_color = Color(edge, 0.58)
+	normal.set_border_width_all(0)
+	normal.border_width_bottom = 2
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 2
+	normal.content_margin_right = 2
+	normal.content_margin_top = 1
+	normal.content_margin_bottom = 1
 	var active := normal.duplicate() as StyleBoxFlat
-	active.bg_color = Color(edge, 0.22)
+	active.bg_color = Color(edge, 0.20)
 	active.border_color = edge.lightened(0.2)
-	active.set_border_width_all(2)
+	active.border_width_bottom = 3
 	slot.add_theme_stylebox_override("normal", normal)
 	slot.add_theme_stylebox_override("hover", active)
 	slot.add_theme_stylebox_override("pressed", active)
@@ -703,8 +706,8 @@ func _refresh_all() -> void:
 	for i in range(2):
 		var weapon_name := weapons[i] if i < weapons.size() else "EMPTY"
 		var vigor_name := vigors[i] if i < vigors.size() else "EMPTY"
-		weapon_slot_buttons[i].text = ("◆ " if i == selected_weapon else "") + str(i + 1) + "\n" + _slot_label(weapon_name)
-		vigor_slot_buttons[i].text = ("◆ " if i == selected_vigor else "") + str(i + 1) + "\n" + _slot_label(vigor_name)
+		weapon_slot_buttons[i].text = ("◆" if i == selected_weapon else str(i + 1)) + " " + _slot_label(weapon_name)
+		vigor_slot_buttons[i].text = ("◆" if i == selected_vigor else str(i + 1)) + " " + _slot_label(vigor_name)
 		weapon_slot_buttons[i].add_theme_stylebox_override("normal", weapon_slot_buttons[i].get_meta("slot_active") if i == selected_weapon else weapon_slot_buttons[i].get_meta("slot_normal"))
 		vigor_slot_buttons[i].add_theme_stylebox_override("normal", vigor_slot_buttons[i].get_meta("slot_active") if i == selected_vigor else vigor_slot_buttons[i].get_meta("slot_normal"))
 	_refresh_vigor_status()
