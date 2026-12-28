@@ -14,6 +14,8 @@ const VIGOR_PURPLE := Color("#7a57b8")
 var player: CharacterBody3D
 var camera: Camera3D
 var terminal: Node3D
+var firearm_drop: Node3D
+var vigor_drop: Node3D
 var move_vector := Vector2.ZERO
 var active_touch := -1
 var joystick_knob := Vector2.ZERO
@@ -26,6 +28,18 @@ var fire_label: Label
 var selected_firearm := 0
 var selected_vigor := 0
 var equipment_slots: Array[Button] = []
+var equipment_labels: Array[Label] = []
+var firearm_names := ["PISTOL", "RIFLE"]
+var vigor_names := ["DEVIL'S KISS", "POSSESSION"]
+var cycle_buttons: Dictionary = {}
+var cycle_timers: Dictionary = {}
+var cycle_progress: Dictionary = {}
+var cycle_started_ms: Dictionary = {}
+var cycle_hold_completed: Dictionary = {}
+var pickup_prompt: Label
+var nearby_drop_type := ""
+var nearby_drop_name := ""
+var enemy_actionable := false
 var hp_fill: ColorRect
 var shield_fill: ColorRect
 var status_label: Label
@@ -45,6 +59,8 @@ func _process(delta: float) -> void:
 		if in_range != interact_ready:
 			interact_ready = in_range
 			_update_context_action()
+	_update_nearby_pickup()
+	_update_cycle_progress()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
@@ -112,6 +128,23 @@ func _build_world() -> void:
 	_add_box(terminal, "TerminalCap", Vector3(0, 1.68, 0), Vector3(1.08, 0.14, 0.78), BRASS)
 	_add_column(root, -4.5, -3.0)
 	_add_column(root, 4.5, -3.0)
+	firearm_drop = Node3D.new()
+	firearm_drop.name = "DroppedShotgun"
+	firearm_drop.position = Vector3(2.0, 0.12, 0.8)
+	root.add_child(firearm_drop)
+	_add_box(firearm_drop, "ShotgunPickup", Vector3.ZERO, Vector3(0.8, 0.18, 0.25), BRASS)
+	_add_box(firearm_drop, "ShotgunPickupStock", Vector3(-0.34, 0.02, 0), Vector3(0.22, 0.22, 0.22), Color("#59483a"))
+	vigor_drop = Node3D.new()
+	vigor_drop.name = "DroppedVigor"
+	vigor_drop.position = Vector3(-2.0, 0.35, 0.8)
+	root.add_child(vigor_drop)
+	var vigor_orb := MeshInstance3D.new()
+	var vigor_mesh := SphereMesh.new()
+	vigor_mesh.radius = 0.24
+	vigor_mesh.height = 0.48
+	vigor_orb.mesh = vigor_mesh
+	vigor_orb.material_override = _material(VIGOR_PURPLE)
+	vigor_drop.add_child(vigor_orb)
 	player = CharacterBody3D.new()
 	player.name = "PreviewPathfinder"
 	player.position = Vector3(0, 0.05, 3.5)
@@ -236,12 +269,12 @@ func _build_hud() -> void:
 
 	# TOP RIGHT — exactly two firearm and two Vigor slots
 	var gear := _panel("EquipmentTray", Vector2(337, 9), Vector2(133, 82))
-	_add_text(gear, "FIREARMS", 6, BRASS, Vector2(4, 2), Vector2(59, 12), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_text(gear, "VIGORS", 6, VIGOR_PURPLE, Vector2(69, 2), Vector2(59, 12), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_gear_slot(gear, "I", "PISTOL", Vector2(4, 17), BRASS, true, "firearm")
-	_add_gear_slot(gear, "II", "RIFLE", Vector2(4, 49), BRASS, false, "firearm")
-	_add_gear_slot(gear, "✦", "KISS", Vector2(69, 17), VIGOR_PURPLE, true, "vigor")
-	_add_gear_slot(gear, "◉", "POSSESS", Vector2(69, 49), VIGOR_PURPLE, false, "vigor")
+	_add_cycle_control(gear, "GUN", "firearm", Vector2(4, 1), BRASS)
+	_add_cycle_control(gear, "VIGOR", "vigor", Vector2(69, 1), VIGOR_PURPLE)
+	_add_gear_slot(gear, "I", "PISTOL", Vector2(4, 17), BRASS, true, "firearm", 0)
+	_add_gear_slot(gear, "II", "RIFLE", Vector2(4, 49), BRASS, false, "firearm", 1)
+	_add_gear_slot(gear, "✦", "KISS", Vector2(69, 17), VIGOR_PURPLE, true, "vigor", 0)
+	_add_gear_slot(gear, "◉", "POSSESS", Vector2(69, 49), VIGOR_PURPLE, false, "vigor", 1)
 
 	# BOTTOM LEFT — touch movement joystick
 	var joystick := Control.new()
@@ -296,6 +329,8 @@ func _build_hud() -> void:
 	pause.pressed.connect(_toggle_pause)
 	add_child(pause)
 
+	pickup_prompt = _add_text(self, "", 7, IVORY, Vector2(112, 157), Vector2(256, 17), HORIZONTAL_ALIGNMENT_CENTER)
+	pickup_prompt.visible = false
 	status_label = _add_text(self, "", 7, IVORY, Vector2(125, 194), Vector2(220, 16), HORIZONTAL_ALIGNMENT_CENTER)
 	status_label.visible = false
 	status_timer = Timer.new()
@@ -339,37 +374,171 @@ func _add_text(parent: Control, value: String, font_size: int, tint: Color, at: 
 	parent.add_child(l)
 	return l
 
-func _add_gear_slot(parent: Control, symbol: String, caption: String, at: Vector2, tint: Color, selected: bool, slot_type: String) -> void:
-	# The entire wide tile is a Button hit target, not just the small icon.
+func _add_cycle_control(parent: Control, caption: String, slot_type: String, at: Vector2, tint: Color) -> void:
+	var button := Button.new()
+	button.name = "%sCycleButton" % slot_type.capitalize()
+	button.text = "%s  ↻" % caption
+	button.position = at
+	button.size = Vector2(59, 14)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 7)
+	button.add_theme_color_override("font_color", tint)
+	button.add_theme_stylebox_override("normal", _style(Color("#071316", 0.92), Color(tint, 0.75), 1))
+	button.add_theme_stylebox_override("pressed", _style(Color(tint, 0.3), tint, 2))
+	parent.add_child(button)
+	cycle_buttons[slot_type] = button
+	var progress := ColorRect.new()
+	progress.name = "HoldProgress"
+	progress.position = Vector2(0, 12)
+	progress.size = Vector2.ZERO
+	progress.color = tint
+	button.add_child(progress)
+	cycle_progress[slot_type] = progress
+	var hold_timer := Timer.new()
+	hold_timer.one_shot = true
+	hold_timer.wait_time = 0.58
+	hold_timer.timeout.connect(_on_cycle_hold_complete.bind(slot_type))
+	add_child(hold_timer)
+	cycle_timers[slot_type] = hold_timer
+	cycle_hold_completed[slot_type] = false
+	button.button_down.connect(_on_cycle_button_down.bind(slot_type))
+	button.button_up.connect(_on_cycle_button_up.bind(slot_type))
+
+func _on_cycle_button_down(slot_type: String) -> void:
+	cycle_hold_completed[slot_type] = false
+	cycle_started_ms[slot_type] = Time.get_ticks_msec()
+	(cycle_timers[slot_type] as Timer).start()
+	_show_status("HOLD %s NEAR A DROP TO REPLACE" % ("GUN" if slot_type == "firearm" else "VIGOR"))
+
+func _on_cycle_button_up(slot_type: String) -> void:
+	var hold_timer := cycle_timers[slot_type] as Timer
+	if hold_timer.time_left > 0.0:
+		hold_timer.stop()
+		(cycle_progress[slot_type] as ColorRect).size.x = 0.0
+		_cycle_equipment(slot_type)
+	cycle_started_ms.erase(slot_type)
+
+func _on_cycle_hold_complete(slot_type: String) -> void:
+	cycle_hold_completed[slot_type] = true
+	(cycle_progress[slot_type] as ColorRect).size.x = 59.0
+	if nearby_drop_type == slot_type and nearby_drop_name != "":
+		_replace_selected_equipment(slot_type, nearby_drop_name)
+	else:
+		_show_status("NO COMPATIBLE %s NEARBY" % ("GUN" if slot_type == "firearm" else "VIGOR"))
+
+func _update_cycle_progress() -> void:
+	for slot_type in cycle_started_ms:
+		if not cycle_hold_completed.get(slot_type, false):
+			var elapsed := float(Time.get_ticks_msec() - int(cycle_started_ms[slot_type])) / 580.0
+			(cycle_progress[slot_type] as ColorRect).size.x = 59.0 * clampf(elapsed, 0.0, 1.0)
+
+func _cycle_equipment(slot_type: String) -> void:
+	if slot_type == "firearm":
+		selected_firearm = (selected_firearm + 1) % 2
+	else:
+		selected_vigor = (selected_vigor + 1) % 2
+	_refresh_equipment_selection()
+	var current_name: String = firearm_names[selected_firearm] if slot_type == "firearm" else vigor_names[selected_vigor]
+	_show_status("%s SELECTED" % current_name)
+
+func _add_gear_slot(parent: Control, symbol: String, caption: String, at: Vector2, tint: Color, selected: bool, slot_type: String, slot_index: int) -> void:
 	var slot := Button.new()
 	slot.name = "%s_%s" % [slot_type.capitalize(), caption]
 	slot.position = at
 	slot.size = Vector2(59, 28)
 	slot.focus_mode = Control.FOCUS_NONE
 	slot.set_meta("slot_type", slot_type)
-	slot.set_meta("caption", caption)
+	slot.set_meta("slot_index", slot_index)
 	slot.set_meta("tint", tint)
 	equipment_slots.append(slot)
 	slot.add_theme_stylebox_override("normal", _style(Color("#193033") if selected else Color("#071316", 0.94), tint if selected else Color(tint, 0.55), 2 if selected else 1))
 	slot.add_theme_stylebox_override("pressed", _style(Color(tint, 0.3), tint.lightened(0.25), 2))
 	slot.add_theme_stylebox_override("hover", _style(Color("#203a3d"), tint.lightened(0.18), 2))
-	slot.add_theme_color_override("font_color", IVORY)
 	parent.add_child(slot)
 	_add_text(slot, symbol, 12, tint, Vector2(3, 1), Vector2(18, 25), HORIZONTAL_ALIGNMENT_CENTER)
-	_add_text(slot, caption, 7, IVORY, Vector2(21, 1), Vector2(35, 25), HORIZONTAL_ALIGNMENT_CENTER)
-	slot.pressed.connect(_on_equipment_slot.bind(slot_type, caption))
+	var name_label := _add_text(slot, caption, 7, IVORY, Vector2(21, 1), Vector2(35, 25), HORIZONTAL_ALIGNMENT_CENTER)
+	equipment_labels.append(name_label)
+	slot.pressed.connect(_on_equipment_slot.bind(slot_type, slot_index))
 
-func _on_equipment_slot(slot_type: String, caption: String) -> void:
+func _on_equipment_slot(slot_type: String, slot_index: int) -> void:
 	if slot_type == "firearm":
-		selected_firearm = 0 if caption == "PISTOL" else 1
+		selected_firearm = slot_index
 	else:
-		selected_vigor = 0 if caption == "KISS" else 1
+		selected_vigor = slot_index
+	_refresh_equipment_selection()
+	var names: Array = firearm_names if slot_type == "firearm" else vigor_names
+	_show_status("%s SELECTED" % names[slot_index])
+
+func _refresh_equipment_selection() -> void:
 	for slot in equipment_slots:
-		var same_group: bool = slot.get_meta("slot_type") == slot_type
-		var is_selected: bool = same_group and slot.get_meta("caption") == caption
+		var slot_type: String = slot.get_meta("slot_type")
+		var slot_index: int = slot.get_meta("slot_index")
+		var is_selected := slot_index == (selected_firearm if slot_type == "firearm" else selected_vigor)
 		var tint: Color = slot.get_meta("tint")
 		slot.add_theme_stylebox_override("normal", _style(Color("#193033") if is_selected else Color("#071316", 0.94), tint if is_selected else Color(tint, 0.55), 2 if is_selected else 1))
-	_show_status("%s SELECTED  /  MOCK LOADOUT" % caption)
+
+func _update_nearby_pickup() -> void:
+	if not is_instance_valid(player):
+		return
+	var next_type := ""
+	var next_name := ""
+	var next_distance := 1.65
+	if is_instance_valid(firearm_drop):
+		var d := player.global_position.distance_to(firearm_drop.global_position)
+		if d < next_distance:
+			next_distance = d
+			next_type = "firearm"
+			next_name = "SHOTGUN"
+	if is_instance_valid(vigor_drop):
+		var d := player.global_position.distance_to(vigor_drop.global_position)
+		if d < next_distance:
+			next_distance = d
+			next_type = "vigor"
+			next_name = "DEVIL'S KISS"
+	if next_type != nearby_drop_type or next_name != nearby_drop_name:
+		nearby_drop_type = next_type
+		nearby_drop_name = next_name
+	if not is_instance_valid(pickup_prompt):
+		return
+	if nearby_drop_type == "":
+		pickup_prompt.visible = false
+		return
+	var is_empty := false
+	if nearby_drop_type == "firearm":
+		is_empty = firearm_names.has("")
+	else:
+		is_empty = vigor_names.has("")
+	var control_name := "GUN" if nearby_drop_type == "firearm" else "VIGOR"
+	pickup_prompt.text = "%s  ·  %s" % [nearby_drop_name, "WALK CLOSER TO COLLECT" if is_empty else "HOLD %s TO REPLACE SELECTED" % control_name]
+	pickup_prompt.visible = true
+	if is_empty:
+		_replace_selected_equipment(nearby_drop_type, nearby_drop_name)
+
+func _replace_selected_equipment(slot_type: String, item_name: String) -> void:
+	var names: Array = firearm_names if slot_type == "firearm" else vigor_names
+	var selected_index := selected_firearm if slot_type == "firearm" else selected_vigor
+	if names[selected_index] == "":
+		names[selected_index] = item_name
+	else:
+		names[selected_index] = item_name
+	var label_index := selected_index if slot_type == "firearm" else selected_index + 2
+	if label_index >= 0 and label_index < equipment_labels.size():
+		equipment_labels[label_index].text = item_name
+	if slot_type == "firearm":
+		if is_instance_valid(firearm_drop):
+			firearm_drop.queue_free()
+			firearm_drop = null
+	else:
+		if is_instance_valid(vigor_drop):
+			vigor_drop.queue_free()
+			vigor_drop = null
+	if is_instance_valid(pickup_prompt):
+		pickup_prompt.visible = false
+	nearby_drop_type = ""
+	nearby_drop_name = ""
+	_show_status("%s EQUIPPED  /  MOCK PICKUP" % item_name)
+
+func _meter_track(parent: Control, at: Vector2, dimensions: Vector2) -> ColorRect:
 
 
 func _meter_track(parent: Control, at: Vector2, dimensions: Vector2) -> ColorRect:
@@ -443,10 +612,11 @@ func _update_stick(local_pos: Vector2, stick: Control) -> void:
 func _update_context_action() -> void:
 	if not is_instance_valid(fire_button):
 		return
+	var show_interact := interact_ready and not enemy_actionable
 	var glyph := fire_button.get_node("ActionGlyph") as Label
-	fire_label.text = "INTERACT" if interact_ready else "FIRE"
-	glyph.text = "◇" if interact_ready else "✣"
-	fire_button.add_theme_stylebox_override("normal", _style(Color("#0a1b1e", 0.94), SHIELD_BLUE if interact_ready else BRASS, 2))
+	fire_label.text = "INTERACT" if show_interact else "FIRE"
+	glyph.text = "◇" if show_interact else "✣"
+	fire_button.add_theme_stylebox_override("normal", _style(Color("#0a1b1e", 0.94), SHIELD_BLUE if show_interact else BRASS, 2))
 
 func _refresh_resources() -> void:
 	if is_instance_valid(hp_fill):
@@ -462,7 +632,7 @@ func _show_status(message: String) -> void:
 	status_timer.start()
 
 func _on_fire() -> void:
-	if interact_ready:
+	if interact_ready and not enemy_actionable:
 		_on_interact()
 	else:
 		_show_status("FIRE  /  MOCK INPUT ONLY")
