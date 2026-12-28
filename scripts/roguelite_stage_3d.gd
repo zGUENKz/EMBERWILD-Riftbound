@@ -296,10 +296,13 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     var to_center: Vector3 = room_centers[to_room_id]
     var direction := to_center - from_center
     direction.y = 0.0
+    # Edgar can place linked room boundaries directly against one another.
+    # Keep a deterministic orientation even when their centers coincide so
+    # every authoritative campaign edge still receives a physical bridge.
     if direction.length_squared() < 0.001:
-        push_warning("Skipped zero-length room link: %s -> %s" % [from_room_id, to_room_id])
-        return
-    direction = direction.normalized()
+        direction = Vector3(0.0, 0.0, -1.0) if from_room_id < to_room_id else Vector3(0.0, 0.0, 1.0)
+    else:
+        direction = direction.normalized()
 
     var from_size: Vector2 = room_sizes[from_room_id]
     var to_size: Vector2 = room_sizes[to_room_id]
@@ -317,12 +320,17 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     var segment := finish - start
     segment.y = 0.0
     var length := segment.length()
+    var bridge_center := (start + finish) * 0.5
     if length < 0.5:
-        return
+        # A zero-gap edge is still a real graph connection. Lay a short,
+        # collision-safe connector across the shared room boundary instead
+        # of silently omitting the bridge node.
+        bridge_center = (from_center + to_center) * 0.5
+        length = 2.0
 
     var bridge_body := StaticBody3D.new()
     bridge_body.name = "Room Link Bridge %s to %s" % [from_room_id, to_room_id]
-    bridge_body.position = (start + finish) * 0.5 + Vector3(0, -0.36, 0)
+    bridge_body.position = bridge_center + Vector3(0, -0.36, 0)
     bridge_body.rotation.y = atan2(direction.x, direction.z)
     world_root.add_child(bridge_body)
 
