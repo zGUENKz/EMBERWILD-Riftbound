@@ -3,7 +3,6 @@ class_name EmberRogueliteRun
 
 # Campaign state is split into transient run state and deliberate safe-point saves.
 const StageData = preload("res://scripts/roguelite_stage_data.gd")
-const EdgarLayout = preload("res://scripts/roguelite_edgar_layout.gd")
 const ROOM_IDS := StageData.ROOM_IDS
 const SHOP_SOCKETS := StageData.SHOP_SOCKETS
 const MINIBOSS_ROOMS := StageData.MINIBOSS_ROOMS
@@ -189,7 +188,7 @@ func _build_stage_graph() -> void:
 
     # Edgar owns spatial placement only. The campaign graph, room identities,
     # SAFE/Guardian rules and progression remain defined by this run model.
-    var edgar_layout := EdgarLayout.generate(
+    var edgar_layout := EmberRogueliteEdgarLayout.generate(
         ROOM_IDS,
         corridor_links,
         map_seed_value ^ (0xED6A + stage_index * 7919)
