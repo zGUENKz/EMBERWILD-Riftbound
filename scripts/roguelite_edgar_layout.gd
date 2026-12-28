@@ -5,6 +5,7 @@ class_name EmberRogueliteEdgarLayout
 ## nodes, then maps solved chamber and passage bounds onto the game's XZ plane.
 
 const EDGAR_GENERATOR_PATH := "res://addons/edgar.godot/kernel/edgar_godot_generator.gd"
+static var generation_enabled := true
 const GRID_UNITS_TO_WORLD := 24.0 / 9.0
 const ROOM_TEMPLATE_SQUARE := "emberwild_chamber"
 const ROOM_TEMPLATE_OSSUARY := "emberwild_ossuary"
@@ -12,7 +13,7 @@ const ROOM_TEMPLATE_CHAPEL := "emberwild_chapel"
 const CORRIDOR_TEMPLATE_NAME := "emberwild_passage"
 
 static func generate(room_ids: Array, corridor_links: Array, seed_value: int) -> Dictionary:
-    if room_ids.is_empty() or corridor_links.is_empty():
+    if not generation_enabled or room_ids.is_empty() or corridor_links.is_empty():
         return {}
     if not ResourceLoader.exists(EDGAR_GENERATOR_PATH):
         return {}
