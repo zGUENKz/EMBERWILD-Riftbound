@@ -8,6 +8,8 @@ var damage := 22
 var lifetime := 1.5
 var hit_radius := 0.72
 var is_enemy_projectile := false
+var is_possessed_projectile := false
+var source_enemy: Node3D
 
 func _ready() -> void:
     var bolt := MeshInstance3D.new()
@@ -42,7 +44,9 @@ func _physics_process(delta: float) -> void:
                 queue_free()
         return
     for enemy in game.enemies.duplicate():
-        if not is_instance_valid(enemy):
+        if not is_instance_valid(enemy) or enemy == source_enemy:
+            continue
+        if is_possessed_projectile and float(enemy.get("possessed_time")) > 0.0:
             continue
         var distance_squared := _distance_squared_to_segment(enemy.global_position, previous_position, global_position)
         if distance_squared <= hit_radius * hit_radius:
