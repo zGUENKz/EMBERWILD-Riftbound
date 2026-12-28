@@ -260,22 +260,39 @@ func get_zone_difficulty_scale() -> float:
     return 1.0 + float(stage_index) * 0.22
 
 func get_room_encounter_count(room_id: String) -> int:
-    # Encounter density rises at later campaign milestones while keeping
-    # SAFE/transition rooms empty and the Guardian as a dedicated boss fight.
-    var base_count := 0
+    # Encounter density is randomized per room and run seed, while the stage
+    # controls the allowed range. SAFE/transition rooms and the Guardian stay
+    # outside this regular encounter roll.
+    var minimum_count := 0
+    var maximum_count := 0
     match room_id:
         "combat_01":
-            base_count = 3
+            minimum_count = 2
+            maximum_count = 4
         "west_gallery", "east_foundry":
-            base_count = 2
+            minimum_count = 1
+            maximum_count = 3
         "elite":
-            base_count = 4
+            minimum_count = 3
+            maximum_count = 5
         "junction":
-            base_count = 1
+            minimum_count = 1
+            maximum_count = 2
         _:
             return 0
+
     var progression_bonus := floori(float(stage_index) / 2.0)
-    return mini(5, base_count + progression_bonus)
+    minimum_count += progression_bonus
+    maximum_count = mini(6, maximum_count + progression_bonus)
+    if room_id == miniboss_room_id:
+        minimum_count = maxi(2, minimum_count)
+        maximum_count = maxi(minimum_count, maximum_count)
+
+    # Use an independent deterministic stream so count rolls cannot perturb
+    # enemy role composition, loot, or other encounter RNG.
+    var count_rng := RandomNumberGenerator.new()
+    count_rng.seed = map_seed_value ^ room_id.hash() ^ (stage_index * 65537) ^ 0xE11C0
+    return count_rng.randi_range(minimum_count, maximum_count)
 
 func get_room_encounter_composition(room_id: String) -> Array[Dictionary]:
     # Composition is tied to the immutable map seed, not the rerollable loot
