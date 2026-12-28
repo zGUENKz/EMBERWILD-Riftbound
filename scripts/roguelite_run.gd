@@ -137,7 +137,7 @@ func _build_stage_graph() -> void:
             _connect_rooms(graph, "junction", "east_foundry")
             _connect_rooms(graph, "west_gallery", "elite")
             _connect_rooms(graph, "east_foundry", "elite")
-            _connect_rooms(graph, "combat_01", "west_gallery")
+            _connect_rooms(graph, "junction", "elite")
     _connect_rooms(graph, "elite", "checkpoint")
     _connect_rooms(graph, "checkpoint", "guardian")
     _connect_rooms(graph, "guardian", "rift_sanctum")
