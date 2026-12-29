@@ -197,14 +197,12 @@ func _paint_minimap(c: Control) -> void:
 	# Courtyard floor first, so the walkable area reads at a glance.
 	var view := PackedVector2Array([field.position, Vector2(field.end.x, field.position.y), field.end, Vector2(field.position.x, field.end.y)])
 	var ground := PackedVector2Array([to_map.call(Vector2(-9, -9)), to_map.call(Vector2(11, -9)), to_map.call(Vector2(11, 11)), to_map.call(Vector2(-9, 11))])
-	for piece in Geometry2D.intersect_polygons(ground, view):
-		c.draw_colored_polygon(piece, Color(Art.TEAL.lightened(0.12), 0.9))
+	_fill_clipped(c, ground, view, Color(Art.TEAL.lightened(0.12), 0.9))
 	for wall in WALLS:
 		var a: Vector2 = wall.position
 		var b: Vector2 = wall.end
 		var poly := PackedVector2Array([to_map.call(a), to_map.call(Vector2(b.x, a.y)), to_map.call(b), to_map.call(Vector2(a.x, b.y))])
-		for piece in Geometry2D.intersect_polygons(poly, view):
-			c.draw_colored_polygon(piece, Color(Art.MUTED, 0.75))
+		_fill_clipped(c, poly, view, Color(Art.MUTED, 0.75))
 	var mark := func(world: Vector2, color: Color, radius: float) -> void:
 		var p: Vector2 = to_map.call(world)
 		p = p.clamp(field.position + Vector2(5, 5), field.end - Vector2(5, 5))
@@ -218,6 +216,13 @@ func _paint_minimap(c: Control) -> void:
 	var p: Vector2 = field.get_center()
 	c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 6), p + Vector2(0, 3), p + Vector2(-6, 6)]), Art.IVORY)
 	Art.text(c, Rect2(c.size.x - 24, 6, 14, 14), "N", 11, Art.BRASS, "bold")
+
+## Clipping can leave a zero-area sliver at the edge of the view. It covers no pixels
+## and cannot be triangulated, so only pieces with a real surface are drawn.
+func _fill_clipped(c: Control, shape: PackedVector2Array, view: PackedVector2Array, color: Color) -> void:
+	for piece in Geometry2D.intersect_polygons(shape, view):
+		if not Geometry2D.triangulate_polygon(piece).is_empty():
+			c.draw_colored_polygon(piece, color)
 
 func _paint_area(c: Control) -> void:
 	var box := Rect2(Vector2.ZERO, c.size)

@@ -58,7 +58,36 @@ func _process(_delta: float) -> void:
 	var lines := tap.snapshot()
 	if lines.size() != _shown:
 		_shown = lines.size()
-		_show_diagnostic("Runtime error detected")
+		if is_instance_valid(app) and app.get("boot_ok"):
+			_show_banner()
+		else:
+			_show_diagnostic("Runtime error detected")
+
+## The HUD is already running: report the error without covering the controls.
+func _show_banner() -> void:
+	if is_instance_valid(diagnostic):
+		diagnostic.queue_free()
+	diagnostic = CanvasLayer.new()
+	diagnostic.name = "Diagnostic"
+	diagnostic.layer = 100
+	add_child(diagnostic)
+	var back := ColorRect.new()
+	back.color = Color(0.45, 0.04, 0.04, 0.9)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.anchor_left = 0.2
+	back.anchor_right = 0.8
+	back.offset_top = 150
+	back.offset_bottom = 210
+	diagnostic.add_child(back)
+	var label := Label.new()
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.clip_text = true
+	label.add_theme_font_size_override("font_size", 12)
+	var lines := tap.snapshot()
+	label.text = "HUDTEST runtime error (%d): %s" % [lines.size(), lines[-1]]
+	back.add_child(label)
+	print("HUDTEST DIAGNOSTIC: " + label.text)
 
 func _show_diagnostic(reason: String) -> void:
 	if is_instance_valid(diagnostic):

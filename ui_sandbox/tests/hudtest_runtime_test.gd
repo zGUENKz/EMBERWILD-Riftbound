@@ -262,6 +262,16 @@ func _run() -> void:
 	await tap(at("cast"))
 	check(app.state.salt == 5, "11 cast refused without enough salt")
 
+	# Walk the player over positions where clipped minimap walls become slivers.
+	await scenario(8)
+	for spot in [Vector2(-8, 10.4), Vector2(11, 11), Vector2(-8, -8), Vector2(11, -8)]:
+		app.state.player = spot
+		await frames(2)
+	for i in 600:
+		app.state.player = Vector2(-8.0 + (i % 40) * 0.05, 9.4 + (i / 40) * 0.1)
+		await frames(1)
+	check(boot.tap.snapshot().is_empty(), "minimap draws cleanly wherever the player stands: %s" % str(boot.tap.snapshot().slice(0, 1)))
+
 	check(boot.tap.snapshot().is_empty(), "no runtime errors were logged: %s" % str(boot.tap.snapshot()))
 
 	# diagnostic screen instead of gray
