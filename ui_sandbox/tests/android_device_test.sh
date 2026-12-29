@@ -92,7 +92,7 @@ else
   pass "logcat has no script errors or crashes"
 fi
 echo "--- logcat errors and warnings ---"
-grep -E "ERROR|WARNING" "$OUT/logcat.txt" | head -30
+grep -A4 -E "ERROR|WARNING" "$OUT/logcat.txt" | head -40
 echo "ANDROID RESULT: $failures failure(s)"
 
 # Small copies of the screenshots in the job log, for review without downloading artifacts.

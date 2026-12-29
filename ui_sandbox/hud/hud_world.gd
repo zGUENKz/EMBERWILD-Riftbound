@@ -3,30 +3,47 @@ extends Node3D
 
 const Art := preload("res://ui_sandbox/hud/hud_art.gd")
 
+# Unshaded with baked directional shading. Godot's lit scene shader failed to link on a
+# GLES 3.0 device with a low fragment uniform limit, so the test world avoids lights.
+const SHADER := """
+shader_type spatial;
+render_mode unshaded;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform sampler2D pattern : source_color, filter_nearest, repeat_enable, hint_default_white;
+uniform float uv_scale = 1.0;
+uniform float glow = 0.0;
+varying vec3 world_position;
+varying vec3 world_normal;
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 n = abs(world_normal);
+	vec2 uv = n.y > 0.5 ? world_position.xz : (n.x > 0.5 ? world_position.zy : world_position.xy);
+	float light = 0.6 + 0.4 * max(dot(world_normal, vec3(0.21, 0.79, 0.58)), 0.0);
+	ALBEDO = tint * texture(pattern, uv * uv_scale).rgb * mix(light, 1.0, glow);
+}
+"""
+
 var camera: Camera3D
 var player: Node3D
 var enemy: Node3D
 var terminal: Node3D
 var drop_nodes := {}
+var shader := Shader.new()
 
 func _ready() -> void:
 	name = "World"
+	shader.code = SHADER
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#0b1b20")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#6f8f92")
-	env.ambient_light_energy = 0.75
 	var environment := WorldEnvironment.new()
 	environment.environment = env
 	add_child(environment)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, 20, 0)
-	sun.light_color = Color("#ffd9a0")
-	sun.light_energy = 1.1
-	add_child(sun)
-	var floor_mat := _textured(_tile_texture(Color("#2f5456"), Color("#24434a"), Art.BRASS.darkened(0.25)), Vector3(0.5, 0.5, 0.5))
-	var wall_mat := _textured(_tile_texture(Color("#3b3f3d"), Color("#2b302f"), Color("#6f6248")), Vector3(0.8, 0.8, 0.8))
+	var floor_mat := _textured(_tile_texture(Color("#2f5456"), Color("#24434a"), Art.BRASS.darkened(0.25)), 0.5)
+	var wall_mat := _textured(_tile_texture(Color("#3b3f3d"), Color("#2b302f"), Color("#6f6248")), 0.8)
 	_box(self, Vector3(0, -0.25, 0), Vector3(26, 0.5, 26), floor_mat)
 	_box(self, Vector3(0, 1.3, -8.7), Vector3(18, 2.6, 0.6), wall_mat)
 	_box(self, Vector3(-8.7, 1.3, 0), Vector3(0.6, 2.6, 18), wall_mat)
@@ -62,21 +79,17 @@ func _tile_texture(a: Color, b: Color, seam: Color) -> ImageTexture:
 			image.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(image)
 
-func _textured(texture: Texture2D, scale: Vector3) -> StandardMaterial3D:
+func _textured(texture: Texture2D, scale: float) -> ShaderMaterial:
 	var material := _flat(Color.WHITE)
-	material.albedo_texture = texture
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	material.uv1_triplanar = true
-	material.uv1_world_triplanar = true
-	material.uv1_scale = scale
+	material.set_shader_parameter("pattern", texture)
+	material.set_shader_parameter("uv_scale", scale)
 	return material
 
-func _flat(color: Color, glow := false) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
-	if glow:
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+func _flat(color: Color, glow := false) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("tint", color)
+	material.set_shader_parameter("glow", 1.0 if glow else 0.0)
 	return material
 
 func _box(parent: Node3D, at: Vector3, dimensions: Vector3, material: Material) -> void:

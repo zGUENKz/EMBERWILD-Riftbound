@@ -162,13 +162,18 @@ func _run() -> void:
 	await shot("08_cycled")
 
 	# 9 long press: progress, early release, leaving range, sliding off, cancel, completion
+	# The screenshot gets its own hold: saving it can outlast the hold threshold.
+	await scenario(9)
+	touch(0, at("gun_button"), true)
+	await seconds(0.15)
+	await shot("09_progress")
+	touch(0, at("gun_button"), false, true)
 	await scenario(9)
 	var guns: Array = app.state.slots.gun.duplicate()
 	touch(0, at("gun_button"), true)
 	await seconds(0.45)
 	var progress: float = app.state.hold_progress("gun")
 	check(progress > 0.4 and progress < 0.9, "9 progress visible mid-hold (%.2f)" % progress)
-	await shot("09_progress")
 	touch(0, at("gun_button"), false)
 	check(app.state.slots.gun == guns and app.state.selected.gun == 0, "9 early release cancels without cycling")
 	touch(0, at("gun_button"), true)
