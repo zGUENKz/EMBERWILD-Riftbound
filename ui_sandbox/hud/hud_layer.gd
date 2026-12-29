@@ -37,8 +37,6 @@ func setup(model: State) -> void:
 			"PickupPrompt": ["prompt", _paint_prompt]}
 	for cat in ["gun", "vigor"]:
 		regions[cat.capitalize() + "Button"] = [cat + "_button", _paint_group.bind(cat)]
-		for i in 2:
-			regions["%sSlot%d" % [cat.capitalize(), i + 1]] = ["%s_slot%d" % [cat, i], _paint_slot.bind(cat, i)]
 	for key in ["fire", "cast", "dodge", "melee"]:
 		regions[key.capitalize() + "Action"] = [key, _paint_action.bind(key)]
 	for node_name in regions:
@@ -107,7 +105,7 @@ func _input(event: InputEvent) -> void:
 			_drag(-2, event.position)
 
 func target_at(at: Vector2) -> String:
-	for key in ["pause", "gun_button", "vigor_button", "gun_slot0", "gun_slot1", "vigor_slot0", "vigor_slot1"]:
+	for key in ["pause", "gun_button", "vigor_button"]:
 		if rects[key].has_point(at):
 			return key
 	for key in ["fire", "cast", "dodge", "melee"]:
@@ -162,11 +160,8 @@ func _end(index: int, at: Vector2, canceled: bool) -> void:
 			state.abort_group(target.get_slice("_", 0))
 		else:
 			state.release_group(target.get_slice("_", 0))
-	elif touch.inside and not canceled:
-		if target == "pause":
-			pause_requested.emit()
-		elif "_slot" in target:
-			state.select(target.get_slice("_", 0), int(target.right(1)))
+	elif touch.inside and not canceled and target == "pause":
+		pause_requested.emit()
 
 func release_all() -> void:
 	for index in touches.keys():
@@ -273,38 +268,33 @@ func _paint_resources(c: Control) -> void:
 		c.draw_rect(bar, Color(Art.BRASS, 0.6), false, 1.0)
 		Art.text(c, Rect2(c.size.x - 68, y, 60, 18), "%d/%d" % [row[2], row[3]], 12, Art.IVORY, "body", HORIZONTAL_ALIGNMENT_RIGHT)
 
+## One switch per category: the held item large, the spare small in the corner.
+## Tap swaps between them; hold takes a nearby drop in place of the held one.
 func _paint_group(c: Control, cat: String) -> void:
 	var tint := Art.GUN if cat == "gun" else Art.VIGOR
-	var box := Rect2(Vector2.ZERO, c.size)
+	var box := Rect2(Vector2.ZERO, c.size).grow(-1)
 	var down := is_pressed(cat + "_button")
 	var swappable := state.category_full(cat) and not state.nearest_drop(cat).is_empty()
-	Art.frame(c, box, Color(tint.darkened(0.55), 0.95) if down else Color(Art.TEAL, 0.9), tint, 2.5 if swappable else 1.5)
+	var pulse := 0.6 + 0.4 * sin(clock * 6.0)
+	Art.frame(c, box, Color(tint.darkened(0.55 if down else 0.72), 0.9),
+			Color(tint.lightened(0.3), pulse) if swappable else tint, 3.0 if swappable or down else 2.0, 16.0)
+	var held := state.selected_item(cat)
+	var spare: String = state.slots[cat][1 - int(state.selected[cat])]
+	if held == "":
+		Art.text(c, box, "EMPTY", 12, Art.MUTED, "bold")
+		return
+	Art.draw_icon(c, held, Vector2(c.size.x / 2, 27), 3.0, tint)
+	Art.text(c, Rect2(4, 46, c.size.x - 8, 16), "HOLD: TAKE" if swappable else String(State.ITEMS[held].short), 12, Art.IVORY, "bold")
+	if spare == "":
+		Art.text(c, Rect2(c.size.x - 24, 5, 18, 16), "+", 16, Art.MUTED, "bold")
+	else:
+		Art.draw_icon(c, spare, Vector2(c.size.x - 18, 13), 1.1, Art.MUTED)
+		c.draw_arc(Vector2(15, 15), 7, 0.4, TAU - 0.9, 20, Art.IVORY, 2.0, true)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(19, 7), Vector2(26, 11), Vector2(19, 15)]), Art.IVORY)
 	var progress := state.hold_progress(cat)
 	if progress > 0.0:
-		c.draw_rect(Rect2(5, 5, (c.size.x - 10) * progress, c.size.y - 10), Color(tint, 0.45))
-		c.draw_rect(Rect2(5, c.size.y - 8, (c.size.x - 10) * progress, 4), Art.IVORY)
-	Art.draw_icon(c, "gun_group" if cat == "gun" else "cast", Vector2(22, 24), 1.6, tint)
-	Art.text(c, Rect2(40, 6, c.size.x - 46, 20), "GUN" if cat == "gun" else "VIGOR", 16, Art.IVORY, "title")
-	Art.text(c, Rect2(40, 27, c.size.x - 46, 15), "HOLD TO SWAP" if swappable else "TAP TO CYCLE", 10, tint, "bold")
-
-func _paint_slot(c: Control, cat: String, index: int) -> void:
-	var tint := Art.GUN if cat == "gun" else Art.VIGOR
-	var box := Rect2(Vector2.ZERO, c.size).grow(-1)
-	var item: String = state.slots[cat][index]
-	var chosen: bool = state.selected[cat] == index and item != ""
-	Art.frame(c, box, Color(tint.darkened(0.68), 0.92) if chosen else Color(Art.INK, 0.68),
-			tint if chosen else Color(Art.MUTED, 0.55), 3.0 if chosen else 1.0, 7.0)
-	if item == "":
-		Art.text(c, Rect2(2, 16, c.size.x - 4, 24), "+", 22, Color(tint, 0.8), "bold")
-		Art.text(c, Rect2(2, 45, c.size.x - 4, 15), "EMPTY", 10, Art.MUTED, "bold")
-		return
-	Art.draw_icon(c, item, Vector2(c.size.x / 2, 26), 2.6, tint if chosen else tint.darkened(0.25))
-	Art.text(c, Rect2(4, 46, c.size.x - 8, 15), State.ITEMS[item].short, 11, Art.IVORY if chosen else Art.MUTED, "bold")
-	if chosen:
-		c.draw_colored_polygon(PackedVector2Array([Vector2(c.size.x / 2 - 7, 1), Vector2(c.size.x / 2 + 7, 1), Vector2(c.size.x / 2, 9)]), Art.IVORY)
-		if state.category_full(cat) and not state.nearest_drop(cat).is_empty():
-			var pulse := 0.55 + 0.45 * sin(clock * 6.0)
-			c.draw_polyline(Art.chamfer(box.grow(-3), 5) + PackedVector2Array([Art.chamfer(box.grow(-3), 5)[0]]), Color(Art.IVORY, pulse), 2.0, true)
+		c.draw_rect(Rect2(10, c.size.y - 8, c.size.x - 20, 5), Color(Art.INK, 0.9))
+		c.draw_rect(Rect2(10, c.size.y - 8, (c.size.x - 20) * progress, 5), Art.IVORY)
 
 func _paint_action(c: Control, key: String) -> void:
 	var shown := state.context_action() if key == "fire" else key
@@ -314,7 +304,7 @@ func _paint_action(c: Control, key: String) -> void:
 	var down := is_pressed(key)
 	var cut := c.size.x * 0.29
 	Art.frame(c, box, Color(tint.darkened(0.5), 0.95) if down else Color(Art.TEAL, 0.82), tint, 3.5 if down else 2.0, cut)
-	var scale := 3.4 if key == "fire" else 2.7
+	var scale := 3.2 if key == "fire" else 2.4
 	Art.draw_icon(c, shown, Vector2(c.size.x / 2, c.size.y * 0.41), scale, tint)
 	Art.text(c, Rect2(4, c.size.y * 0.65, c.size.x - 8, c.size.y * 0.24), shown.to_upper(), 15 if key == "fire" else 13, Art.IVORY, "bold")
 	if key == "cast":

@@ -19,8 +19,9 @@ Open **pause** (top, or the Android back button) to load any of the 11 test scen
 | `hud/hud_world.gd`, `hud/hud_app.gd` | Test courtyard and wiring |
 
 ## Interaction rules
+- One switch per category sits inside the right thumb arc: held item large, spare small.
 - A drop goes into an empty slot of its own category automatically.
-- With both slots full: tap **GUN/VIGOR** (or a tile) to pick the target, hold **GUN/VIGOR** 0.75 s to swap.
+- With both slots full: tap **GUN/VIGOR** to pick the target, hold **GUN/VIGOR** 0.75 s to swap.
   Release between 0.28 s and 0.75 s, slide off, or walk away to cancel. The replaced item stays on the ground.
 - **INTERACT** takes the FIRE position only when an interactable is in range and no enemy is within range.
 

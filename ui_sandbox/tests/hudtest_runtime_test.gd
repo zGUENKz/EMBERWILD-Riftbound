@@ -82,8 +82,7 @@ func _run() -> void:
 	if app == null:
 		quit(1)
 		return
-	for node_name in ["Minimap", "AreaObjective", "GunButton", "GunSlot1", "GunSlot2", "VigorButton",
-			"VigorSlot1", "VigorSlot2", "Joystick", "Resources", "FireAction", "CastAction",
+	for node_name in ["Minimap", "AreaObjective", "GunButton", "VigorButton", "Joystick", "Resources", "FireAction", "CastAction",
 			"DodgeAction", "MeleeAction"]:
 		var node: Control = hud().get_node_or_null(node_name)
 		check(node != null and node.is_visible_in_tree() and node.size.x > 0, "node instantiated: " + node_name)
@@ -139,13 +138,8 @@ func _run() -> void:
 		await seconds(1.0)
 		touch(0, at(case[3] + "_button"), false)
 		check(app.state.slots[cat] == before and app.state.slots[case[3]] == other, "%d wrong group cannot take the drop" % case[0])
-		await tap(at(cat + "_slot1"))
-		check(app.state.selected[cat] == 1, "%d tile tap selects" % case[0])
-		touch(0, at(cat + "_slot0"), true)
-		await seconds(1.0)
-		touch(0, at(cat + "_slot0"), false)
-		check(app.state.slots[cat] == before, "%d holding a tile never swaps" % case[0])
-		await tap(at(cat + "_slot1"))
+		await tap(at(cat + "_button"))
+		check(app.state.selected[cat] == 1, "%d tap picks the slot to replace" % case[0])
 		touch(0, at(cat + "_button"), true)
 		await seconds(1.0)
 		touch(0, at(cat + "_button"), false)
@@ -306,4 +300,8 @@ func _layout_checks() -> void:
 						bad.append("%s+%s" % [keys[i], keys[j]])
 				if keys[i] not in ["area", "toast", "resources", "prompt", "minimap"] and minf(r[keys[i]].size.x, r[keys[i]].size.y) < 48:
 					bad.append("small " + keys[i])
+			var corner: Vector2 = (r.safe as Rect2).end
+			for key in ["gun_button", "vigor_button", "fire", "cast", "dodge", "melee"]:
+				if (r[key] as Rect2).get_center().distance_to(corner) > 320.0:
+					bad.append("beyond thumb reach " + key)
 			check(bad.is_empty(), "layout %s insets=%s %s" % [label, insets, bad])
