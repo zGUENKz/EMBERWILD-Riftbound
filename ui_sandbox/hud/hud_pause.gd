@@ -9,7 +9,8 @@ const Widget := preload("res://ui_sandbox/hud/hud_widget.gd")
 
 const SCENARIOS := ["Normal combat", "Nearby interactable", "Enemy beats interact",
 		"Gun: empty slot", "Vigor: empty slot", "Gun: both full", "Vigor: both full",
-		"Short-press cycling", "Long-press pickup", "Pause and resume", "Vigor resources"]
+		"Short-press cycling", "Long-press pickup", "Pause and resume", "Vigor resources",
+		"Critical state"]
 
 var buttons := {}
 var _pressed := {}

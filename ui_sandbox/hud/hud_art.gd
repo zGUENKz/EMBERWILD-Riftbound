@@ -1,16 +1,17 @@
 extends RefCounted
 ## Palette, fonts, Art Deco frames and hand-authored pixel icons (no external textures).
 
-const INK := Color("#05100f")
-const TEAL := Color("#0d2b2c")
-const METAL := Color("#1a2628")
-const BRASS := Color("#c29a55")
-const IVORY := Color("#eee4c8")
-const MUTED := Color("#93a49b")
-const HP := Color("#c23a30")
-const SHIELD := Color("#46b9d6")
-const SALT := Color("#d8cfb0")
-const GUN := Color("#e0b253")
+const INK := Color("#070c14")
+const TEAL := Color("#0e1b2c")
+const METAL := Color("#24272b")
+const BRASS := Color("#b8893e")
+const IVORY := Color("#ede3c8")
+const MUTED := Color("#8d99a3")
+const THERMAL := Color("#f2762e")
+const HP := Color("#c93a2c")
+const SHIELD := Color("#3fd0e0")
+const SALT := Color("#ede3c8")
+const GUN := Color("#d9b36a")
 const VIGOR := Color("#a377e0")
 
 # '#' body, 'o' highlight, '.' transparent
@@ -84,13 +85,12 @@ static func frame(item: CanvasItem, rect: Rect2, fill: Color, edge: Color, width
 	item.draw_colored_polygon(points, fill)
 	points.append(points[0])
 	item.draw_polyline(points, edge, width, true)
-	# Art Deco inner corner ticks
-	var inner := rect.grow(-4)
-	for corner in [[inner.position, Vector2(1, 1)], [Vector2(inner.end.x, inner.position.y), Vector2(-1, 1)],
-			[inner.end, Vector2(-1, -1)], [Vector2(inner.position.x, inner.end.y), Vector2(1, -1)]]:
-		var p: Vector2 = corner[0]
-		var s: Vector2 = corner[1]
-		item.draw_line(p + Vector2(cut * s.x, 0), p + Vector2(0, cut * s.y), Color(edge, edge.a * 0.55), 1.0, true)
+	# Brass studs on the chamfers
+	if cut >= 7.0:
+		var c := cut * 0.5 + 2.0
+		for at in [rect.position + Vector2(c, c), Vector2(rect.end.x - c, rect.position.y + c),
+				rect.end - Vector2(c, c), Vector2(rect.position.x + c, rect.end.y - c)]:
+			item.draw_circle(at, 1.8, Color(BRASS.lightened(0.2), edge.a))
 
 static func draw_icon(item: CanvasItem, key: String, center: Vector2, scale: float, color: Color) -> void:
 	var texture := icon(key)

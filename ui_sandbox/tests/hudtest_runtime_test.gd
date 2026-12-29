@@ -256,6 +256,23 @@ func _run() -> void:
 	await tap(at("cast"))
 	check(app.state.salt == 5, "11 cast refused without enough salt")
 
+	# 12 critical state, and the new-pickup cue
+	await scenario(12)
+	await frames(3)
+	check(app.hud.critical != "", "12 low health raises the critical banner")
+	check(app.state.shield == 0 and app.state.salt == 12, "12 shield depleted and salt short")
+	await shot("13_critical")
+	await seconds(3.3)
+	check(app.hud.critical == "", "12 the banner gives the toast area back")
+	await scenario(4)
+	await frames(3)
+	check(app.hud.new_pickup == "", "4 no pickup cue before collecting")
+	app.state.player = app.state.drops[0].pos
+	await seconds(0.2)
+	check(app.hud.new_pickup == "gun", "4 collecting a gun marks it NEW")
+	await seconds(2.8)
+	check(app.hud.new_pickup == "", "4 the NEW mark expires")
+
 	# Walk the player over positions where clipped minimap walls become slivers.
 	await scenario(8)
 	for spot in [Vector2(-8, 10.4), Vector2(11, 11), Vector2(-8, -8), Vector2(11, -8)]:

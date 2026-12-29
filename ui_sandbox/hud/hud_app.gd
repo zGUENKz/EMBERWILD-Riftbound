@@ -107,6 +107,12 @@ func load_scenario(number: int) -> void:
 			state.salt = 100
 			_spawn_enemy(_w(3.0, -1.0))
 			hint = "Press CAST and watch SALT"
+		12:
+			state.hp = 18
+			state.shield = 0
+			state.salt = 12
+			_spawn_enemy(_w(3.5, -1.5))
+			hint = "Low HP, no shield, not enough salt"
 	world.sync(state, 0.0, true)
 	hud.show_toast(hint)
 	print("HUDEV scenario %d" % number)

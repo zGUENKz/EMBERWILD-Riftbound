@@ -88,8 +88,8 @@ jobs:
           p = Path("export_presets.cfg")
           s = p.read_text()
           s = s.replace('export_path="build/EMBERWILD-Riftbound-v0.8.4.apk"', 'export_path="build/HUDTEST.apk"')
-          s = s.replace('version/name="0.8.4"', 'version/name="0.3.0"')
-          s = s.replace('version/code=804', 'version/code=300')
+          s = s.replace('version/name="0.8.4"', 'version/name="0.4.0"')
+          s = s.replace('version/code=804', 'version/code=400')
           # x86_64 lets the very same APK be launched on the CI emulator.
           s = s.replace('architectures/x86_64=false', 'architectures/x86_64=true')
           s = s.replace('package/unique_name="com.zguenkz.emberwildriftbound"', 'package/unique_name="com.zguenkz.emberwildriftbound.hudtest"')

@@ -13,9 +13,9 @@ func _ready() -> void:
 	name = "World"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#0b1b20")
+	env.background_color = Color("#070c14")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#6f8f92")
+	env.ambient_light_color = Color("#6c8aa0")
 	env.ambient_light_energy = 0.75
 	var environment := WorldEnvironment.new()
 	environment.environment = env
@@ -25,14 +25,20 @@ func _ready() -> void:
 	sun.light_color = Color("#ffd9a0")
 	sun.light_energy = 1.1
 	add_child(sun)
-	var floor_mat := _textured(_tile_texture(Color("#2f5456"), Color("#24434a"), Art.BRASS.darkened(0.25)), Vector3(0.5, 0.5, 0.5))
-	var wall_mat := _textured(_tile_texture(Color("#3b3f3d"), Color("#2b302f"), Color("#6f6248")), Vector3(0.8, 0.8, 0.8))
+	var floor_mat := _textured(_tile_texture(Color("#1f5e63"), Color("#194a52"), Color("#7a5230")), Vector3(0.5, 0.5, 0.5))
+	var wall_mat := _textured(_tile_texture(Color("#2c3542"), Color("#1f2733"), Color("#5c6770")), Vector3(0.8, 0.8, 0.8))
 	_box(self, Vector3(0, -0.25, 0), Vector3(26, 0.5, 26), floor_mat)
 	_box(self, Vector3(0, 1.3, -8.7), Vector3(18, 2.6, 0.6), wall_mat)
 	_box(self, Vector3(-8.7, 1.3, 0), Vector3(0.6, 2.6, 18), wall_mat)
 	for x in [-6.0, -2.0, 2.0, 6.0]:
 		_column(Vector3(x, 0, -8.0))
 		_column(Vector3(-8.0, 0, x))
+	var gold := _flat(Art.BRASS)
+	_box(self, Vector3(0, 2.66, -8.6), Vector3(18, 0.12, 0.7), gold)
+	_box(self, Vector3(-8.6, 2.66, 0), Vector3(0.7, 0.12, 18), gold)
+	for t in [-6.0, -2.0, 2.0, 6.0]:
+		_box(self, Vector3(t, 2.0, -7.55), Vector3(0.18, 0.3, 0.1), _flat(Color("#ffc878"), true))
+		_box(self, Vector3(-7.55, 2.0, t), Vector3(0.1, 0.3, 0.18), _flat(Color("#ffc878"), true))
 	terminal = Node3D.new()
 	add_child(terminal)
 	_box(terminal, Vector3(0, 0.2, 0), Vector3(1.1, 0.4, 1.1), _flat(Art.BRASS))
@@ -90,7 +96,7 @@ func _box(parent: Node3D, at: Vector3, dimensions: Vector3, material: Material) 
 
 func _column(at: Vector3) -> void:
 	_box(self, at + Vector3(0, 0.15, 0), Vector3(0.8, 0.3, 0.8), _flat(Art.BRASS))
-	_box(self, at + Vector3(0, 1.6, 0), Vector3(0.45, 2.6, 0.45), _flat(Color("#8d8368")))
+	_box(self, at + Vector3(0, 1.6, 0), Vector3(0.45, 2.6, 0.45), _flat(Color("#b7ad93")))
 	_box(self, at + Vector3(0, 3.0, 0), Vector3(0.7, 0.2, 0.7), _flat(Art.BRASS))
 
 func _figure(coat: Color, trim: Color) -> Node3D:

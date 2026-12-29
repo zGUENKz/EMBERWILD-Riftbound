@@ -5,7 +5,7 @@ Isolated HUD test environment. Nothing here is referenced by the production game
 ## Run
 `godot --path . res://scenes/ui_sandbox/hud_test.tscn`
 
-Open **pause** (top, or the Android back button) to load any of the 11 test scenarios.
+Open **pause** (top, or the Android back button) to load any of the 12 test scenarios.
 
 ## Files
 | File | Role |
