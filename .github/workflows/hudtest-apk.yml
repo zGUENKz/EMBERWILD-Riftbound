@@ -1,8 +1,9 @@
 name: HUDTEST Android APK
+# Kept in the HUDTEST path filter so the latest branch revision can be rebuilt on demand.
 
 on:
   push:
-    branches: [ui/hudtest-android]
+    branches: [ui/hudtest-redesign]
     paths:
       - "ui_sandbox/**"
       - "scenes/ui_sandbox/**"
@@ -82,23 +83,42 @@ jobs:
           s = p.read_text()
           s = s.replace('config/name="EMBERWILD: Riftbound"', 'config/name="EMBERWILD HUD TEST"')
           s = s.replace('run/main_scene="res://scenes/main.tscn"', 'run/main_scene="res://scenes/ui_sandbox/hud_test.tscn"')
+          assert "ui_sandbox/hud_test.tscn" in s, "main scene was not switched to HUDTEST"
           p.write_text(s)
           p = Path("export_presets.cfg")
           s = p.read_text()
           s = s.replace('export_path="build/EMBERWILD-Riftbound-v0.8.4.apk"', 'export_path="build/HUDTEST.apk"')
-          s = s.replace('version/name="0.8.4"', 'version/name="0.1.0"')
-          s = s.replace('version/code=804', 'version/code=100')
+          s = s.replace('version/name="0.8.4"', 'version/name="0.4.0"')
+          s = s.replace('version/code=804', 'version/code=400')
+          # x86_64 lets the very same APK be launched on the CI emulator.
+          s = s.replace('architectures/x86_64=false', 'architectures/x86_64=true')
           s = s.replace('package/unique_name="com.zguenkz.emberwildriftbound"', 'package/unique_name="com.zguenkz.emberwildriftbound.hudtest"')
           s = s.replace('package/name="EMBERWILD: Riftbound"', 'package/name="EMBERWILD HUD TEST"')
           p.write_text(s)
           PY
           mkdir -p build
 
-      - name: Import project and parse scripts
-        run: godot --headless --editor --path . --quit
+      # Godot exits 0 even when a script fails to compile, so the logs are checked explicitly.
+      # A parse error here is what produced the earlier blank gray APKs.
+      - name: Import project and check every HUDTEST script
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee import.log
+          for f in ui_sandbox/*.gd ui_sandbox/hud/*.gd ui_sandbox/tests/*.gd; do
+            godot --headless --path . --check-only --script "res://$f" 2>&1 | tee -a import.log
+          done
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import.log
 
-      - name: Run HUDTEST scene smoke check
-        run: godot --headless --path . --quit-after 5 res://scenes/ui_sandbox/hud_test.tscn
+      - name: Run HUDTEST runtime tests with rendering
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          mkdir -p build/shots
+          timeout 600 xvfb-run -a -s "-screen 0 2000x1300x24" godot --rendering-driver opengl3 \
+            --audio-driver Dummy --resolution 1340x800 --path . \
+            -s res://ui_sandbox/tests/hudtest_runtime_test.gd -- --shots="$PWD/build/shots" 2>&1 | tee test.log
+          grep -E "HUDTEST RESULT: [0-9]+ checks, 0 failures" test.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" test.log
 
       - name: Export standalone HUDTEST APK
         env:
@@ -110,7 +130,12 @@ jobs:
           godot --headless --path . --export-debug "Android" "build/HUDTEST.apk"
           test -s build/HUDTEST.apk
           unzip -t build/HUDTEST.apk >/dev/null
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/HUDTEST.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/HUDTEST.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/HUDTEST.apk | tee badging.txt
+          grep -F "name='com.zguenkz.emberwildriftbound.hudtest'" badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 build/HUDTEST.apk
+          stat -c "APK_BYTES %s" build/HUDTEST.apk
+          sha256sum build/HUDTEST.apk
 
       - name: Upload HUDTEST APK
         uses: actions/upload-artifact@v4
@@ -118,4 +143,44 @@ jobs:
           name: HUDTEST-Android
           path: build/HUDTEST.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload test screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUDTEST-screenshots
+          path: build/shots
+          retention-days: 30
+
+  android-launch:
+    needs: build-hudtest
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HUDTEST-Android
+          path: build
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: python3 -m pip install --quiet pillow
+      - name: Install, launch and touch-test on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: Nexus 7
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash ui_sandbox/tests/android_device_test.sh build/HUDTEST.apk
+      - name: Upload device screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUDTEST-device-results
+          path: device-results
           retention-days: 30
