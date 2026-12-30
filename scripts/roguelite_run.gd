@@ -138,8 +138,15 @@ func _build_stage_graph() -> void:
             _connect_rooms(graph, "west_gallery", "elite")
             _connect_rooms(graph, "east_foundry", "elite")
             _connect_rooms(graph, "junction", "elite")
+    # SAFE is a side-room, never a mandatory gate before the Guardian.
+    # Keep the familiar Elite approach, but give every run a direct boss route
+    # and a seeded alternate approach to the checkpoint from the earlier map.
     _connect_rooms(graph, "elite", "checkpoint")
+    _connect_rooms(graph, "elite", "guardian")
     _connect_rooms(graph, "checkpoint", "guardian")
+    var checkpoint_approach_pool: Array[String] = ["junction", "west_gallery", "east_foundry"]
+    var checkpoint_approach := checkpoint_approach_pool[graph_rng.randi_range(0, checkpoint_approach_pool.size() - 1)]
+    _connect_rooms(graph, checkpoint_approach, "checkpoint")
     _connect_rooms(graph, "guardian", "rift_sanctum")
 
     # Geometry has its own stream so topology edits cannot perturb room placement.
