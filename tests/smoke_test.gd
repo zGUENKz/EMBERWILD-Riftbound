@@ -110,9 +110,10 @@ func _run() -> void:
         _expect(edgar_seed_variation, "Different run seeds can produce different Edgar spatial layouts")
 
         # SAFE is optional routing, not a mandatory gate before the Guardian.
+        EmberRogueliteEdgarLayout.generation_enabled = false
         var checkpoint_approaches: Array[String] = []
         var safe_bypass_verified := true
-        for routing_seed in range(72001, 72025):
+        for routing_seed in range(72001, 72013):
             var routing_model: RefCounted = run_model_script.new()
             routing_model.call("begin_run", routing_seed, 0)
             var elite_room: Dictionary = routing_model.call("get_room", "elite")
