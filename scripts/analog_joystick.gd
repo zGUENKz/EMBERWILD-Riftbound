@@ -61,9 +61,15 @@ func reset_stick() -> void:
 
 func _draw() -> void:
     var center := size * 0.5
-    draw_circle(center, RADIUS + 7.0, Color(0.035, 0.07, 0.085, 0.72))
-    draw_arc(center, RADIUS, 0.0, TAU, 64, Color("#b28a52"), 3.0, true)
-    draw_circle(center, RADIUS - 5.0, Color(0.12, 0.2, 0.22, 0.45))
-    draw_circle(knob_position, KNOB_RADIUS + 3.0, Color("#4d7777"))
-    draw_circle(knob_position, KNOB_RADIUS, Color("#d0b47b"))
-    draw_arc(knob_position, KNOB_RADIUS - 4.0, 0.0, TAU, 48, Color("#f4e4c5"), 2.0, true)
+    var brass := Color("#b8893e")
+    draw_circle(center, RADIUS + 7.0, Color(0.027, 0.047, 0.078, 0.38))
+    draw_arc(center, RADIUS + 6.0, 0.0, TAU, 64, Color(brass, 0.85), 1.0, true)
+    draw_arc(center, RADIUS - 8.0, 0.0, TAU, 64, Color(brass, 0.25), 0.5, true)
+    for i in 4:
+        var direction := Vector2.UP.rotated(i * PI / 2.0)
+        var side := direction.orthogonal() * 4.0
+        draw_colored_polygon(PackedVector2Array([center + direction * (RADIUS + 3.0),
+            center + direction * (RADIUS - 3.0) + side, center + direction * (RADIUS - 3.0) - side]), Color(brass, 0.85))
+    draw_circle(knob_position, KNOB_RADIUS + 1.0, Color(0.055, 0.106, 0.173, 0.96))
+    draw_arc(knob_position, KNOB_RADIUS + 1.0, 0.0, TAU, 48, brass, 2.0, true)
+    draw_arc(knob_position, KNOB_RADIUS - 8.0, 0.0, TAU, 48, Color(brass, 0.9), 1.0, true)

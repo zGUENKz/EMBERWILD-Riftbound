@@ -15,6 +15,8 @@ var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
 const MapTheme = preload("res://scripts/map_theme.gd")
 const Vfx = preload("res://scripts/vfx.gd")
+const GameHud = preload("res://scripts/game_hud.gd")
+const HudArt = preload("res://ui_sandbox/hud/hud_art.gd")
 const HUD_TEXT_COLOR := Color("#F7FBFF")
 const HUD_ACCENT_COLOR := Color("#A9F0E7")
 const HUD_NOTICE_COLOR := Color("#FFD98B")
@@ -58,6 +60,7 @@ var reload_in_progress := false
 var ammo_reserves: Dictionary = {}
 var magazine_ammo: Dictionary = {}
 var ammo_hud: Label
+var game_hud: Control
 var reload_button: Button
 var shop_weapon_upgrade_button: Button
 var shop_ammo_button: Button
@@ -961,8 +964,17 @@ func _build_roguelite_ui() -> void:
     _apply_text_contrast(ammo_hud, HUD_ACCENT_COLOR, 2)
     layer.add_child(ammo_hud)
 
+    # Vitals, ammo and area are drawn by the HUD overlay; the labels remain
+    # the single source of their text.
+    run_hud.visible = false
+    ammo_hud.visible = false
+    combat_hud.visible = false
+    game_hud = GameHud.new()
+    game_hud.setup(self)
+    combat_touch_layer.get_parent().add_child(game_hud)
+
     room_notice = Label.new()
-    room_notice.position = Vector2(120, 49)
+    room_notice.position = Vector2(120, 44)
     room_notice.size = Vector2(240, 18)
     room_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     room_notice.add_theme_font_size_override("font_size", 7)
@@ -1081,45 +1093,51 @@ func _layout_mobile_action_controls() -> void:
         var touch_canvas := combat_touch_layer.get_parent() as CanvasLayer
         if is_instance_valid(touch_canvas):
             touch_canvas.layer = 19
+        # action: [centre, radius]; arranged in the right thumb's arc.
+        var w := viewport_size.x
+        var h := viewport_size.y
         var touch_layout := {
-            "attack": Vector2(viewport_size.x - 43.0, viewport_size.y - 38.0),
-            "dodge": Vector2(viewport_size.x - 96.0, viewport_size.y - 38.0),
-            "fire": Vector2(viewport_size.x - 149.0, viewport_size.y - 38.0),
-            "volt": Vector2(viewport_size.x - 202.0, viewport_size.y - 38.0)
+            "fire": [Vector2(w - 36.0, h - 36.0), 29.0],
+            "attack": [Vector2(w - 92.0, h - 29.0), 24.0],
+            "dodge": [Vector2(w - 86.0, h - 79.0), 22.0],
+            "volt": [Vector2(w - 31.0, h - 93.0), 24.0]
         }
         for action_name in touch_layout:
+            var center: Vector2 = touch_layout[action_name][0]
+            var radius: float = touch_layout[action_name][1]
             var touch_button := combat_touch_layer.get_node_or_null("Touch_" + action_name) as TouchScreenButton
             var touch_label := combat_touch_layer.get_node_or_null("Label_" + action_name) as Label
             if is_instance_valid(touch_button):
-                touch_button.position = touch_layout[action_name]
+                touch_button.texture_normal = load("res://assets/ui/btn_%s.png" % action_name)
+                touch_button.texture_pressed = load("res://assets/ui/btn_%s_down.png" % action_name)
                 touch_button.visible = true
-                touch_button.scale = Vector2.ONE * (26.0 / 48.0)
+                touch_button.scale = Vector2.ONE * (radius / 48.0)
+                # TouchScreenButton is positioned by its top-left corner.
+                touch_button.position = center - Vector2.ONE * radius
             if is_instance_valid(touch_label):
-                touch_label.position = touch_layout[action_name] - Vector2(26.0, 9.0)
-                touch_label.size = Vector2(52.0, 20.0)
+                touch_label.add_theme_font_override("font", HudArt.font("bold"))
+                touch_label.add_theme_font_size_override("font_size", 7)
+                touch_label.position = center + Vector2(-radius, radius * 0.28)
+                touch_label.size = Vector2(radius * 2.0, 11.0)
                 touch_label.visible = true
     # Compact utility controls stacked in the upper-right corner.
-    reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.offset_left = -72.0
-    reload_button.offset_top = 38.0
-    reload_button.offset_right = -8.0
-    reload_button.offset_bottom = 60.0
-    firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.offset_left = -72.0
-    firearm_cycle_button.offset_top = 64.0
-    firearm_cycle_button.offset_right = -8.0
-    firearm_cycle_button.offset_bottom = 86.0
-    vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.offset_left = -72.0
-    vigor_cycle_button.offset_top = 90.0
-    vigor_cycle_button.offset_right = -8.0
-    vigor_cycle_button.offset_bottom = 112.0
+    var switches := [
+        [reload_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 178.0, 56.0, 21.0)],
+        [firearm_cycle_button, Rect2(viewport_size.x - 118.0, viewport_size.y - 152.0, 56.0, 28.0)],
+        [vigor_cycle_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 152.0, 56.0, 28.0)]
+    ]
+    for entry in switches:
+        var control: Button = entry[0]
+        var rect: Rect2 = entry[1]
+        control.set_anchors_preset(Control.PRESET_TOP_LEFT)
+        control.position = rect.position
+        control.size = rect.size
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
     interact_button.offset_left = -52.0
     # Contextual Interact appears only while a valid nearby target exists.
-    interact_button.offset_top = -116.0
+    interact_button.offset_top = -100.0
     interact_button.offset_right = 52.0
-    interact_button.offset_bottom = -82.0
+    interact_button.offset_bottom = -68.0
     # Keep every contextual control above the inherited touch pad and world UI.
     for control in [reload_button, firearm_cycle_button, vigor_cycle_button, interact_button]:
         control.z_index = 50
@@ -1136,7 +1154,8 @@ func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vecto
     button.position = at
     button.size = dimensions
     button.custom_minimum_size = dimensions
-    button.add_theme_font_size_override("font_size", 9)
+    button.add_theme_font_override("font", HudArt.font("bold"))
+    button.add_theme_font_size_override("font_size", 8)
     _apply_text_contrast(button, HUD_TEXT_COLOR, 2)
     button.add_theme_color_override("font_disabled_color", Color("#C8D3D8"))
     button.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE)
@@ -1144,10 +1163,11 @@ func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vecto
     button.focus_mode = Control.FOCUS_NONE
     button.z_index = 30
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#142c36")
-    style.border_color = Color("#c9a264")
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(4)
+    style.bg_color = Color("#0e1b2c")
+    style.border_color = Color("#b8893e")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(6)
+    style.corner_detail = 1 # chamfered Art Deco corners
     button.add_theme_stylebox_override("normal", style)
     button.add_theme_stylebox_override("hover", style)
     button.add_theme_stylebox_override("pressed", style)
@@ -1496,6 +1516,7 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
 func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
+    _dim_locked_actions()
     var stage: Dictionary = run_model.call("get_stage")
     run_hud.text = "%s  HP %d/%d  S %d/%d  SH %d/%d  R %d  B %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), int(round(shield_value)), int(_max_shield()), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
@@ -2429,6 +2450,18 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, re
             ammo_reserves[item_id] = mini(ammo_cap, int(ammo_reserves.get(item_id, 0)) + amount)
             _show_notice("%s +%d" % [Arsenal.ammo_name(item_id).to_upper(), amount])
     _refresh_run_ui()
+
+## Locked powers stay in place so the layout never jumps, but read as inactive.
+func _dim_locked_actions() -> void:
+    if not is_instance_valid(combat_touch_layer):
+        return
+    var unlocked := {"fire": fire_unlocked, "volt": volt_unlocked}
+    for action_name in unlocked:
+        var alpha := 1.0 if unlocked[action_name] else 0.4
+        for prefix in ["Touch_", "Label_"]:
+            var node := combat_touch_layer.get_node_or_null(prefix + action_name) as CanvasItem
+            if node != null:
+                node.modulate = Color(1, 1, 1, alpha)
 
 func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     if not is_instance_valid(combat_touch_layer):

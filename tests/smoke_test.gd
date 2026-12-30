@@ -925,6 +925,11 @@ func _run() -> void:
         model.set("boss_defeated", true)
         model.set("current_room_id", "checkpoint")
         roguelite.set("active_room_id", "checkpoint")
+        # Rest where a player really would, out of the Sigil's magnet radius.
+        stage_player_for_props.global_position = roguelite.get("room_centers")["checkpoint"] + Vector3(0, 0.1, 0)
+        # Let the physics server see the move before the Sigil area is recreated.
+        await physics_frame
+        await physics_frame
         roguelite.call("_activate_checkpoint")
         _expect(bool(roguelite.get("profile_saved")) and FileAccess.file_exists("user://emberwild_roguelite.json"), "Rest at SAFE successfully writes a post-boss checkpoint profile")
         var post_boss_title := Node2D.new()

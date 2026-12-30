@@ -388,6 +388,7 @@ func _build_mobile_ui() -> void:
     hint.add_theme_color_override("font_outline_color", Color("#07151D"))
     hint.add_theme_constant_override("outline_size", 2)
     hint.add_theme_font_size_override("font_size", 7)
+    hint.visible = false
     layer.add_child(hint)
 
     # Compact, edge-anchored multi-touch controls preserve the central combat view.
@@ -406,10 +407,10 @@ func _build_mobile_ui() -> void:
     add_child(pause_button_layer)
     pause_button = Button.new()
     pause_button.name = "PauseButton"
-    pause_button.text = "PAUSE"
+    pause_button.text = "II"
     pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    pause_button.position = Vector2(-70, 8)
-    pause_button.size = Vector2(60, 24)
+    pause_button.position = Vector2(-34, 6)
+    pause_button.size = Vector2(28, 26)
     pause_button.add_theme_font_size_override("font_size", 7)
     pause_button.add_theme_color_override("font_color", Color("#F7FBFF"))
     pause_button.add_theme_color_override("font_outline_color", Color("#07151D"))
