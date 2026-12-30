@@ -1,95 +1,115 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.11.0  
+**Current source baseline:** v0.18.2  
+**Baseline commit:** `dc5e312daf9dfcc39a18cb2094934a1cc0afde56`  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
-**Active entry path:** main menu → Cloudreach 3D roguelite  
-**Save schema:** v9  
-**Runtime model:** offline-first, local save only
+**Active entry path:** `project.godot` → `scenes/main.tscn` → 3D Cloudreach roguelite  
+**Save schema:** v9 (`scripts/roguelite_run.gd::SAVE_VERSION`)  
+**Runtime model:** offline-first; local profile and backup only
+
+This document describes the implementation present on `main`. The design brief in `docs/GAME_DESIGN_V2.md` remains the source for intended future design; it must not be treated as proof that a feature is already implemented.
 
 ## Current playable scope
 
-- Cloudreach is the active playable district prototype.
-- The stage currently has eight traversal/encounter regions plus the post-boss Rift Sanctum.
-- The player uses a real 3D orthographic 3/4 camera.
-- Combat includes melee, firearm projectiles, six Vigors, dodge, enemy telegraphs, minibosses and the first guardian loop.
-- SAFE checkpoint and post-boss Rift Sanctum are the only valid save points.
-- Death resets the complete campaign.
-- The user has tested APK v0.9.3 on Android and reported no issues. The v0.9.4 source refactor adds shared stage data, active save recovery and stricter checkpoint validation; it still requires its own APK/device pass before being treated as physically verified.
+- Cloudreach is the active playable district/prototype. The campaign catalog defines four districts: Cloudreach, Gilded Ward, The Undertow and The Rift Scar. The presence of a catalog entry does not by itself mean that the district has a finished authored environment.
+- The active room catalog contains nine IDs: entrance, combat_01, junction, west_gallery, east_foundry, elite, checkpoint, guardian and rift_sanctum. The first eight are the district traversal/encounter spaces; Rift Sanctum is the post-guardian central refuge.
+- The stage graph, room placement, room sizing, corridor placement, encounter composition, travelling merchant socket and roaming miniboss location are generated from run/stage seeds. Edgar.Godot is the preferred spatial layout backend, with a deterministic fallback.
+- SAFE is an optional side-room checkpoint, not a mandatory gate before the Guardian. The graph provides a direct Elite → Guardian route and seeded alternative approaches to SAFE. SAFE rest refreshes ordinary enemies and destructibles, rerolls stage supplies and relocates the roaming miniboss; the one-time miniboss Vigor reward remains claimed.
+- Defeating the Guardian opens the Rift Sanctum. The Sanctum is the central post-boss refuge and includes the Armory, Skill Sanctum, dedicated Keeper and Chronicle manual-save desk.
+- The player uses the production 3D orthographic 3/4 camera and the production mobile HUD. There is no standalone HUD preview/test sandbox in the production project.
+- Combat includes melee, firearms, six Vigors, dodge, enemy attack telegraphs, regular and ranged enemies, minibosses and the Guardian encounter.
+- The active campaign is offline-first. No account, backend, telemetry, advertising or runtime internet service is required.
 
 ## Code ownership map
 
 | File | Responsibility |
 | --- | --- |
-| scripts/roguelite_stage_data.gd | Single source of truth for stage names, room IDs, room graph, shop/miniboss sockets, room positions, room tints and physical corridor links |
-| scripts/roguelite_run.gd | Campaign/run state, room traversal, currency, collection/loadout rules, upgrades, boss progression, checkpoint eligibility and save snapshot model |
-| scripts/roguelite_stage_3d.gd | Active 3D scene orchestration: world construction, player/combat integration, HUD, interactions, equipment pickups and checkpoint lifecycle |
-| scripts/roguelite_save_store.gd | Active roguelite profile file I/O, schema validation, temporary write, backup rotation and corrupt-primary recovery |
-| scripts/infinite_arsenal.gd | Authoritative firearm, ammo and Vigor definitions, costs and combat data |
-| scripts/roguelite_item_pickup_3d.gd | Common drop magnet eligibility and pickup behavior |
-| scripts/roguelite_pickup_3d.gd | Ground firearm/Vigor pickup actor |
-| scripts/visual_slice_3d.gd | Shared 3D player, camera, combat touch controls, pause overlay and foundational combat behavior |
-| scripts/pause_input.gd | Always-processing pause input bridge for Escape, Android Back and app-background pause notifications |
-| scripts/enemy_3d.gd | 3D enemy behavior, attacks, telegraphs and miniboss behavior |
-| scripts/projectile_3d.gd | 3D projectile movement and collision/damage delivery |
-| scripts/audio_manager.gd | Audio routing shell; all playback is deliberately disabled pending user approval |
-| tests/smoke_test.gd | Headless Godot parse, model, gameplay and regression smoke suite |
+| `scripts/roguelite_stage_data.gd` | Static campaign catalog, room IDs, merchant/miniboss sockets and room visual metadata |
+| `scripts/roguelite_run.gd` | Campaign/run state, seeded room graph and layout inputs, room traversal, currency, collection/loadout, upgrades, boss progression, checkpoint eligibility and save snapshot model |
+| `scripts/roguelite_stage_3d.gd` | Active 3D scene orchestration: world construction, player/combat integration, production HUD, interactions, equipment pickups, zones and checkpoint lifecycle |
+| `scripts/roguelite_save_store.gd` | Local profile I/O, schema gate, temporary write, backup rotation and corrupt-primary recovery |
+| `scripts/infinite_arsenal.gd` | Authoritative firearm, ammunition and Vigor definitions, costs and combat data |
+| `scripts/roguelite_item_pickup_3d.gd` | Common drop magnet eligibility and pickup behavior |
+| `scripts/roguelite_pickup_3d.gd` | Ground firearm/Vigor pickup actor |
+| `scripts/visual_slice_3d.gd` | Shared 3D player, camera, combat touch controls, pause overlay and foundational combat behavior |
+| `scripts/game_hud.gd` | Production in-game HUD |
+| `scripts/pause_input.gd` | Always-processing pause input bridge for Escape, Android Back and app-background notifications |
+| `scripts/enemy_3d.gd` | 3D enemy behavior, attacks, telegraphs, environmental spawn and miniboss behavior |
+| `scripts/projectile_3d.gd` | 3D projectile movement and collision/damage delivery |
+| `scripts/cloudreach_archive_zone.gd` | Post-boss Rift Sanctum zone and its dedicated services/NPCs |
+| `scripts/audio_manager.gd` | Audio routing shell; playback remains disabled pending user approval |
+| `tests/smoke_test.gd` | Headless Godot parse, model, gameplay and regression smoke suite |
 
 ## Data boundaries
 
-- Stage topology and visual blockout data must be authored in roguelite_stage_data.gd, not duplicated in the run model or scene controller.
-- Weapon/Vigor definitions belong in infinite_arsenal.gd, not in HUD or scene-specific code.
-- Campaign state, banked currency, firearm ranks, one-time Special Skills and Vigor augments belong in roguelite_run.gd. The scene controller may mirror runtime-facing values but must not become a second authority for progression rules.
-- Profile serialization and filesystem operations belong in roguelite_save_store.gd. The run model defines the allowed snapshot; the store handles safe persistence and schema gating.
-- UI labels and interaction prompts are presentation only. They must not independently mutate campaign rules.
-- The legacy 2D scripts and scripts/save_system.gd are retained for reference/compatibility but are not the active campaign state or save path.
+- Stage identity and static room/socket metadata belong in `roguelite_stage_data.gd`. Runtime graph topology and spatial layout are generated by the run model from deterministic seeds.
+- Weapon/Vigor definitions belong in `infinite_arsenal.gd`, not in HUD or scene-specific code.
+- Campaign state, run/banked currency, collection/loadout, firearm ranks, Special Skills, Vigor augments, boss rewards and checkpoint eligibility belong in `roguelite_run.gd`.
+- Profile serialization and filesystem operations belong in `roguelite_save_store.gd`. The run model defines and validates the snapshot; the store handles persistence and schema gating.
+- UI labels and interaction prompts are presentation only and must not become a second authority for campaign rules.
+- `roguelite_stage_3d.gd` remains a large orchestration script. Extract responsibilities only when ownership boundaries are stable and regression coverage exists.
+- Legacy 2D scripts and `scripts/save_system.gd` remain for reference/compatibility; they are not the active campaign save path.
 
 ## Equipment pickup contract
 
-- Empty equipped slot: auto-collect and equip.
-- Full two-slot loadout: short press GUN/VIGOR cycles the selected item; hold the same button for about 0.48 seconds to collect the nearby new item and replace the selected slot.
-- No separate equipment Pickup or Swap button.
-- Replaced items remain in the full campaign Collection.
-- Interact is reserved for contextual world actions; narrative/lore/mission pickups are deferred.
+- Firearms and Vigors each have two equipped slots and a broader campaign collection.
+- When a matching category has an empty equipped slot, a new pickup can auto-collect/equip.
+- When both slots are occupied, the existing category control handles cycling and hold-to-replace; there is no separate generic equipment Pickup button.
+- Replaced equipment remains in the campaign collection and can be equipped through the appropriate safe Hub loadout interaction.
+- Firearm and Vigor drops remain in the world for deliberate collection/swap interaction. Common resources use the pickup-magnet system.
+- Manual loadout changes are restricted to the SAFEZONE/Hub services according to the active interaction rules; newly acquired miniboss Vigor rewards can be equipped immediately through the pickup flow.
 
-## Menu and pause contract
+## Menu, pause and save contract
+
 - Title screen exposes NEW GAME, validated CONTINUE, SETTINGS, CONTROLS and EXIT GAME.
 - In-run Pause exposes RESUME, SETTINGS, CONTROLS, RETURN TO TITLE and EXIT GAME.
-- Escape and Android Back open the Pause Menu; Android application-background notifications pause the live run and leave it paused until Resume.
-- The pause overlay and input bridge use PROCESS_MODE_ALWAYS; gameplay remains pausable so enemies, projectiles, timers, cooldowns and player motion freeze together.
-- Return to Title and Exit Game require confirmation and warn that progress after the last SAFE / Sanctum save can be lost. They do not create an unsafe mid-run save.
-- Audio remains disabled; Settings reports this rather than exposing non-functional audio toggles. Display settings are not yet implemented.
+- Escape and Android Back open Pause. Application-background notifications pause the live run and leave it paused until Resume.
+- Pause UI and its input bridge continue processing while gameplay is paused; player, enemies, projectiles, timers and cooldowns are expected to freeze together.
+- Only explicit SAFE rest and post-boss Rift Sanctum save actions create valid Continue snapshots. Ordinary mid-run traversal is not an autosave point.
+- The local profile uses schema v9. The save store validates temporary writes, rotates a last-known-good backup and recovers from an invalid primary. The run model also performs semantic checkpoint validation.
+- Death resets the campaign; Continue restores the most recently committed valid safe-point snapshot.
+- Returning to Title or exiting warns that progress since the last valid SAFE/Sanctum save may be lost.
+- Audio playback is intentionally disabled pending a separate user review. Do not add, regenerate, remix, rebalance or re-enable audio without approval. Display settings are not yet implemented.
 
-## Verified checks and known limits
+## Progression model currently represented in source
 
-- Last successful Godot 4.8 validation for the structural/save-store pass: see GitHub Actions; smoke suite checks the shared room catalog and corridor edges, plus save-store versioning and corrupt-primary recovery.
-- The current room layout remains a prototype blockout, not the final authored semi-open district.
-- The active stage controller is still large. Extract systems incrementally, only where ownership boundaries are stable and regression tests exist.
-- Semantic save validation (all fields and cross-field invariants), app lifecycle interruption, soak/performance testing and fresh-APK device QA remain follow-up gates.
-- Audio is intentionally disabled; do not modify or re-enable it without a separate user review.
-- Do not add narrative/mission pickup systems until the gameplay foundation is stable.
+- The campaign collection is separate from the two equipped firearm slots and two equipped Vigor slots.
+- Conventional player-stat upgrades cover Vitality/HP, Salt capacity and Shield at SAFE.
+- Firearm upgrades are weapon-specific and use banked currency at the Skill Sanctum; the Armory is for loadout changes.
+- Vigors do not use conventional ranks. Owned Vigors can receive their defined one-time augment using Boss Skill Points.
+- Special Skills are one-time campaign purchases. Possession's Human Possession augment unlocks temporary hostile mind control; base Possession is a brief stun. Devil's Kiss is a fire/damage Vigor.
+- The run model defines four campaign stages and applies a stage-based difficulty scale. Actual finished district content must be assessed separately from the catalog.
 
-## Progression model update — v0.11.0
+## Verification snapshot — v0.18.2
 
-- HP, Salt capacity and Shield are the only conventional player-stat upgrades; they use banked currency at SAFE checkpoint.
-- Firearms retain conventional, weapon-specific upgrade ranks purchased with banked currency at the Skill Sanctum; the Armory is loadout-only.
-- Vigors have no ranks. Each collected Vigor has one unique optional augment purchased once with a Boss Skill Point.
-- Special Skills are one-time campaign purchases: Weapon Specialist (per named firearm), Burning Halo, Electric Touch, Reaper's Due, Ammo Scavenger and Salt Harvest.
-- Base Possession only briefly stuns a regular hostile; the one-time Human Possession augment unlocks temporary hostile mind control. Devil's Kiss remains fire/damage.
-- Save schema v9 stores unlocked Special Skills and Vigor augments. Earlier pre-1.0 saves are intentionally rejected.
+Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb2094934a1cc0afde56`:
 
-## Progression model update — v0.11.0
+- Godot 4.8 validation: completed successfully (run 834).
+- Android APK build: completed successfully (run 639).
+- Both jobs imported the project, parsed scripts and ran the gameplay smoke suite before completion.
+- The inspected smoke-test logs contain 541 PASS entries and end with `EMBERWILD smoke tests passed.`
+- Android export completed; APK ZIP integrity passed; APK signature verification passed using Android signature schemes v2 and v3.
+- The APK was uploaded as a GitHub Actions artifact. GitHub Release publishing was skipped because this was a push build rather than a version-tag release.
+- CI success is not equivalent to visual QA or a user device playtest.
 
-- Only HP, Salt capacity and Shield use conventional player-stat upgrades purchased with banked currency at SAFE checkpoint.
-- Firearms retain three weapon-specific upgrade ranks purchased with banked currency in the Sanctum armory.
-- Vigors have no ranks. Each collected Vigor can unlock one distinct augment once using a Boss Skill Point.
-- Special Skills are one-time campaign purchases: Weapon Specialist (per named firearm), Burning Halo, Electric Touch, Reaper's Due, Ammo Scavenger and Salt Harvest.
-- Base Possession only briefly stuns a regular hostile; its one-time Human Possession augment unlocks temporary hostile mind control. Devil's Kiss remains fire/damage.
-- Save schema v9 stores unlocked Special Skills and Vigor augments; older pre-1.0 profiles are rejected.
+### Known issues from the same validation logs
+
+1. **Physics query state error during environmental enemy spawn.** The smoke log reports `Can't change this state while flushing queries`, with the backtrace at `enemy_3d.gd:605` in `begin_environmental_spawn()`, called from `roguelite_stage_3d.gd` room-entry spawning. The collision-shape disabled state is changed during a physics query flush. The test process continued and the workflow still passed; this remains a real runtime warning/error to investigate.
+2. **Shutdown resource leaks.** Android export validation logs report leaked renderer RIDs, Canvas/CanvasItem and ObjectDB instances at process exit. Their user-visible impact is not established.
+3. **Toolchain deprecations.** CI logs report Node.js 20 action compatibility/deprecation notices, setup-java v4 deprecation and Android SDK Manager CLI deprecation. These are maintenance warnings, not gameplay failures.
+4. **Save recovery warnings in negative test fixtures.** The smoke suite intentionally exercises corrupt/invalid primary and backup profiles, so corresponding rejection/recovery warnings in the test log are expected test output, not evidence that the normal profile is corrupt.
 
 ## Next engineering sequence
 
-1. Complete lifecycle-safe checkpoint behavior: process interruption and interrupted-write recovery on Android; app background pause/resume now has a dedicated input/UI path.
-2. Formalize stage/zone transition contracts and progression data.
-3. Replace the prototype room blockout with authored Cloudreach district topology and portal-loaded interiors.
-4. Continue combat-system separation and balance only behind automated regression coverage.
-5. Expand mobile performance and lifecycle QA after substantial changes.
+1. Investigate and regression-test the environmental spawn physics-query error without changing spawn timing or collision behavior unintentionally.
+2. Investigate shutdown resource ownership/leaks and distinguish test-harness teardown from production lifecycle issues.
+3. Continue lifecycle-safe save/checkpoint validation, including Android process interruption and recovery.
+4. Formalize stage/zone transition contracts and progression data before expanding authored district content.
+5. Replace the current Cloudreach prototype blockout with the intended authored semi-open district and portal-loaded interiors.
+6. Extract the large stage controller incrementally behind regression tests.
+7. Continue mobile performance and lifecycle QA after meaningful gameplay changes.
+
+## Repository hygiene
+
+- The standalone HUDTEST sandbox, its test harness/assets and its dedicated APK workflow have been removed from the active `main` tree.
+- The production HUD and the main Godot validation/Android APK workflows remain part of the game.
