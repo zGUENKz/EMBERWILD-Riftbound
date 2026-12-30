@@ -128,5 +128,5 @@ func _build_archive_keeper() -> void:
     keeper.position = Vector3(0, 0, -3.8)
     add_child(keeper)
     var keeper_sprite: Sprite3D = preload("res://scripts/sprite_actor.gd").new()
-    keeper_sprite.setup("merchant")
+    keeper_sprite.setup("keeper")
     keeper.add_child(keeper_sprite)

@@ -734,6 +734,7 @@ func _run() -> void:
         _expect(FileAccess.file_exists("user://emberwild_roguelite.json"), "Entering the central Hub writes a valid local checkpoint snapshot")
         _expect(roguelite.get("world_root").get_parent() == roguelite and not roguelite.get("world_root").visible, "Entering the central refuge suspends overworld rendering and physics without orphaning the scene")
         _expect(roguelite.get("archive_zone").get_node_or_null("SanctumKeeper") is Node3D and roguelite.get("archive_zone").get_node_or_null("ZoneFloor") is MeshInstance3D, "Central refuge scene contains its own architecture and NPC")
+        _expect(str(roguelite.get("archive_zone").get_node("SanctumKeeper").get_child(0).get("sheet")) == "keeper", "The Sanctum Keeper has her own look, not the merchant's")
         _expect(roguelite.get("archive_zone").get_node_or_null("ChronicleDesk") is MeshInstance3D and roguelite.get("archive_zone").get_node_or_null("ChronicleLedger") is MeshInstance3D, "Sanctum contains a dedicated physical Chronicle manual-save desk")
         _expect(stage_player.get_parent() == roguelite, "Player and camera persist across dedicated zone transitions")
         stage_player.global_position = Vector3(-5.0, 0.1, -2.8)
