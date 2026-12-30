@@ -143,6 +143,7 @@ func _build_stage_graph() -> void:
     # and a seeded alternate approach to the checkpoint from the earlier map.
     _connect_rooms(graph, "elite", "checkpoint")
     _connect_rooms(graph, "elite", "guardian")
+    _connect_rooms(graph, "checkpoint", "guardian")
     var checkpoint_approach_pool: Array[String] = ["junction", "west_gallery", "east_foundry"]
     var checkpoint_approach := checkpoint_approach_pool[graph_rng.randi_range(0, checkpoint_approach_pool.size() - 1)]
     _connect_rooms(graph, checkpoint_approach, "checkpoint")
