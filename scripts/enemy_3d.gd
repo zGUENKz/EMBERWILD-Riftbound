@@ -1,5 +1,13 @@
 extends CharacterBody3D
-## Lightweight 3D Splicer/Watcher proxy for the vertical-slice combat test.
+## 3D combat body for hostiles; the visual is an 8-direction sprite actor.
+
+const SpriteActor = preload("res://scripts/sprite_actor.gd")
+const SpriteFx = preload("res://scripts/sprite_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
+const AttackZone = preload("res://scripts/attack_zone.gd")
+## Frontline/ranged variants are cosmetic only: behaviour is set by the role.
+const FRONTLINE_LOOKS := ["guard", "scav", "rifted", "crawler"]
+const RANGED_LOOKS := ["gunner", "radio"]
 
 var game: Variant
 var target: CharacterBody3D
@@ -31,171 +39,86 @@ var melee_threat_indicator: MeshInstance3D
 var melee_threat_material: StandardMaterial3D
 var flash_time := 0.0
 var hit_reaction_time := 0.0
-var body_material: StandardMaterial3D
-var body_visual: MeshInstance3D
+var body_visual: Sprite3D
+var sprite_name := "guard"
+var sprite_scale := 1.0
+var look_variant := 0
+var status_fx := {}
+var attack_zone: MeshInstance3D
 var last_damage_feedback: Label3D
 var damage_feedback_burst_time := 0.0
 var damage_feedback_index := 0
 var spawn_locked := false
 var elite_pattern_index := 0
+var elite_moves_since_vigor := 0
+var melee_stun_immunity := 0.0
+var home_position := Vector3.ZERO
+var home_recorded := false
 const MINIBOSS_ATTACK_PATTERNS := ["elite_sweep", "elite_charge", "elite_slam"]
 const BOSS_ATTACK_PATTERNS := ["elite_slam", "elite_charge", "elite_sweep", "elite_volley"]
 
 static func damage_feedback_text(amount: int) -> String:
     return "-%d" % maxi(0, amount)
-var base_body_color := Color('#76504a')
 
 func _ready() -> void:
     if is_boss:
         _build_boss()
-        if not firearm_id.is_empty():
-            _add_box("Warden firearm receiver", Vector3(0.9, 1.62, -0.42), Vector3(0.28, 0.34, 0.9), Color("#b58b53"), 0.35)
-            _add_box("Warden firearm barrel", Vector3(0.9, 1.62, -0.92), Vector3(0.12, 0.12, 0.55), Color("#293a42"), 0.25)
-        elif not vigor_id.is_empty():
-            _add_sphere("Warden Vigor focus", Vector3(0.92, 1.55, -0.48), 0.24, Color("#b47be4"), 0.0, true)
     else:
         _build_regular()
-        if is_miniboss:
-            _build_miniboss_details()
-        elif is_ranged:
-            _add_box("Ranged weapon stock", Vector3(0.46, 1.0, -0.1), Vector3(0.8, 0.18, 0.22), Color("#b58b53"), 0.45)
+    _build_shadow(1.1 if is_boss else 0.55)
+    _build_sprite()
     _build_attack_telegraph()
+
+func _build_sprite() -> void:
+    if is_boss:
+        sprite_name = "warden"
+    elif is_miniboss:
+        sprite_name = "foreman"
+        sprite_scale = 0.74
+    elif is_ranged:
+        sprite_name = RANGED_LOOKS[look_variant % RANGED_LOOKS.size()]
+    else:
+        sprite_name = FRONTLINE_LOOKS[look_variant % FRONTLINE_LOOKS.size()]
+    var actor: Sprite3D = SpriteActor.new()
+    actor.setup(sprite_name, sprite_scale)
+    body_visual = actor
+    add_child(actor)
+
+func _build_shadow(radius: float) -> void:
+    var shadow := MeshInstance3D.new()
+    shadow.name = "ContactShadow"
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = 0.02
+    shadow.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.03, 0.05, 0.08, 0.45)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    shadow.material_override = material
+    shadow.position.y = 0.02
+    add_child(shadow)
 
 func _exit_tree() -> void:
     if is_instance_valid(melee_threat_indicator):
         melee_threat_indicator.queue_free()
 
 func _build_regular() -> void:
-    var collider := CollisionShape3D.new()
-    var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.42
-    capsule.height = 1.6
-    collider.shape = capsule
-    collider.position.y = 0.8
-    add_child(collider)
-
-    var archetype_colors := {
-        "cloudreach_guard": Color("#76504a"),
-        "cloudreach_marksman": Color("#596b72"),
-        "cinder_champion": Color("#8b4e3b"),
-        "gilded_enforcer": Color("#8a704d"),
-        "gilded_gunhand": Color("#566a70"),
-        "undertow_raider": Color("#3e6970"),
-        "undertow_harpooner": Color("#466d78"),
-        "riftbound_stalker": Color("#594565"),
-        "riftbound_marksman": Color("#4a506d"),
-        "rift_warden": Color("#493654")
-    }
-    base_body_color = archetype_colors.get(archetype_id, Color("#76504a"))
-    body_material = _material(base_body_color)
-    var body := MeshInstance3D.new()
-    var body_mesh := CapsuleMesh.new()
-    body_mesh.radius = 0.42
-    body_mesh.height = 1.35
-    body.mesh = body_mesh
-    body.material_override = body_material
-    body.position.y = 0.82
-    body_visual = body
-    add_child(body)
-    _add_sphere("Mask", Vector3(0, 1.62, 0), 0.25, Color("#293a42"), 0.45)
-    var lens_color := Color("#e2ae62") if stage_index == 0 else (Color("#79c5c9") if stage_index < 3 else Color("#c28bea"))
-    _add_sphere("Amber lens", Vector3(0, 1.62, -0.22), 0.09, lens_color, 0.0, true)
-    if stage_index >= 1:
-        _add_box("District armor sash", Vector3(0, 1.12, -0.34), Vector3(0.72, 0.18, 0.12), base_body_color.lightened(0.28), 0.55)
-    if stage_index >= 2:
-        _add_box("Pressureworks shoulder guard", Vector3(0.48, 1.34, 0), Vector3(0.32, 0.52, 0.62), Color("#9b805b"), 0.62)
-
-func _build_miniboss_details() -> void:
-    base_body_color = Color("#59485f")
-    body_material.albedo_color = base_body_color
-    _add_box("Mini-boss left pauldron", Vector3(-0.52, 1.28, 0), Vector3(0.42, 0.48, 0.68), Color("#9c774d"), 0.48)
-    _add_box("Mini-boss right pauldron", Vector3(0.52, 1.28, 0), Vector3(0.42, 0.48, 0.68), Color("#9c774d"), 0.48)
-    _add_sphere("Mini-boss Rift sigil", Vector3(0, 1.05, -0.44), 0.17, Color("#bb79dc"), 0.0, true)
-    _add_cone("Mini-boss crest", Vector3(0, 2.0, 0), 0.18, 0.55, Color("#d4b16c"))
+    _build_collider(0.42, 1.6)
 
 func _build_boss() -> void:
-    # Rift Warden: a readable armored silhouette with crown, broad shoulders,
-    # exposed violet core and a monumental cleaver. No generic scaled cube.
+    _build_collider(0.68, 2.65)
+
+func _build_collider(radius: float, height: float) -> void:
     var collider := CollisionShape3D.new()
+    collider.name = "CollisionShape3D"
     var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.68
-    capsule.height = 2.65
+    capsule.radius = radius
+    capsule.height = height
     collider.shape = capsule
-    collider.position.y = 1.3
+    collider.position.y = height * 0.5
     add_child(collider)
-
-    base_body_color = Color("#493654")
-    body_material = _material(base_body_color)
-    var torso := MeshInstance3D.new()
-    var torso_mesh := CapsuleMesh.new()
-    torso_mesh.radius = 0.68
-    torso_mesh.height = 2.15
-    torso.mesh = torso_mesh
-    torso.material_override = body_material
-    torso.position.y = 1.32
-    body_visual = torso
-    add_child(torso)
-
-    _add_sphere("Warden helm", Vector3(0, 2.58, 0), 0.48, Color("#252d3a"), 0.72)
-    _add_box("Left pauldron", Vector3(-0.82, 2.05, 0), Vector3(0.82, 0.62, 0.78), Color("#92704f"), 0.68)
-    _add_box("Right pauldron", Vector3(0.82, 2.05, 0), Vector3(0.82, 0.62, 0.78), Color("#92704f"), 0.68)
-    _add_box("Chest plate", Vector3(0, 1.62, -0.54), Vector3(0.95, 0.9, 0.22), Color("#293e4b"), 0.5)
-    _add_sphere("Rift heart", Vector3(0, 1.68, -0.7), 0.25, Color("#b47be4"), 0.0, true)
-    _add_box("Belt", Vector3(0, 0.72, -0.03), Vector3(1.0, 0.25, 0.8), Color("#b58b53"), 0.45)
-    _add_box("Left greave", Vector3(-0.36, 0.28, 0), Vector3(0.42, 0.62, 0.55), Color("#303a48"), 0.7)
-    _add_box("Right greave", Vector3(0.36, 0.28, 0), Vector3(0.42, 0.62, 0.55), Color("#303a48"), 0.7)
-    _add_cone("Crown left", Vector3(-0.31, 3.12, 0), 0.22, 0.9, Color("#bd965c"))
-    _add_cone("Crown right", Vector3(0.31, 3.12, 0), 0.22, 0.9, Color("#bd965c"))
-    _add_box("Warden cleaver haft", Vector3(1.28, 1.28, -0.12), Vector3(0.18, 2.0, 0.18), Color("#67483d"), 0.8)
-    _add_box("Warden cleaver blade", Vector3(1.28, 2.28, -0.12), Vector3(0.85, 0.85, 0.24), Color("#9c80b8"), 0.35)
-    _add_sphere("Eye left", Vector3(-0.18, 2.63, -0.43), 0.075, Color("#e9a85f"), 0.0, true)
-    _add_sphere("Eye right", Vector3(0.18, 2.63, -0.43), 0.075, Color("#e9a85f"), 0.0, true)
-
-func _add_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color, roughness: float) -> void:
-    var part := MeshInstance3D.new()
-    part.name = node_name
-    var mesh := BoxMesh.new()
-    mesh.size = dimensions
-    part.mesh = mesh
-    part.material_override = _material(tint, roughness)
-    part.position = at
-    add_child(part)
-
-func _add_sphere(node_name: String, at: Vector3, radius: float, tint: Color, metallic: float, glow: bool = false) -> void:
-    var part := MeshInstance3D.new()
-    part.name = node_name
-    var mesh := SphereMesh.new()
-    mesh.radius = radius
-    mesh.height = radius * 2.0
-    part.mesh = mesh
-    var material := _material(tint, 0.35)
-    material.metallic = metallic
-    if glow:
-        material.emission_enabled = true
-        material.emission = tint
-        material.emission_energy_multiplier = 1.8
-    part.material_override = material
-    part.position = at
-    add_child(part)
-
-func _add_cone(node_name: String, at: Vector3, radius: float, height: float, tint: Color) -> void:
-    var part := MeshInstance3D.new()
-    part.name = node_name
-    var mesh := CylinderMesh.new()
-    mesh.top_radius = 0.015
-    mesh.bottom_radius = radius
-    mesh.height = height
-    part.mesh = mesh
-    part.material_override = _material(tint, 0.4)
-    part.position = at
-    part.rotation.z = -0.18 if at.x < 0 else 0.18
-    add_child(part)
-
-func _material(tint: Color, roughness: float = 0.8) -> StandardMaterial3D:
-    var material := StandardMaterial3D.new()
-    material.albedo_color = tint
-    material.roughness = roughness
-    return material
 
 func _physics_process(delta: float) -> void:
     if spawn_locked:
@@ -204,15 +127,22 @@ func _physics_process(delta: float) -> void:
         queue_free()
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    melee_stun_immunity = maxf(0.0, melee_stun_immunity - delta)
+    if not home_recorded:
+        home_recorded = true
+        home_position = global_position
+    elif global_position.y < -6.0:
+        # Return rather than kill, so a Guardian's rewards can never be lost.
+        global_position = home_position + Vector3(0, 0.3, 0)
+        velocity = Vector3.ZERO
     flash_time = maxf(0.0, flash_time - delta)
     hit_reaction_time = maxf(0.0, hit_reaction_time - delta)
     damage_feedback_burst_time = maxf(0.0, damage_feedback_burst_time - delta)
     if damage_feedback_burst_time <= 0.0:
         damage_feedback_index = 0
-    if is_instance_valid(body_visual):
-        var reaction_progress := hit_reaction_time / 0.12
-        var reaction_pulse := sin(reaction_progress * PI) if reaction_progress > 0.0 else 0.0
-        body_visual.scale = Vector3(1.0 + reaction_pulse * 0.10, 1.0 - reaction_pulse * 0.055, 1.0 + reaction_pulse * 0.10)
+    _update_sprite_tint()
+    _update_status_fx()
+    _update_attack_zone()
     if (is_miniboss or is_boss) and vigor_cast_pending:
         vigor_cast_windup = maxf(0.0, vigor_cast_windup - delta)
         if vigor_cast_windup <= 0.0:
@@ -220,9 +150,6 @@ func _physics_process(delta: float) -> void:
             if game.has_method("miniboss_vigor_attack"):
                 game.call("miniboss_vigor_attack", vigor_id, global_position, is_boss)
             attack_cooldown = 5.2 if is_boss else 4.8
-    if is_instance_valid(body_material):
-        body_material.albedo_color = Color("#f1e7cf") if flash_time > 0.0 else base_body_color
-
     if burn_time > 0.0:
         burn_time = maxf(0.0, burn_time - delta)
         burn_tick -= delta
@@ -335,6 +262,68 @@ func _physics_process(delta: float) -> void:
     velocity.y -= 18.0 * delta
     move_and_slide()
 
+func _update_status_fx() -> void:
+    var head := 2.9 if is_boss else (2.3 if is_miniboss else 1.9)
+    _set_status("burn", burn_time > 0.0, "status_burn", 1.3, Vector3(0, 0.9, 0))
+    _set_status("stun", stun_time > 0.0, "status_stun", 1.3, Vector3(0, head, 0))
+    _set_status("possess", possessed_time > 0.0, "status_possess", 1.2, Vector3(0, head + 0.2, 0))
+
+func _set_status(key: String, active: bool, fx_name: String, width: float, offset: Vector3) -> void:
+    var existing: Variant = status_fx.get(key)
+    if active and not is_instance_valid(existing) and is_inside_tree():
+        var fx: Sprite3D = Vfx.make(fx_name, width, false)
+        fx.top_level = true
+        fx.seconds = 0.7
+        add_child(fx)
+        fx.attach(self, offset)
+        status_fx[key] = fx
+    elif not active and is_instance_valid(existing):
+        existing.queue_free()
+        status_fx.erase(key)
+
+func _show_attack_zone(pattern: String, seconds: float) -> void:
+    _clear_attack_zone()
+    var shape: Mesh = AttackZone.build(pattern, is_boss)
+    if shape == null or not is_inside_tree():
+        return
+    attack_zone = AttackZone.new()
+    attack_zone.setup(shape, seconds)
+    add_child(attack_zone)
+    _update_attack_zone()
+
+## The zone stays on the committed direction while the attacker keeps turning.
+func _update_attack_zone() -> void:
+    if not is_instance_valid(attack_zone):
+        return
+    if attack_windup <= 0.0 or not pending_attack_kind.begins_with("elite_"):
+        _clear_attack_zone()
+        return
+    attack_zone.global_position = global_position + Vector3(0, 0.06, 0)
+    attack_zone.global_rotation = Vector3(0, atan2(pending_attack_direction.x, pending_attack_direction.z), 0)
+
+func _clear_attack_zone() -> void:
+    if is_instance_valid(attack_zone):
+        attack_zone.queue_free()
+    attack_zone = null
+
+func _update_sprite_tint() -> void:
+    if not is_instance_valid(body_visual):
+        return
+    var tint := Color.WHITE
+    if flash_time > 0.0:
+        tint = Color(2.6, 2.4, 2.1)
+    elif possessed_time > 0.0:
+        tint = Color(0.75, 1.25, 0.8)
+    elif burn_time > 0.0:
+        tint = Color(1.35, 0.85, 0.65)
+    elif stun_time > 0.0:
+        tint = Color(0.75, 0.9, 1.4)
+    body_visual.modulate = tint
+
+func _animate(anim_name: String, seconds: float, hold: bool = false, from: int = 0, to: int = -1) -> void:
+    if is_instance_valid(body_visual):
+        body_visual.call("play", anim_name, seconds, hold, from, to)
+
 func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> void:
     var preferred_range := 5.6 if is_boss else 4.8
     if distance > preferred_range + 2.4:
@@ -351,12 +340,12 @@ func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> vo
         if attack_cooldown <= 0.0 and attack_windup <= 0.0 and not vigor_cast_pending:
             var patterns: Array = BOSS_ATTACK_PATTERNS if is_boss else MINIBOSS_ATTACK_PATTERNS
             var vigor_interval := 4 if is_boss else 3
-            if not vigor_id.is_empty() and elite_pattern_index > 0 and elite_pattern_index % vigor_interval == vigor_interval - 1:
+            if not vigor_id.is_empty() and elite_moves_since_vigor >= vigor_interval - 1:
+                elite_moves_since_vigor = 0
                 vigor_cast_pending = true
                 vigor_cast_windup = 0.9 if is_boss else 0.72
                 if game.has_method("miniboss_vigor_telegraph"):
                     game.call("miniboss_vigor_telegraph", vigor_id, is_boss)
-                elite_pattern_index += 1
             else:
                 var pattern := str(patterns[elite_pattern_index % patterns.size()])
                 var windup := 0.9 if pattern == "elite_slam" else (0.82 if pattern == "elite_charge" else (0.72 if pattern == "elite_volley" else 0.58))
@@ -364,6 +353,7 @@ func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> vo
                 if game.has_method("elite_attack_telegraph"):
                     game.call("elite_attack_telegraph", pattern, is_boss)
                 elite_pattern_index += 1
+                elite_moves_since_vigor += 1
     if distance > 0.1:
         rotation.y = atan2(offset.x, offset.z)
 
@@ -454,6 +444,9 @@ func _begin_attack_windup(kind: String, duration: float, direction: Vector3) -> 
     pending_attack_kind = kind
     pending_attack_direction = direction.normalized()
     attack_windup = duration
+    _animate("attack", duration, true, 0, 1)
+    if kind.begins_with("elite_"):
+        _show_attack_zone(kind, duration)
     if kind == "melee":
         rotation.y = atan2(direction.x, direction.z)
     _update_attack_telegraph()
@@ -484,10 +477,15 @@ func _hide_attack_telegraph() -> void:
     if pending_attack_kind != "":
         pending_attack_kind = ""
         attack_windup = 0.0
+        _clear_attack_zone()
+        if is_instance_valid(body_visual):
+            body_visual.call("revive")
 
 func _resolve_pending_attack() -> void:
     var attack_kind := pending_attack_kind
     pending_attack_kind = ""
+    _animate("attack", 0.3, false, 2, 5)
+    _clear_attack_zone()
     if is_instance_valid(attack_telegraph):
         attack_telegraph.visible = false
     if is_instance_valid(melee_threat_indicator):
@@ -551,6 +549,14 @@ func apply_stun(duration: float) -> void:
     vigor_cast_pending = false
     vigor_cast_windup = 0.0
 
+## Sky-Hook stun: short on the Guardian, and never re-applied back to back.
+func apply_melee_stun(duration: float) -> void:
+    if melee_stun_immunity > 0.0:
+        return
+    var applied := duration * (0.4 if is_boss else 1.0)
+    melee_stun_immunity = applied + 2.5
+    apply_stun(applied)
+
 func apply_burning(duration: float) -> void:
     burn_time = maxf(burn_time, duration)
     burn_tick = minf(burn_tick, 0.15) if burn_tick > 0.0 else 0.15
@@ -583,6 +589,9 @@ func _fire_ranged_attack(offset: Vector3, against_enemies: bool = false) -> void
     projectile.global_position = global_position + Vector3(0, 1.0, 0) + projectile.direction * 0.65
 func begin_environmental_spawn(entry_position: Vector3, reveal_position: Vector3) -> void:
     spawn_locked = true
+    if is_instance_valid(body_visual):
+        body_visual.visible = false
+        SpriteFx.spawn_at(game if is_instance_valid(game) else get_parent(), sprite_name + "_fx", "spawn", entry_position, rotation.y, 0.62, sprite_scale, self)
     var final_scale := scale
     global_position = entry_position
     scale = final_scale * 0.08
@@ -600,6 +609,8 @@ func _finish_environmental_spawn() -> void:
     if collider != null:
         collider.disabled = false
     spawn_locked = false
+    if is_instance_valid(body_visual):
+        body_visual.visible = true
 
 func _spawn_damage_feedback(amount: int) -> void:
     var feedback := Label3D.new()
@@ -645,7 +656,11 @@ func take_damage(amount: int) -> void:
     health -= amount
     flash_time = 0.14
     hit_reaction_time = 0.12
+    if is_instance_valid(body_visual) and attack_windup <= 0.0:
+        _animate("hurt", 0.18)
     _spawn_damage_feedback(amount)
     if health <= 0:
+        if is_inside_tree() and is_instance_valid(body_visual):
+            SpriteFx.spawn_at(game, sprite_name + "_fx", "shatter", global_position, rotation.y, 1.3, sprite_scale)
         game.enemy_defeated(self)
         queue_free()

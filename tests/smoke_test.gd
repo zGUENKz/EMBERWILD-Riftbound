@@ -690,9 +690,9 @@ func _run() -> void:
         _expect(damage_feedback != null and damage_feedback.billboard == BaseMaterial3D.BILLBOARD_ENABLED and damage_feedback.no_depth_test, "Damage feedback faces the camera and stays legible over combat geometry")
         _expect(damage_feedback != null and damage_feedback.font_size <= 34 and damage_feedback.outline_size <= 4, "Floating damage numbers remain compact on mobile screens")
         _expect(float(feedback_enemy.get("hit_reaction_time")) > 0.0 and is_equal_approx(float(feedback_enemy.get("flash_time")), 0.14), "Positive damage triggers a brief visual hit reaction and hit flash")
-        var feedback_body: MeshInstance3D = feedback_enemy.get("body_visual")
+        var feedback_body: Sprite3D = feedback_enemy.get("body_visual")
         feedback_enemy.call("_physics_process", 0.03)
-        _expect(feedback_body != null and feedback_body.scale.x > 1.0 and feedback_body.scale.y < 1.0, "Enemy body gives a short readable squash-and-stretch response on hit")
+        _expect(feedback_body != null and feedback_body.modulate.r > 1.0 and str(feedback_body.get("anim")) == "hurt", "Enemy sprite flashes and plays its hurt animation on hit")
         var first_damage_position := damage_feedback.global_position
         feedback_enemy.call("take_damage", 7)
         var second_damage_feedback: Label3D = feedback_enemy.get("last_damage_feedback")
@@ -812,7 +812,7 @@ func _run() -> void:
         boss_test.position = Vector3(0, 0, -150)
         roguelite.add_child(boss_test)
         await process_frame
-        _expect(boss_test.get_node_or_null("Warden helm") is MeshInstance3D and boss_test.get_node_or_null("Left pauldron") is MeshInstance3D and boss_test.get_node_or_null("Rift heart") is MeshInstance3D and boss_test.get_node_or_null("Warden cleaver blade") is MeshInstance3D, "Rift Warden uses a distinct armored boss silhouette")
+        _expect(boss_test.get_node_or_null("Sprite") is Sprite3D and str(boss_test.get("sprite_name")) == "warden", "Rift Warden uses its own armored boss sprite set")
         boss_test.queue_free()
         _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")
@@ -925,6 +925,15 @@ func _run() -> void:
         model.set("boss_defeated", true)
         model.set("current_room_id", "checkpoint")
         roguelite.set("active_room_id", "checkpoint")
+        # Rest where a player really would, out of the Sigil's magnet radius.
+        stage_player_for_props.global_position = roguelite.get("room_centers")["checkpoint"] + Vector3(0, 0.1, 0)
+        # Let the physics server see the move before the Sigil area is recreated.
+        await physics_frame
+        await physics_frame
+        # Late region signals from the fixture's earlier teleports must not
+        # decide which room this rest happens in.
+        model.set("current_room_id", "checkpoint")
+        roguelite.set("active_room_id", "checkpoint")
         roguelite.call("_activate_checkpoint")
         _expect(bool(roguelite.get("profile_saved")) and FileAccess.file_exists("user://emberwild_roguelite.json"), "Rest at SAFE successfully writes a post-boss checkpoint profile")
         var post_boss_title := Node2D.new()
@@ -1010,6 +1019,7 @@ func _run() -> void:
         var held_miniboss_vigor := str(spawned_miniboss.get("vigor_id"))
         var hp_before_miniboss_cast := int(roguelite.get("player_health"))
         stage_player_for_props.global_position = spawned_miniboss.global_position + Vector3(0, 0, 2.0)
+        roguelite.set("player_invulnerability", 0.0)
         roguelite.call("miniboss_vigor_attack", held_miniboss_vigor, spawned_miniboss.global_position)
         _expect(int(roguelite.get("player_health")) < hp_before_miniboss_cast or float(roguelite.get("shield_value")) < float(roguelite.call("_max_shield")), "Miniboss attacks the player using its equipped Vigor")
         spawned_miniboss.take_damage(999)
@@ -1205,6 +1215,44 @@ func _run() -> void:
         var devils_kiss_augmented: Dictionary = arsenal_script.vigor_with_ability("devils_kiss", true)
         _expect(int(devils_kiss_base.get("damage", 0)) == 34 and float(devils_kiss_augmented.get("burn_duration", 0.0)) > float(devils_kiss_base.get("burn_duration", 0.0)) and float(devils_kiss_augmented.get("radius", 0.0)) > float(devils_kiss_base.get("radius", 0.0)), "Devil's Kiss remains a fire/damage Vigor and its one-time Afterburn augment expands the burn effect")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
+        # --- Main-game regressions: district travel, falls, stun chaining, death wipe ---
+        var run_state: RefCounted = roguelite.get("run_model")
+        var hero: CharacterBody3D = roguelite.get("player")
+        var stun_dummy: CharacterBody3D = Enemy3D.new()
+        stun_dummy.set("game", roguelite)
+        stun_dummy.set("target", hero)
+        roguelite.add_child(stun_dummy)
+        stun_dummy.call("apply_melee_stun", 0.9)
+        stun_dummy.set("stun_time", 0.0)
+        stun_dummy.call("apply_melee_stun", 0.9)
+        _expect(is_zero_approx(float(stun_dummy.get("stun_time"))), "Sky-Hook shock cannot be chained back to back")
+        stun_dummy.free()
+
+        run_state.set("current_room_id", "rift_sanctum")
+        run_state.set("boss_defeated", true)
+        roguelite.set("player_health", 100)
+        roguelite.set("in_archive_zone", true)
+        roguelite.set("interaction_open", true)
+        roguelite.set("interaction_target", "chronicle")
+        var stage_before := int(run_state.get("stage_index"))
+        roguelite.call("_advance_stage")
+        await physics_frame
+        await physics_frame
+        _expect(int(run_state.get("stage_index")) == stage_before + 1 and str(roguelite.get("active_room_id")) == "entrance" and not bool(roguelite.get("in_archive_zone")), "The Chronicle desk leads to the next district")
+
+        roguelite.set("player_invulnerability", 0.0)
+        hero.global_position = Vector3(0, -12, 3)
+        roguelite.call("_rescue_fallen_player")
+        _expect(hero.global_position.y > -1.0, "Falling out of the district pulls the player back")
+
+        var profile_path: String = roguelite.PROFILE_PATH
+        for suffix in ["", ".bak"]:
+            var stale := FileAccess.open(profile_path + suffix, FileAccess.WRITE)
+            stale.store_string("{}")
+            stale.close()
+        roguelite.call("_reset_after_death")
+        _expect(not FileAccess.file_exists(profile_path) and not FileAccess.file_exists(profile_path + ".bak"), "Death removes the save and its backup")
+
         roguelite.free()
         await process_frame
 

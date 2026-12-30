@@ -1,5 +1,7 @@
 extends Node3D
-## Simple emissive bolt; hit checks are planar for predictable mobile combat.
+## Sprite bullet; hit checks are planar for predictable mobile combat.
+
+const Vfx = preload("res://scripts/vfx.gd")
 
 var game: Variant
 var direction := Vector3.FORWARD
@@ -11,19 +13,34 @@ var is_enemy_projectile := false
 var is_possessed_projectile := false
 var source_enemy: Node3D
 
+var visual_id := ""
+
 func _ready() -> void:
-    var bolt := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 0.16
-    sphere.height = 0.32
-    bolt.mesh = sphere
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color("#f0c36e")
-    material.emission_enabled = true
-    material.emission = Color("#e2a84f")
-    material.emission_energy_multiplier = 2.0
-    bolt.material_override = material
-    add_child(bolt)
+    var kind := "enemy" if is_enemy_projectile else str(Vfx.BULLETS.get(visual_id, "pistol"))
+    var sprite: Sprite3D = Vfx.make("bullet_" + kind, 1.5, true)
+    sprite.attach(self, Vector3.ZERO)
+    sprite.follow = null
+    sprite.seconds = 0.2
+    add_child(sprite)
+    sprite.rotation.y = atan2(-direction.z, direction.x)
+
+func _impact(at: Vector3) -> void:
+    var kind := "hurt" if is_enemy_projectile else str(Vfx.BULLETS.get(visual_id, "pistol"))
+    var width := 3.6 if kind == "rpg" else (2.4 if kind == "cannon" else 1.6)
+    Vfx.spawn(game, "impact_" + kind, at, width, 0.36)
+
+## Solid level geometry stops bullets; characters are resolved by distance.
+func _wall_hit(from: Vector3, to: Vector3) -> Dictionary:
+    if not is_inside_tree():
+        return {}
+    var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+    var excluded: Array[RID] = []
+    for body in [game.get("player")] + game.enemies:
+        if is_instance_valid(body) and body is CollisionObject3D:
+            excluded.append((body as CollisionObject3D).get_rid())
+    query.exclude = excluded
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    return hit if not hit.is_empty() and hit["collider"] is StaticBody3D else {}
 
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(game):
@@ -35,13 +52,21 @@ func _physics_process(delta: float) -> void:
         return
     var previous_position := global_position
     global_position += direction.normalized() * speed * delta
+    var wall := _wall_hit(previous_position, global_position)
+    if not wall.is_empty():
+        global_position = wall["position"]
     if is_enemy_projectile:
         var player: CharacterBody3D = game.get("player")
         if is_instance_valid(player):
             var distance_squared := _distance_squared_to_segment(player.global_position, previous_position, global_position)
             if distance_squared <= pow(hit_radius + 0.25, 2.0):
                 game.take_player_damage(damage)
+                _impact(player.global_position + Vector3(0, 1.0, 0))
                 queue_free()
+                return
+        if not wall.is_empty():
+            _impact(global_position)
+            queue_free()
         return
     for enemy in game.enemies.duplicate():
         if not is_instance_valid(enemy) or enemy == source_enemy:
@@ -50,6 +75,7 @@ func _physics_process(delta: float) -> void:
             continue
         var distance_squared := _distance_squared_to_segment(enemy.global_position, previous_position, global_position)
         if distance_squared <= hit_radius * hit_radius:
+            _impact(enemy.global_position + Vector3(0, 1.0, 0))
             enemy.take_damage(damage)
             queue_free()
             return
@@ -62,9 +88,13 @@ func _physics_process(delta: float) -> void:
         var vertical_gap := absf((prop.global_position.y + 0.55) - global_position.y)
         prop_offset.y = 0.0
         if prop_offset.length() <= hit_radius + 0.22 and vertical_gap <= 1.1:
+            _impact(global_position)
             prop.call("take_hit", 1)
             queue_free()
             return
+    if not wall.is_empty():
+        _impact(global_position)
+        queue_free()
 
 
 func _distance_squared_to_segment(point: Vector3, segment_start: Vector3, segment_end: Vector3) -> float:

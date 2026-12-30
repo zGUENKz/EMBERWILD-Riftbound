@@ -1,6 +1,7 @@
 extends Node3D
 
 const TouchPad = preload("res://scripts/touch_action_pad.gd")
+const VfxLib = preload("res://scripts/vfx.gd")
 ## First real 3D vertical slice: authored geometry, orthographic camera and mobile analog input.
 ## Kept separate from the legacy 2D scene until the slice passes device QA.
 
@@ -13,6 +14,8 @@ const RIFT := Color("#9465c4")
 const BLENDER_KIT_PATH := "res://assets/environment/cloudreach_artdeco_kit.glb"
 
 var player: CharacterBody3D
+var player_sprite: Sprite3D
+var _sprite_health := 100
 var camera: Camera3D
 var move_vector := Vector2.ZERO
 var joystick: Control
@@ -90,7 +93,7 @@ func _physics_process(delta: float) -> void:
     player_invulnerability = maxf(0.0, player_invulnerability - delta)
     if Input.is_action_just_pressed("attack"):
         perform_melee()
-    if Input.is_action_just_pressed("fire"):
+    if Input.is_action_pressed("fire"):
         fire_weapon()
     if Input.is_action_just_pressed("volt"):
         cast_volt()
@@ -130,6 +133,7 @@ func _physics_process(delta: float) -> void:
         player.velocity.z = wish.z * current_move_speed
     player.velocity.y -= 18.0 * delta
     player.move_and_slide()
+    _update_player_sprite()
     if wish.length() > 0.05:
         player_facing = wish.normalized()
         player.rotation.y = atan2(wish.x, wish.z)
@@ -138,6 +142,26 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(camera):
         camera.global_position = camera.global_position.lerp(player.global_position + Vector3(10.0, 13.0, 10.0), minf(1.0, delta * 5.0))
         camera.look_at(player.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+
+func _update_player_sprite() -> void:
+    if not is_instance_valid(player_sprite):
+        return
+    if player_health <= 0:
+        player_sprite.call("play", "death", 0.9, true)
+    elif player_sprite.get("anim") == "death":
+        player_sprite.call("revive")
+    elif player_health < _sprite_health:
+        player_sprite.call("play", "hurt", 0.22)
+        VfxLib.spawn(self, "impact_hurt", player.global_position + Vector3(0, 1.1, 0), 1.8, 0.3)
+    _sprite_health = player_health
+    player_sprite.modulate = Color(1, 1, 1) if player_invulnerability <= 0.0 or dodge_remaining > 0.0 or fmod(player_invulnerability, 0.16) > 0.08 else Color(1.6, 1.0, 1.0)
+
+func _melee_arc() -> void:
+    VfxLib.spawn(self, "slash", player.global_position + Vector3(0, 0.9, 0), 4.3, 0.22, true, player_facing)
+
+func animate_player(anim_name: String, seconds: float) -> void:
+    if is_instance_valid(player_sprite):
+        player_sprite.call("play", anim_name, seconds)
 
 func _build_world() -> void:
     world_root = Node3D.new()
@@ -192,30 +216,9 @@ func _build_player() -> void:
     collider.shape = capsule
     collider.position.y = 0.78
     player.add_child(collider)
-    var coat := _material(Color("#7c4542"), 0.72)
-    var body := MeshInstance3D.new()
-    var body_mesh := CapsuleMesh.new()
-    body_mesh.radius = 0.38
-    body_mesh.height = 1.35
-    body.mesh = body_mesh
-    body.material_override = coat
-    body.position.y = 0.85
-    player.add_child(body)
-    var head := MeshInstance3D.new()
-    var head_mesh := SphereMesh.new()
-    head_mesh.radius = 0.25
-    head_mesh.height = 0.5
-    head.mesh = head_mesh
-    head.material_override = _material(Color("#c69a78"), 0.8)
-    head.position = Vector3(0, 1.65, 0)
-    player.add_child(head)
-    var pack := MeshInstance3D.new()
-    var pack_mesh := BoxMesh.new()
-    pack_mesh.size = Vector3(0.48, 0.55, 0.24)
-    pack.mesh = pack_mesh
-    pack.material_override = _material(BRASS, 0.45)
-    pack.position = Vector3(0, 1.0, 0.28)
-    player.add_child(pack)
+    player_sprite = preload("res://scripts/sprite_actor.gd").new()
+    player_sprite.setup("detective")
+    player.add_child(player_sprite)
     var shadow := MeshInstance3D.new()
     var shadow_mesh := CylinderMesh.new()
     shadow_mesh.top_radius = 0.55
@@ -304,6 +307,8 @@ func begin_dodge(input_dir: Vector2 = Vector2.ZERO) -> bool:
     dodge_cooldown_remaining = DODGE_COOLDOWN
     player_invulnerability = maxf(player_invulnerability, DODGE_IFRAMES)
     player.rotation.y = atan2(direction.x, direction.z)
+    animate_player("dodge", DODGE_DURATION + 0.08)
+    VfxLib.spawn(self, "dust", player.global_position + Vector3(0, 0.3, 0), 2.2, 0.4)
     return true
 
 func take_player_damage(amount: int) -> void:
@@ -317,6 +322,8 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = 0.46
+    animate_player("attack", 0.34)
+    _melee_arc()
     audio_manager.call("play_sfx", "attack")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
@@ -330,6 +337,7 @@ func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0:
         return
     fire_cooldown = 0.34
+    animate_player("attack", 0.26)
     audio_manager.call("play_sfx", "fire")
     var projectile: Variant = Node3D.new()
     projectile.set_script(load("res://scripts/projectile_3d.gd"))
@@ -380,6 +388,7 @@ func _build_mobile_ui() -> void:
     hint.add_theme_color_override("font_outline_color", Color("#07151D"))
     hint.add_theme_constant_override("outline_size", 2)
     hint.add_theme_font_size_override("font_size", 7)
+    hint.visible = false
     layer.add_child(hint)
 
     # Compact, edge-anchored multi-touch controls preserve the central combat view.
@@ -398,10 +407,10 @@ func _build_mobile_ui() -> void:
     add_child(pause_button_layer)
     pause_button = Button.new()
     pause_button.name = "PauseButton"
-    pause_button.text = "PAUSE"
+    pause_button.text = "II"
     pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    pause_button.position = Vector2(-70, 8)
-    pause_button.size = Vector2(60, 24)
+    pause_button.position = Vector2(-34, 6)
+    pause_button.size = Vector2(28, 26)
     pause_button.add_theme_font_size_override("font_size", 7)
     pause_button.add_theme_color_override("font_color", Color("#F7FBFF"))
     pause_button.add_theme_color_override("font_outline_color", Color("#07151D"))

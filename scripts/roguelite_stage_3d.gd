@@ -9,9 +9,14 @@ const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const LootTable = preload("res://scripts/roguelite_loot_table.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
+var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
+const MapTheme = preload("res://scripts/map_theme.gd")
+const Vfx = preload("res://scripts/vfx.gd")
+const GameHud = preload("res://scripts/game_hud.gd")
+const HudArt = preload("res://ui_sandbox/hud/hud_art.gd")
 const HUD_TEXT_COLOR := Color("#F7FBFF")
 const HUD_ACCENT_COLOR := Color("#A9F0E7")
 const HUD_NOTICE_COLOR := Color("#FFD98B")
@@ -55,6 +60,7 @@ var reload_in_progress := false
 var ammo_reserves: Dictionary = {}
 var magazine_ammo: Dictionary = {}
 var ammo_hud: Label
+var game_hud: Control
 var reload_button: Button
 var shop_weapon_upgrade_button: Button
 var shop_ammo_button: Button
@@ -106,6 +112,8 @@ var firearm_hold_consumed := false
 var vigor_hold_consumed := false
 var death_handled := false
 var victory := false
+var last_floor_position := Vector3(0, 0.1, 3)
+var next_district_button: Button
 var profile_saved := false
 var pending_notice := ""
 
@@ -148,6 +156,7 @@ func _ready() -> void:
     shield_value = _max_shield()
     player.global_position = room_centers[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
+    last_floor_position = player.global_position
     _build_room_gates()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
@@ -217,6 +226,7 @@ func _build_world() -> void:
     world_root = Node3D.new()
     world_root.name = "CloudreachStageWorld"
     add_child(world_root)
+    _apply_stage_sky()
 
     # Eight arena platforms and connecting marble corridors form a readable
     # stage route. Architecture remains world-space and never follows the camera.
@@ -227,7 +237,7 @@ func _build_world() -> void:
         var tint: Color = ROOM_TINTS[room_id]
         var room_size: Vector2 = room_sizes[room_id]
         _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(room_size.x, 0.72, room_size.y), tint, true)
-        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(room_size.x + 0.2, 0.07, room_size.y + 0.2), Color("#a7804a"), false)
+        _room_trim(room_id, center, room_size)
         _room_landmark(room_id, center)
 
     var generated_corridors: Array = run_model.get("corridor_placements")
@@ -262,6 +272,51 @@ func _build_world() -> void:
     _populate_stage_loot()
 
 
+func _build_lighting() -> void:
+    super._build_lighting()
+    _apply_stage_sky()
+
+func _apply_stage_sky() -> void:
+    for child in get_children():
+        if child is WorldEnvironment:
+            var stage := clampi(_stage_theme(), 0, 3)
+            child.environment.background_color = MapTheme.SKY[stage]
+            child.environment.ambient_light_color = MapTheme.AMBIENT[stage]
+            child.environment.ambient_light_energy = 0.62
+        elif child is DirectionalLight3D:
+            child.light_energy = 0.95
+
+func _stage_theme() -> int:
+    return int(run_model.get("stage_index"))
+
+## Thin brass kerb around the room edge plus a central deco medallion.
+func _room_trim(room_id: String, center: Vector3, room_size: Vector2) -> void:
+    var brass := Color("#a7804a")
+    var half := room_size * 0.5
+    for side in [-1.0, 1.0]:
+        _box("Room brass border " + room_id, center + Vector3(0, 0.004, side * (half.y - 0.1)), Vector3(room_size.x, 0.02, 0.2), brass, false)
+        _box("Room brass border " + room_id, center + Vector3(side * (half.x - 0.1), 0.006, 0), Vector3(0.2, 0.02, room_size.y), brass, false)
+    _box("Room medallion " + room_id, center + Vector3(0, 0.003, 0), Vector3(6.0, 0.012, 6.0), Color.WHITE, false)
+
+## Texture procedural geometry by role; emissive glass and thin brass stay flat.
+func _box(label: String, at: Vector3, dimensions: Vector3, tint: Color, solid: bool) -> void:
+    super._box(label, at, dimensions, tint, solid)
+    var holder := world_root.get_child(world_root.get_child_count() - 1)
+    var mesh_node := holder.get_child(0) as MeshInstance3D
+    if mesh_node == null:
+        return
+    var stage := _stage_theme()
+    if label.begins_with("Room floor"):
+        var shade := Color(0.78, 0.77, 0.76) if tint.get_luminance() > 0.55 else Color(0.64, 0.64, 0.7)
+        mesh_node.material_override = MapTheme.material(stage, "floor_a", shade)
+    elif label.begins_with("Room medallion"):
+        mesh_node.material_override = MapTheme.material(stage, "inlay", Color.WHITE, 3.0)
+    elif label.contains("brass border") or label.contains("portal") or label.contains("glass") or label.contains("crystal") or label.contains("core") or label.contains("beacon") or label.contains("aperture"):
+        return
+    else:
+        var wall_tint := Color.WHITE.lerp(tint, 0.25).lightened(0.15)
+        mesh_node.material_override = MapTheme.material(stage, "wall", wall_tint, 2.4)
+
 func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: Vector2) -> void:
     var corridor := StaticBody3D.new()
     corridor.name = "Marble corridor " + corridor_name
@@ -272,7 +327,7 @@ func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: V
     var mesh := BoxMesh.new()
     mesh.size = Vector3(dimensions.x, 0.72, dimensions.y)
     mesh_node.mesh = mesh
-    mesh_node.material_override = _material(Color("#a99e89"), 0.72)
+    mesh_node.material_override = MapTheme.material(_stage_theme(), "floor_b")
     corridor.add_child(mesh_node)
 
     var collision := CollisionShape3D.new()
@@ -330,7 +385,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
 
     var bridge_body := StaticBody3D.new()
     bridge_body.name = "Room Link Bridge %s to %s" % [from_room_id, to_room_id]
-    bridge_body.position = bridge_center + Vector3(0, -0.36, 0)
+    bridge_body.position = bridge_center + Vector3(0, -0.365, 0)
     bridge_body.rotation.y = atan2(direction.x, direction.z)
     world_root.add_child(bridge_body)
 
@@ -338,7 +393,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     bridge_mesh.size = Vector3(9.0, 0.72, length + 1.6)
     var bridge_visual := MeshInstance3D.new()
     bridge_visual.mesh = bridge_mesh
-    bridge_visual.material_override = _material(Color("#a99e89"), 0.72)
+    bridge_visual.material_override = MapTheme.material(_stage_theme(), "floor_b")
     bridge_body.add_child(bridge_visual)
 
     var bridge_collision := CollisionShape3D.new()
@@ -516,6 +571,7 @@ func _enter_archive_zone() -> void:
     active_room_id = "rift_sanctum"
     archive_zone = ARCHIVE_ZONE_SCENE.instantiate() as Node3D
     add_child(archive_zone)
+    _texture_sanctum()
     in_archive_zone = true
     _suspend_overworld_physics(true)
     player.global_position = Vector3(0, 0.1, 0.0)
@@ -525,6 +581,19 @@ func _enter_archive_zone() -> void:
     _rest_at_checkpoint()
     _save_profile()
     _show_notice("RIFT SANCTUM — CENTRAL HUB · SAVE SECURED")
+
+## The Sanctum shares the current district's stonework.
+func _texture_sanctum() -> void:
+    var surfaces := {
+        "ZoneFloor": ["floor_a", Color(0.55, 0.55, 0.58)],
+        "BackWall": ["wall", Color(0.7, 0.7, 0.72)],
+        "LeftWall": ["wall", Color(0.8, 0.8, 0.82)],
+        "RightWall": ["wall", Color(0.8, 0.8, 0.82)]
+    }
+    for part_name in surfaces:
+        var part := archive_zone.get_node_or_null(NodePath(part_name)) as MeshInstance3D
+        if part != null:
+            part.material_override = MapTheme.material(_stage_theme(), surfaces[part_name][0], surfaces[part_name][1])
 
 func _exit_archive_zone() -> void:
     if not in_archive_zone:
@@ -691,6 +760,8 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
+    enemy.look_variant = look_counter
+    look_counter += 1
     if boss or miniboss:
         enemy.is_ranged = false
     elif encounter_role.has("is_ranged"):
@@ -910,8 +981,17 @@ func _build_roguelite_ui() -> void:
     _apply_text_contrast(ammo_hud, HUD_ACCENT_COLOR, 2)
     layer.add_child(ammo_hud)
 
+    # Vitals, ammo and area are drawn by the HUD overlay; the labels remain
+    # the single source of their text.
+    run_hud.visible = false
+    ammo_hud.visible = false
+    combat_hud.visible = false
+    game_hud = GameHud.new()
+    game_hud.setup(self)
+    combat_touch_layer.get_parent().add_child(game_hud)
+
     room_notice = Label.new()
-    room_notice.position = Vector2(120, 49)
+    room_notice.position = Vector2(120, 44)
     room_notice.size = Vector2(240, 18)
     room_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     room_notice.add_theme_font_size_override("font_size", 7)
@@ -940,10 +1020,10 @@ func _build_roguelite_ui() -> void:
     _apply_text_contrast(interaction_title, HUD_ACCENT_COLOR, 2)
     layer.add_child(interaction_title)
 
-    shop_brass_button = _stage_button(layer, "AMMO PACK · 6", Vector2(300, 61), Vector2(164, 22), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 86), Vector2(164, 22), _buy_tonic)
-    shop_weapon_upgrade_button = _stage_button(layer, "SALT VIAL +30 · 8", Vector2(300, 111), Vector2(164, 22), _buy_salts)
-    shop_ammo_button = _stage_button(layer, "AMMO BUNDLE", Vector2(300, 136), Vector2(164, 22), _buy_ammo_bundle)
+    shop_brass_button = _stage_button(layer, "AMMO PACK · 6", Vector2(300, 48), Vector2(164, 22), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 84), Vector2(164, 22), _buy_tonic)
+    shop_weapon_upgrade_button = _stage_button(layer, "SALT VIAL +30 · 8", Vector2(300, 120), Vector2(164, 22), _buy_salts)
+    shop_ammo_button = _stage_button(layer, "AMMO BUNDLE", Vector2(300, 156), Vector2(164, 22), _buy_ammo_bundle)
     checkpoint_button = _stage_button(layer, "REST & REFILL", Vector2(300, 61), Vector2(164, 22), _activate_checkpoint)
     vitality_button = _stage_button(layer, "HP +20 · 100", Vector2(300, 86), Vector2(164, 22), _upgrade_vitality)
     salt_capacity_button = _stage_button(layer, "SALT +20 · 100", Vector2(300, 111), Vector2(164, 22), _upgrade_salt_capacity)
@@ -984,6 +1064,7 @@ func _build_roguelite_ui() -> void:
     hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(294, 88), Vector2(172, 28), _cycle_hub_vigor_selection)
     hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(294, 120), Vector2(172, 28), _upgrade_selected_hub_vigor)
     chronicle_save_button = _stage_button(layer, "SAVE CHRONICLE", Vector2(294, 194), Vector2(172, 26), _save_at_chronicle_desk)
+    next_district_button = _stage_button(layer, "NEXT DISTRICT", Vector2(294, 100), Vector2(172, 30), _advance_stage)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(294, 230), Vector2(172, 24), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -1030,45 +1111,51 @@ func _layout_mobile_action_controls() -> void:
         var touch_canvas := combat_touch_layer.get_parent() as CanvasLayer
         if is_instance_valid(touch_canvas):
             touch_canvas.layer = 19
+        # action: [centre, radius]; arranged in the right thumb's arc.
+        var w := viewport_size.x
+        var h := viewport_size.y
         var touch_layout := {
-            "attack": Vector2(viewport_size.x - 43.0, viewport_size.y - 38.0),
-            "dodge": Vector2(viewport_size.x - 96.0, viewport_size.y - 38.0),
-            "fire": Vector2(viewport_size.x - 149.0, viewport_size.y - 38.0),
-            "volt": Vector2(viewport_size.x - 202.0, viewport_size.y - 38.0)
+            "fire": [Vector2(w - 36.0, h - 36.0), 29.0],
+            "attack": [Vector2(w - 92.0, h - 29.0), 24.0],
+            "dodge": [Vector2(w - 86.0, h - 79.0), 22.0],
+            "volt": [Vector2(w - 31.0, h - 93.0), 24.0]
         }
         for action_name in touch_layout:
+            var center: Vector2 = touch_layout[action_name][0]
+            var radius: float = touch_layout[action_name][1]
             var touch_button := combat_touch_layer.get_node_or_null("Touch_" + action_name) as TouchScreenButton
             var touch_label := combat_touch_layer.get_node_or_null("Label_" + action_name) as Label
             if is_instance_valid(touch_button):
-                touch_button.position = touch_layout[action_name]
+                touch_button.texture_normal = load("res://assets/ui/btn_%s.png" % action_name)
+                touch_button.texture_pressed = load("res://assets/ui/btn_%s_down.png" % action_name)
                 touch_button.visible = true
-                touch_button.scale = Vector2.ONE * (26.0 / 48.0)
+                touch_button.scale = Vector2.ONE * (radius / 48.0)
+                # TouchScreenButton is positioned by its top-left corner.
+                touch_button.position = center - Vector2.ONE * radius
             if is_instance_valid(touch_label):
-                touch_label.position = touch_layout[action_name] - Vector2(26.0, 9.0)
-                touch_label.size = Vector2(52.0, 20.0)
+                touch_label.add_theme_font_override("font", HudArt.font("bold"))
+                touch_label.add_theme_font_size_override("font_size", 7)
+                touch_label.position = center + Vector2(-radius, radius * 0.28)
+                touch_label.size = Vector2(radius * 2.0, 11.0)
                 touch_label.visible = true
     # Compact utility controls stacked in the upper-right corner.
-    reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    reload_button.offset_left = -72.0
-    reload_button.offset_top = 38.0
-    reload_button.offset_right = -8.0
-    reload_button.offset_bottom = 60.0
-    firearm_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    firearm_cycle_button.offset_left = -72.0
-    firearm_cycle_button.offset_top = 64.0
-    firearm_cycle_button.offset_right = -8.0
-    firearm_cycle_button.offset_bottom = 86.0
-    vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    vigor_cycle_button.offset_left = -72.0
-    vigor_cycle_button.offset_top = 90.0
-    vigor_cycle_button.offset_right = -8.0
-    vigor_cycle_button.offset_bottom = 112.0
+    var switches := [
+        [reload_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 178.0, 56.0, 21.0)],
+        [firearm_cycle_button, Rect2(viewport_size.x - 118.0, viewport_size.y - 152.0, 56.0, 28.0)],
+        [vigor_cycle_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 152.0, 56.0, 28.0)]
+    ]
+    for entry in switches:
+        var control: Button = entry[0]
+        var rect: Rect2 = entry[1]
+        control.set_anchors_preset(Control.PRESET_TOP_LEFT)
+        control.position = rect.position
+        control.size = rect.size
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
     interact_button.offset_left = -52.0
     # Contextual Interact appears only while a valid nearby target exists.
-    interact_button.offset_top = -116.0
+    interact_button.offset_top = -100.0
     interact_button.offset_right = 52.0
-    interact_button.offset_bottom = -82.0
+    interact_button.offset_bottom = -68.0
     # Keep every contextual control above the inherited touch pad and world UI.
     for control in [reload_button, firearm_cycle_button, vigor_cycle_button, interact_button]:
         control.z_index = 50
@@ -1085,7 +1172,8 @@ func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vecto
     button.position = at
     button.size = dimensions
     button.custom_minimum_size = dimensions
-    button.add_theme_font_size_override("font_size", 9)
+    button.add_theme_font_override("font", HudArt.font("bold"))
+    button.add_theme_font_size_override("font_size", 8)
     _apply_text_contrast(button, HUD_TEXT_COLOR, 2)
     button.add_theme_color_override("font_disabled_color", Color("#C8D3D8"))
     button.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE)
@@ -1093,10 +1181,11 @@ func _stage_button(parent: Node, caption: String, at: Vector2, dimensions: Vecto
     button.focus_mode = Control.FOCUS_NONE
     button.z_index = 30
     var style := StyleBoxFlat.new()
-    style.bg_color = Color("#142c36")
-    style.border_color = Color("#c9a264")
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(4)
+    style.bg_color = Color("#0e1b2c")
+    style.border_color = Color("#b8893e")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(6)
+    style.corner_detail = 1 # chamfered Art Deco corners
     button.add_theme_stylebox_override("normal", style)
     button.add_theme_stylebox_override("hover", style)
     button.add_theme_stylebox_override("pressed", style)
@@ -1445,6 +1534,7 @@ func _apply_on_kill_masteries(was_miniboss: bool) -> void:
 func _refresh_run_ui() -> void:
     if not is_instance_valid(run_hud):
         return
+    _dim_locked_actions()
     var stage: Dictionary = run_model.call("get_stage")
     run_hud.text = "%s  HP %d/%d  S %d/%d  SH %d/%d  R %d  B %d" % [str(stage.get("name", "CLOUDREACH")).to_upper(), player_health, _max_player_health(), salts, _max_salts(), int(round(shield_value)), int(_max_shield()), int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     if fire_unlocked:
@@ -1459,6 +1549,7 @@ func _refresh_run_ui() -> void:
     var armory_menu := interaction_open and interaction_target == "armory"
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = interaction_open
+        interaction_title.visible = interaction_open
         if merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
@@ -1498,6 +1589,8 @@ func _refresh_run_ui() -> void:
         shop_ammo_button.text = "AMMO BUNDLE · %d" % int(ceil(float(_ammo_shop_cost(equipped_ammo_type)) * 1.7)) if fire_unlocked else "AMMO BUNDLE · FIND GUN"
         checkpoint_button.visible = checkpoint_menu
         chronicle_save_button.visible = interaction_open and interaction_target == "chronicle"
+        if is_instance_valid(next_district_button):
+            next_district_button.visible = chronicle_save_button.visible and int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
         shield_button.visible = checkpoint_menu
@@ -1792,6 +1885,7 @@ func _physics_process(delta: float) -> void:
     super._physics_process(delta)
     gate_lock = maxf(0.0, gate_lock - delta)
     if player_health > 0:
+        _rescue_fallen_player()
         _sync_room_region_from_position()
         _update_interaction_target()
     if player_health <= 0 and not death_handled:
@@ -1806,8 +1900,10 @@ func _reset_after_death() -> void:
     death_handled = true
     run_model.call("die_and_reset_run")
     # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
-    if FileAccess.file_exists(PROFILE_PATH):
-        DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
+    # The backup must go too, or the next launch would resurrect the dead run.
+    for suffix in ["", ".bak", ".tmp"]:
+        if FileAccess.file_exists(PROFILE_PATH + suffix):
+            DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH + suffix))
     active_room_id = "entrance"
     _seed_run_random_streams()
     for old_enemy in enemies.duplicate():
@@ -1841,6 +1937,11 @@ func _reset_after_death() -> void:
     player_health = 100
     # A death starts a genuinely new run, so rebuild every world-space
     # element from the new map seed rather than retaining the previous layout.
+    _rebuild_world_at_entrance()
+    _enter_room("entrance", true)
+    _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+
+func _rebuild_world_at_entrance() -> void:
     for gate in room_gate_areas:
         if is_instance_valid(gate):
             gate.queue_free()
@@ -1858,10 +1959,56 @@ func _reset_after_death() -> void:
     pending_equipment_pickup = null
     player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
+    last_floor_position = player.global_position
     interaction_open = false
     interaction_target = ""
+
+## Leaves the post-boss Sanctum for the next campaign district.
+func _advance_stage() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "chronicle"):
+        return
+    # Unclaimed Guardian rewards travel with the player instead of being lost.
+    run_model.call("collect_boss_skill_point")
+    var reward_id := str(run_model.get("boss_equipment_reward_id"))
+    if not reward_id.is_empty() and run_model.call("add_run_item", reward_id):
+        if Arsenal.FIREARMS.has(reward_id):
+            unlocked_firearms.append(reward_id)
+        else:
+            unlocked_vigors.append(reward_id)
+    if not run_model.call("complete_stage"):
+        _show_notice("NO FURTHER DISTRICT TO ENTER")
+        return
+    if is_instance_valid(archive_zone):
+        archive_zone.queue_free()
+    archive_zone = null
+    in_archive_zone = false
+    suspended_collision_states.clear()
+    for enemy in enemies.duplicate():
+        if is_instance_valid(enemy):
+            enemy.queue_free()
+    enemies.clear()
+    room_cleared.clear()
+    active_room_id = "entrance"
+    _seed_run_random_streams()
+    _rebuild_world_at_entrance()
+    _apply_stage_sky()
+    player_health = _max_player_health()
+    salts = _max_salts()
+    shield_value = _max_shield()
     _enter_room("entrance", true)
-    _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+    _show_notice("DISTRICT %d — %s" % [int(run_model.get("stage_index")) + 1, str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper()])
+
+func _rescue_fallen_player() -> void:
+    if player.is_on_floor():
+        last_floor_position = player.global_position
+    if player.global_position.y > -3.0:
+        return
+    var center: Vector3 = Vector3.ZERO if in_archive_zone else room_centers.get(active_room_id, Vector3.ZERO)
+    var safe := last_floor_position.move_toward(Vector3(center.x, last_floor_position.y, center.z), 1.5)
+    player.global_position = safe + Vector3(0, 0.3, 0)
+    player.velocity = Vector3.ZERO
+    take_player_damage(10)
+    _show_notice("YOU SLIPPED FROM THE DISTRICT — PULLED BACK")
 
 func _process(delta: float) -> void:
     if shield_regen_delay_remaining > 0.0:
@@ -1878,6 +2025,11 @@ func _process(delta: float) -> void:
         var target_camera_size := float(Arsenal.firearm(current_firearm_id).get("camera_view_size", 17.0)) if not in_archive_zone else 17.0
         camera.size = lerpf(camera.size, target_camera_size, minf(1.0, delta * 4.0))
     _refresh_run_ui()
+
+func _vigor_wave(vigor_id: String, at: Vector3, radius: float) -> void:
+    if Vfx.meta().has("vigor_" + vigor_id):
+        # The painted ring reaches 62 of 64 px, so scale the quad to match.
+        Vfx.spawn(self, "vigor_" + vigor_id, at + Vector3(0, 0.08, 0), radius * 2.0 * 64.0 / 62.0, 0.75, true)
 
 func elite_attack_telegraph(pattern: String, boss: bool) -> void:
     var label := "WARDEN" if boss else "CHAMPION"
@@ -1897,6 +2049,8 @@ func elite_attack(pattern: String, source_position: Vector3, attack_direction: V
     var distance := offset.length()
     var base_damage := 0
     var hit := false
+    if pattern == "elite_slam":
+        Vfx.spawn(self, "dust", source_position + Vector3(0, 0.6, 0), 6.0, 0.5)
     match pattern:
         "elite_slam":
             hit = distance <= (5.0 if boss else 3.8)
@@ -1953,23 +2107,10 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3, boss: boo
     var radius := float(Arsenal.vigor(vigor_id).get("radius", 5.0)) + 1.5
     if distance > radius:
         return
+    _vigor_wave(vigor_id, source_position, radius)
     var damage := 10
     match vigor_id:
         "possession":
-            var nearest_hostile: Node3D
-            var nearest_distance := radius
-            for candidate in enemies:
-                if not is_instance_valid(candidate) or bool(candidate.get("is_boss")) or bool(candidate.get("is_miniboss")):
-                    continue
-                var candidate_offset: Vector3 = candidate.global_position - source_position
-                candidate_offset.y = 0.0
-                if candidate_offset.length() < nearest_distance:
-                    nearest_distance = candidate_offset.length()
-                    nearest_hostile = candidate
-            if is_instance_valid(nearest_hostile):
-                nearest_hostile.call("apply_possession", 4.0)
-                _show_notice("MINIBOSS POSSESSES A HOSTILE")
-                return
             damage = 8
             player.velocity += -offset.normalized() * 3.0
         "devils_kiss":
@@ -2004,6 +2145,8 @@ func take_player_damage(amount: int) -> void:
         _show_notice("SHIELD ABSORBED %d · RECHARGING IN 3s" % int(round(absorbed)))
     if remaining_damage > 0:
         super.take_player_damage(remaining_damage)
+    else:
+        player_invulnerability = 0.35
     if player_health <= 0:
         _show_notice("YOU HAVE FALLEN")
 
@@ -2011,6 +2154,8 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
+    animate_player("attack", 0.34)
+    _melee_arc()
     var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
@@ -2021,7 +2166,7 @@ func perform_melee() -> void:
             if bool(skills.get("burning_halo", false)):
                 enemy.call("apply_burning", 3.4)
             if bool(skills.get("electric_touch", false)):
-                enemy.call("apply_stun", 0.9)
+                enemy.call("apply_melee_stun", 0.9)
             enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
@@ -2044,14 +2189,18 @@ func fire_weapon() -> void:
             _show_notice("RELOADING")
         else:
             _show_notice("EMPTY — FIND %s" % Arsenal.ammo_name(str(firearm.get("ammo_type", "pistol"))).to_upper())
+            fire_cooldown = 0.5
         return
     magazine_ammo[current_firearm_id] = current_magazine - 1
     fire_cooldown = float(firearm.get("cooldown", 0.4))
+    animate_player("attack", 0.26)
     var pellet_count := int(firearm.get("pellets", 1))
     var spread := float(firearm.get("spread", 0.0))
     var specialist_id := "weapon_specialist:" + current_firearm_id
     var specialist_bonus := int(round(float(firearm.get("damage", 20)) * 0.15)) if bool(run_model.get("special_skills").get(specialist_id, false)) else 0
     var damage := int(firearm.get("damage", 20)) + run_damage_bonus + specialist_bonus
+    var muzzle_kind := str(Vfx.BULLETS.get(current_firearm_id, "pistol"))
+    Vfx.spawn(self, "muzzle_" + muzzle_kind, player.global_position + Vector3(0, 1.05, 0) + player_facing * 1.3, 2.0, 0.2, true, player_facing)
     for pellet in range(pellet_count):
         var projectile: Node3D = Node3D.new()
         projectile.set_script(load("res://scripts/projectile_3d.gd"))
@@ -2059,6 +2208,7 @@ func fire_weapon() -> void:
         projectile.direction = player_facing.rotated(Vector3.UP, randf_range(-spread, spread))
         projectile.damage = damage
         projectile.speed = float(firearm.get("speed", 24.0))
+        projectile.visual_id = current_firearm_id
         projectile.lifetime = float(firearm.get("projectile_lifetime", projectile.lifetime))
         add_child(projectile)
         projectile.global_position = player.global_position + Vector3(0, 1, 0) + projectile.direction * 0.7
@@ -2162,8 +2312,13 @@ func cast_volt() -> void:
         return
     salts -= cost
     volt_cooldown = float(vigor.get("cooldown", 3.0))
+    animate_player("attack", 0.4)
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20))
+    if current_vigor_id == "possession":
+        _vigor_wave(current_vigor_id, possession_target.global_position, 1.8)
+    else:
+        _vigor_wave(current_vigor_id, player.global_position, radius)
     if current_vigor_id == "possession":
         if vigor_ability_unlocked:
             possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
@@ -2225,6 +2380,13 @@ func _build_merchant_stall(center: Vector3) -> void:
     sign.position = Vector3(0, 3.82, -0.08)
     sign.modulate = Color("#fff0c8")
     stall.add_child(sign)
+    var vendor := Node3D.new()
+    vendor.name = "Vendor"
+    vendor.position = Vector3(0, 0, 1.15)
+    stall.add_child(vendor)
+    var vendor_sprite: Sprite3D = preload("res://scripts/sprite_actor.gd").new()
+    vendor_sprite.setup("merchant")
+    vendor.add_child(vendor_sprite)
 
 func _merchant_box(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
     var mesh_node := MeshInstance3D.new()
@@ -2258,6 +2420,7 @@ func _spawn_ground_pickup(at: Vector3, kind: String, item_id: String = "", amoun
     world_root.add_child(pickup)
     run_drops.append(pickup)
 func _on_breakable_destroyed(at: Vector3, drop_kind: String, drop_amount: int = 0) -> void:
+    Vfx.spawn(self, "debris", at + Vector3(0, 0.7, 0), 2.6, 0.55)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)
@@ -2285,6 +2448,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, re
     match kind:
         "health":
             player_health = mini(_max_player_health(), player_health + 28)
+            Vfx.spawn(self, "heal", player.global_position + Vector3(0, 1.1, 0), 2.6, 0.7)
             _show_notice("VITAL FRAGMENT — HP RESTORED")
         "currency":
             collect_run_currency(10)
@@ -2350,6 +2514,18 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, re
             ammo_reserves[item_id] = mini(ammo_cap, int(ammo_reserves.get(item_id, 0)) + amount)
             _show_notice("%s +%d" % [Arsenal.ammo_name(item_id).to_upper(), amount])
     _refresh_run_ui()
+
+## Locked powers stay in place so the layout never jumps, but read as inactive.
+func _dim_locked_actions() -> void:
+    if not is_instance_valid(combat_touch_layer):
+        return
+    var unlocked := {"fire": fire_unlocked, "volt": volt_unlocked}
+    for action_name in unlocked:
+        var alpha := 1.0 if unlocked[action_name] else 0.4
+        for prefix in ["Touch_", "Label_"]:
+            var node := combat_touch_layer.get_node_or_null(prefix + action_name) as CanvasItem
+            if node != null:
+                node.modulate = Color(1, 1, 1, alpha)
 
 func _set_action_unlocked(action_name: String, unlocked: bool) -> void:
     if not is_instance_valid(combat_touch_layer):

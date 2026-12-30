@@ -21,7 +21,8 @@ func _ready() -> void:
         var mesh := BoxMesh.new()
         mesh.size = Vector3(1.0, 1.0, 1.0)
         body_mesh.mesh = mesh
-        body_mesh.material_override = _mat(Color("#76513d"))
+        var stage := int(game.run_model.get("stage_index")) if is_instance_valid(game) and game.get("run_model") != null else 0
+        body_mesh.material_override = preload("res://scripts/map_theme.gd").material(stage, "hazard" if stage == 2 else "floor_b", Color("#b98a66"), 1.0)
         var band := MeshInstance3D.new()
         var band_mesh := BoxMesh.new()
         band_mesh.size = Vector3(1.06, 0.12, 1.06)
