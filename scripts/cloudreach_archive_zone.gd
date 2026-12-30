@@ -1,10 +1,12 @@
 extends Node3D
+const SetDressing = preload("res://scripts/set_dressing.gd")
 ## First authored Cloudreach interior zone. Kept independent from the district
 ## overworld so it can be loaded/unloaded without replacing the player or HUD.
 
 func _ready() -> void:
     name = "RiftSanctumCentralRefuge"
     _build_architecture()
+    _build_set_pieces()
     _build_archive_keeper()
 
 func _mat(color: Color, metallic: float = 0.0) -> StandardMaterial3D:
@@ -83,7 +85,7 @@ func _build_architecture() -> void:
         add_child(rack_weapon)
     var armory_sign := Label3D.new()
     armory_sign.name = "HubArmorySign"
-    armory_sign.text = "FINK MFG.  /  ARMORY"
+    armory_sign.text = "MERIDIAN WORKS  /  ARMORY"
     armory_sign.font_size = 28
     armory_sign.pixel_size = 0.006
     armory_sign.position = Vector3(5.0, 4.15, -4.0)
@@ -100,6 +102,25 @@ func _build_architecture() -> void:
     light.light_energy = 1.15
     light.omni_range = 15.0
     add_child(light)
+
+## The blocks above stay as collision; these pieces are what the player sees.
+func _build_set_pieces() -> void:
+    for node in get_children():
+        var part := str(node.name)
+        if node is MeshInstance3D and part not in ["ZoneFloor", "BackWall", "LeftWall", "RightWall", "BrassColumn"]:
+            node.visible = false
+        elif node is Label3D:
+            node.visible = false
+    # The near wall is cut low so it never hides the room from the camera.
+    var near_wall := get_node("RightWall") as MeshInstance3D
+    near_wall.scale.y = 0.2
+    near_wall.position.y = 0.64
+    SetDressing.sanctum_room(self)
+    SetDressing.keeper_desk(self, Vector3(0, 0, -5.4))
+    SetDressing.chronicle_desk(self, Vector3(-5.0, 0, -2.8))
+    SetDressing.armory_bench(self, Vector3(5.0, 0, -2.8))
+    SetDressing.archway(self, Vector3(0, 0, 9.0), 3.0, 3.4, Color("#a974ff"))
+    SetDressing.vortex(self, Vector3(0, 1.7, 9.0), Vector2(2.4, 3.1), Color("#f0d8ff"), Color("#3a1f66"))
 
 func _build_archive_keeper() -> void:
     var keeper := Node3D.new()

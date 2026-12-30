@@ -845,6 +845,9 @@ func _run() -> void:
         roguelite.call("_enter_room", merchant_id, true)
         var merchant_position: Vector3 = roguelite.get("room_centers")[merchant_id] + Vector3(0, 0, -5.8)
         stage_player_for_props.global_position = merchant_position
+        _expect(int(model.call("get_room_encounter_count", merchant_id)) == 0, "No hostiles ever spawn in the Wayfarer's room")
+        var intruder_at: Vector3 = roguelite.call("outside_sanctuary", merchant_position)
+        _expect(Vector2(intruder_at.x, intruder_at.z).distance_to(Vector2(roguelite.get("room_centers")[merchant_id].x, roguelite.get("room_centers")[merchant_id].z)) >= 9.5, "Chasing hostiles are held outside the shop sanctuary")
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and not roguelite.get("shop_brass_button").visible, "Merchant prompts interaction without opening the shop automatically")
         roguelite.call("_interact")

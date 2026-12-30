@@ -272,6 +272,9 @@ func get_room_encounter_count(room_id: String) -> int:
     # outside this regular encounter roll.
     var minimum_count := 0
     var maximum_count := 0
+    # The Wayfarer's room is a sanctuary: nothing ever spawns there.
+    if room_id == merchant_room_id:
+        return 0
     match room_id:
         "combat_01":
             minimum_count = 2

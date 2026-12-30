@@ -120,6 +120,10 @@ func _build_collider(radius: float, height: float) -> void:
     collider.position.y = height * 0.5
     add_child(collider)
 
+func _keep_out_of_sanctuary() -> void:
+    if is_instance_valid(game) and game.has_method("outside_sanctuary"):
+        global_position = game.call("outside_sanctuary", global_position)
+
 func _physics_process(delta: float) -> void:
     if spawn_locked:
         return
@@ -135,6 +139,7 @@ func _physics_process(delta: float) -> void:
         # Return rather than kill, so a Guardian's rewards can never be lost.
         global_position = home_position + Vector3(0, 0.3, 0)
         velocity = Vector3.ZERO
+    _keep_out_of_sanctuary()
     flash_time = maxf(0.0, flash_time - delta)
     hit_reaction_time = maxf(0.0, hit_reaction_time - delta)
     damage_feedback_burst_time = maxf(0.0, damage_feedback_burst_time - delta)

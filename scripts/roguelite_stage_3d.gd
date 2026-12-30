@@ -17,6 +17,9 @@ const MapTheme = preload("res://scripts/map_theme.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 const GameHud = preload("res://scripts/game_hud.gd")
 const HudArt = preload("res://ui_sandbox/hud/hud_art.gd")
+const SetDressing = preload("res://scripts/set_dressing.gd")
+## Hostiles never come closer than this to the middle of the merchant room.
+const SANCTUARY_RADIUS := 9.6
 const HUD_TEXT_COLOR := Color("#F7FBFF")
 const HUD_ACCENT_COLOR := Color("#A9F0E7")
 const HUD_NOTICE_COLOR := Color("#FFD98B")
@@ -260,7 +263,8 @@ func _build_world() -> void:
     _box("Cloudreach monumental arch left", rift_center + Vector3(-3.0, 2.6, 0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
     _box("Cloudreach monumental arch right", rift_center + Vector3(3.0, 2.6, 0), Vector3(0.85, 5.2, 1.0), Color("#756a5b"), true)
     _box("Cloudreach monumental arch crown", rift_center + Vector3(0, 5.2, 0), Vector3(6.8, 0.8, 1.0), Color("#bd965c"), true)
-    _box("Rift portal", rift_center + Vector3(0, 2.4, -0.55), Vector3(3.8, 4.2, 0.08), Color("#9465c4"), false)
+    SetDressing.archway(world_root, rift_center, 6.0, 5.2, Color("#a974ff"))
+    SetDressing.vortex(world_root, rift_center + Vector3(0, 2.6, -0.5), Vector2(5.2, 5.0), Color("#f0d8ff"), Color("#3a1f66"))
     var rift_light := OmniLight3D.new()
     rift_light.position = rift_center + Vector3(0, 2.0, 0)
     rift_light.light_color = Color("#9465c4")
@@ -414,7 +418,7 @@ func _populate_procedural_room_cover() -> void:
     # Stable per-room streams keep obstacle placement independent from loot/enemy RNG.
     # A Continue after SAFE rest rebuilds exactly the same cover from map_seed_value.
     for room_id in StageData.ROOM_IDS:
-        if room_id in ["entrance", "checkpoint", "guardian", "rift_sanctum"]:
+        if room_id in ["entrance", "checkpoint", "guardian", "rift_sanctum", str(run_model.get("merchant_room_id"))]:
             continue
         var room_rng := RandomNumberGenerator.new()
         room_rng.seed = int(run_model.get("map_seed_value")) ^ room_id.hash() ^ (int(run_model.get("stage_index")) * 104729)
@@ -516,7 +520,7 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
     var tint: Color = ROOM_TINTS[room_id]
     if room_id == str(run_model.get("merchant_room_id")):
         _build_merchant_stall(center)
-    if room_id == "west_gallery":
+    elif room_id == "west_gallery":
         _box("Gallery stained glass", center + Vector3(0, 2.2, -8.7), Vector3(5.0, 4.0, 0.25), Color("#c9a76b"), false)
         _box("Gallery display plinth", center + Vector3(0, 0.8, 0), Vector3(3.2, 1.6, 2.4), Color("#8f7958"), true)
     elif room_id == "east_foundry":
@@ -527,7 +531,10 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
         _box("Checkpoint beacon", center + Vector3(0, 3.2, 0), Vector3(0.65, 5.2, 0.65), Color("#e6d0a2"), false)
     elif room_id == "guardian":
         _box("Guardian altar", center + Vector3(0, 0.55, -5.5), Vector3(6.0, 1.1, 3.2), Color("#57435f"), true)
-        _box("Rift crystal", center + Vector3(0, 2.0, -6.0), Vector3(1.4, 3.0, 1.4), Color("#9567c8"), false)
+        # The altar block stays as collision; the set piece is what is seen.
+        var altar_block := world_root.get_child(world_root.get_child_count() - 1).get_child(0) as MeshInstance3D
+        altar_block.visible = false
+        SetDressing.rift_altar(world_root, center + Vector3(0, 0, -5.5))
     elif room_id == "rift_sanctum":
         _box("Sanctum dais", center + Vector3(0, 0.45, -2.0), Vector3(7.0, 0.9, 6.0), Color("#51415f"), true)
         _box("Skill altar", center + Vector3(0, 1.8, -5.0), Vector3(1.0, 3.6, 1.0), Color("#c5a3e8"), false)
@@ -553,6 +560,8 @@ func _build_archive_portal() -> void:
     _box("Archive portal right pier", portal.position + Vector3(1.8, 2.0, 0), Vector3(0.42, 4.0, 0.65), Color("#a7804a"), true)
     _box("Archive portal crown", portal.position + Vector3(0, 4.0, 0), Vector3(4.0, 0.42, 0.65), Color("#c49a5b"), true)
     _box("Archive portal aperture", portal.position + Vector3(0, 2.0, -0.08), Vector3(2.9, 3.45, 0.08), Color("#426c7c"), false)
+    SetDressing.archway(portal, Vector3.ZERO, 3.6, 4.0, Color("#6fe0d8"))
+    SetDressing.vortex(portal, Vector3(0, 1.95, 0.0), Vector2(3.0, 3.7), Color("#e8fff8"), Color("#14555e"))
     # Portal geometry is runtime-generated, so keep its meshes visible even
     # when the imported Blender district kit replaces procedural blockout art.
     for part_name in ["Archive portal left pier", "Archive portal right pier", "Archive portal crown", "Archive portal aperture"]:
@@ -1281,9 +1290,12 @@ func _rest_at_checkpoint() -> void:
     if active_room_id == "checkpoint":
         run_model.call("reroll_stage_content")
         _seed_run_random_streams()
-        var old_stall := world_root.find_child("TRAVELLING_MERCHANT_STALL", true, false)
-        if old_stall != null:
-            old_stall.queue_free()
+        for old_name in ["TRAVELLING_MERCHANT_STALL", "MerchantRoomDressing"]:
+            var old_node := world_root.find_child(old_name, false, false)
+            if old_node != null:
+                # Free the name now so the replacement can take it.
+                old_node.name = old_name + "_old"
+                old_node.queue_free()
         var new_merchant_id := str(run_model.get("merchant_room_id"))
         _build_merchant_stall(room_centers[new_merchant_id])
         _populate_stage_loot()
@@ -2362,41 +2374,45 @@ func cast_volt() -> void:
     _show_notice("%s — %d SALTS" % [Arsenal.vigor_name(current_vigor_id).to_upper(), cost])
     _refresh_run_ui()
 func _build_merchant_stall(center: Vector3) -> void:
+    var room := Node3D.new()
+    room.name = "MerchantRoomDressing"
+    room.position = center
+    world_root.add_child(room)
+    SetDressing.merchant_room(room)
     var stall := Node3D.new()
     stall.name = "TRAVELLING_MERCHANT_STALL"
     stall.position = center + Vector3(0, 0, -5.8)
     world_root.add_child(stall)
-    _merchant_box(stall, "Counter", Vector3(0, 0.9, 0), Vector3(5.2, 1.1, 1.35), Color("#17323a"))
-    _merchant_box(stall, "Gold counter trim", Vector3(0, 1.48, 0), Vector3(5.35, 0.12, 1.48), Color("#d0a45f"))
-    _merchant_box(stall, "Red awning", Vector3(0, 3.05, -0.1), Vector3(6.2, 0.28, 2.6), Color("#7d4542"))
-    for x in [-2.6, 2.6]:
-        _merchant_box(stall, "Awning post", Vector3(x, 1.8, 0), Vector3(0.16, 3.6, 0.16), Color("#d0a45f"))
-    for x in [-1.6, 0.0, 1.6]:
-        _merchant_box(stall, "Displayed wares", Vector3(x, 1.72, -0.42), Vector3(0.55, 0.42, 0.48), Color("#a6a18e"))
-    var sign := Label3D.new()
-    sign.text = "THE WAYFARER / SUPPLIES"
-    sign.font_size = 32
-    sign.pixel_size = 0.006
-    sign.position = Vector3(0, 3.82, -0.08)
-    sign.modulate = Color("#fff0c8")
-    stall.add_child(sign)
+    SetDressing.merchant_stall(stall)
+    var counter := StaticBody3D.new()
+    counter.name = "StallCounterCollision"
+    counter.position = Vector3(0, 0.65, 0)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(4.6, 1.3, 1.1)
+    collision.shape = shape
+    counter.add_child(collision)
+    stall.add_child(counter)
     var vendor := Node3D.new()
     vendor.name = "Vendor"
-    vendor.position = Vector3(0, 0, 1.15)
+    vendor.position = Vector3(0, 0, -1.0)
     stall.add_child(vendor)
     var vendor_sprite: Sprite3D = preload("res://scripts/sprite_actor.gd").new()
     vendor_sprite.setup("merchant")
     vendor.add_child(vendor_sprite)
 
-func _merchant_box(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
-    var mesh_node := MeshInstance3D.new()
-    mesh_node.name = node_name
-    var mesh := BoxMesh.new()
-    mesh.size = dimensions
-    mesh_node.mesh = mesh
-    mesh_node.material_override = _material(tint, 0.6)
-    mesh_node.position = at
-    parent.add_child(mesh_node)
+## Position a hostile may occupy: anything inside the sanctuary is pushed out.
+func outside_sanctuary(at: Vector3) -> Vector3:
+    var room_id := str(run_model.get("merchant_room_id"))
+    if not room_centers.has(room_id):
+        return at
+    var offset: Vector3 = at - room_centers[room_id]
+    offset.y = 0.0
+    var distance := offset.length()
+    if distance >= SANCTUARY_RADIUS:
+        return at
+    var away := offset / distance if distance > 0.01 else Vector3.FORWARD
+    return at + away * (SANCTUARY_RADIUS - distance)
 
 func _spawn_breakable_prop(at: Vector3, is_crate: bool, drop_kind: String, drop_amount: int = 0) -> void:
     var prop := StaticBody3D.new()
