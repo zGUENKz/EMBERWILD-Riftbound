@@ -108,6 +108,38 @@ func _run() -> void:
                 edgar_seed_variation = true
                 break
         _expect(edgar_seed_variation, "Different run seeds can produce different Edgar spatial layouts")
+
+        # SAFE is optional routing, not a mandatory gate before the Guardian.
+        var checkpoint_approaches: Array[String] = []
+        var safe_bypass_verified := true
+        for routing_seed in range(72001, 72025):
+            var routing_model: RefCounted = run_model_script.new()
+            routing_model.call("begin_run", routing_seed, 0)
+            var elite_room: Dictionary = routing_model.call("get_room", "elite")
+            var guardian_room: Dictionary = routing_model.call("get_room", "guardian")
+            var checkpoint_room: Dictionary = routing_model.call("get_room", "checkpoint")
+            if not elite_room.get("links", []).has("guardian"):
+                safe_bypass_verified = false
+            if not checkpoint_room.get("links", []).has("elite"):
+                safe_bypass_verified = false
+            var approach := ""
+            for candidate in ["junction", "west_gallery", "east_foundry"]:
+                if checkpoint_room.get("links", []).has(candidate):
+                    approach = candidate
+                    break
+            if approach.is_empty():
+                safe_bypass_verified = false
+            elif not checkpoint_approaches.has(approach):
+                checkpoint_approaches.append(approach)
+            routing_model.set("current_room_id", "elite")
+            if not routing_model.call("travel_to", "guardian"):
+                safe_bypass_verified = false
+        _expect(safe_bypass_verified, "Every seeded stage provides a direct Elite-to-Guardian route that bypasses SAFE")
+        _expect(checkpoint_approaches.size() >= 2, "SAFE has multiple seeded approach locations instead of one fixed approach")
+        var safe_bypass_model: RefCounted = run_model_script.new()
+        safe_bypass_model.call("begin_run", 72099, 0)
+        safe_bypass_model.set("current_room_id", "elite")
+        _expect(safe_bypass_model.call("travel_to", "guardian") and not safe_bypass_model.get("checkpoint_activated"), "Reaching the Guardian without visiting SAFE does not implicitly activate or save at SAFE")
         # The rest of this legacy smoke suite focuses on combat, save and
         # progression fixtures; avoid paying the full procedural search cost
         # for every synthetic run it creates.
