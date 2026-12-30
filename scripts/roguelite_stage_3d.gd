@@ -9,6 +9,7 @@ const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const LootTable = preload("res://scripts/roguelite_loot_table.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
+var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
@@ -691,6 +692,8 @@ func _spawn_stage_enemy(at: Vector3, boss: bool, miniboss: bool = false, environ
     enemy.position = at
     enemy.is_boss = boss
     enemy.is_miniboss = miniboss
+    enemy.look_variant = look_counter
+    look_counter += 1
     if boss or miniboss:
         enemy.is_ranged = false
     elif encounter_role.has("is_ranged"):
@@ -2011,6 +2014,7 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
+    animate_player("attack", 0.34)
     var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
@@ -2047,6 +2051,7 @@ func fire_weapon() -> void:
         return
     magazine_ammo[current_firearm_id] = current_magazine - 1
     fire_cooldown = float(firearm.get("cooldown", 0.4))
+    animate_player("attack", 0.26)
     var pellet_count := int(firearm.get("pellets", 1))
     var spread := float(firearm.get("spread", 0.0))
     var specialist_id := "weapon_specialist:" + current_firearm_id
@@ -2162,6 +2167,7 @@ func cast_volt() -> void:
         return
     salts -= cost
     volt_cooldown = float(vigor.get("cooldown", 3.0))
+    animate_player("attack", 0.4)
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20))
     if current_vigor_id == "possession":
@@ -2225,6 +2231,13 @@ func _build_merchant_stall(center: Vector3) -> void:
     sign.position = Vector3(0, 3.82, -0.08)
     sign.modulate = Color("#fff0c8")
     stall.add_child(sign)
+    var vendor := Node3D.new()
+    vendor.name = "Vendor"
+    vendor.position = Vector3(0, 0, 1.15)
+    stall.add_child(vendor)
+    var vendor_sprite: Sprite3D = preload("res://scripts/sprite_actor.gd").new()
+    vendor_sprite.setup("merchant")
+    vendor.add_child(vendor_sprite)
 
 func _merchant_box(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
     var mesh_node := MeshInstance3D.new()

@@ -13,6 +13,8 @@ const RIFT := Color("#9465c4")
 const BLENDER_KIT_PATH := "res://assets/environment/cloudreach_artdeco_kit.glb"
 
 var player: CharacterBody3D
+var player_sprite: Sprite3D
+var _sprite_health := 100
 var camera: Camera3D
 var move_vector := Vector2.ZERO
 var joystick: Control
@@ -130,6 +132,7 @@ func _physics_process(delta: float) -> void:
         player.velocity.z = wish.z * current_move_speed
     player.velocity.y -= 18.0 * delta
     player.move_and_slide()
+    _update_player_sprite()
     if wish.length() > 0.05:
         player_facing = wish.normalized()
         player.rotation.y = atan2(wish.x, wish.z)
@@ -138,6 +141,22 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(camera):
         camera.global_position = camera.global_position.lerp(player.global_position + Vector3(10.0, 13.0, 10.0), minf(1.0, delta * 5.0))
         camera.look_at(player.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+
+func _update_player_sprite() -> void:
+    if not is_instance_valid(player_sprite):
+        return
+    if player_health <= 0:
+        player_sprite.call("play", "death", 0.9, true)
+    elif player_sprite.get("anim") == "death":
+        player_sprite.call("revive")
+    elif player_health < _sprite_health:
+        player_sprite.call("play", "hurt", 0.22)
+    _sprite_health = player_health
+    player_sprite.modulate = Color(1, 1, 1) if player_invulnerability <= 0.0 or dodge_remaining > 0.0 or fmod(player_invulnerability, 0.16) > 0.08 else Color(1.6, 1.0, 1.0)
+
+func animate_player(anim_name: String, seconds: float) -> void:
+    if is_instance_valid(player_sprite):
+        player_sprite.call("play", anim_name, seconds)
 
 func _build_world() -> void:
     world_root = Node3D.new()
@@ -192,30 +211,9 @@ func _build_player() -> void:
     collider.shape = capsule
     collider.position.y = 0.78
     player.add_child(collider)
-    var coat := _material(Color("#7c4542"), 0.72)
-    var body := MeshInstance3D.new()
-    var body_mesh := CapsuleMesh.new()
-    body_mesh.radius = 0.38
-    body_mesh.height = 1.35
-    body.mesh = body_mesh
-    body.material_override = coat
-    body.position.y = 0.85
-    player.add_child(body)
-    var head := MeshInstance3D.new()
-    var head_mesh := SphereMesh.new()
-    head_mesh.radius = 0.25
-    head_mesh.height = 0.5
-    head.mesh = head_mesh
-    head.material_override = _material(Color("#c69a78"), 0.8)
-    head.position = Vector3(0, 1.65, 0)
-    player.add_child(head)
-    var pack := MeshInstance3D.new()
-    var pack_mesh := BoxMesh.new()
-    pack_mesh.size = Vector3(0.48, 0.55, 0.24)
-    pack.mesh = pack_mesh
-    pack.material_override = _material(BRASS, 0.45)
-    pack.position = Vector3(0, 1.0, 0.28)
-    player.add_child(pack)
+    player_sprite = preload("res://scripts/sprite_actor.gd").new()
+    player_sprite.setup("detective")
+    player.add_child(player_sprite)
     var shadow := MeshInstance3D.new()
     var shadow_mesh := CylinderMesh.new()
     shadow_mesh.top_radius = 0.55
@@ -304,6 +302,7 @@ func begin_dodge(input_dir: Vector2 = Vector2.ZERO) -> bool:
     dodge_cooldown_remaining = DODGE_COOLDOWN
     player_invulnerability = maxf(player_invulnerability, DODGE_IFRAMES)
     player.rotation.y = atan2(direction.x, direction.z)
+    animate_player("dodge", DODGE_DURATION + 0.08)
     return true
 
 func take_player_damage(amount: int) -> void:
@@ -317,6 +316,7 @@ func perform_melee() -> void:
     if melee_cooldown > 0.0 or player_health <= 0:
         return
     melee_cooldown = 0.46
+    animate_player("attack", 0.34)
     audio_manager.call("play_sfx", "attack")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
@@ -330,6 +330,7 @@ func fire_weapon() -> void:
     if fire_cooldown > 0.0 or player_health <= 0:
         return
     fire_cooldown = 0.34
+    animate_player("attack", 0.26)
     audio_manager.call("play_sfx", "fire")
     var projectile: Variant = Node3D.new()
     projectile.set_script(load("res://scripts/projectile_3d.gd"))

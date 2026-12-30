@@ -106,6 +106,6 @@ func _build_archive_keeper() -> void:
     keeper.name = "SanctumKeeper"
     keeper.position = Vector3(0, 0, -3.8)
     add_child(keeper)
-    _block(keeper, "KeeperCoat", Vector3(0, 1.15, 0), Vector3(0.85, 1.65, 0.48), Color("#243c45"))
-    _block(keeper, "KeeperHead", Vector3(0, 2.15, 0), Vector3(0.62, 0.68, 0.58), Color("#c5a887"))
-    _block(keeper, "KeeperBrassMask", Vector3(0, 2.18, -0.31), Vector3(0.52, 0.24, 0.08), Color("#c49a5b"), 0.8)
+    var keeper_sprite: Sprite3D = preload("res://scripts/sprite_actor.gd").new()
+    keeper_sprite.setup("merchant")
+    keeper.add_child(keeper_sprite)
