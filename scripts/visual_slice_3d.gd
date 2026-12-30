@@ -1,6 +1,7 @@
 extends Node3D
 
 const TouchPad = preload("res://scripts/touch_action_pad.gd")
+const VfxLib = preload("res://scripts/vfx.gd")
 ## First real 3D vertical slice: authored geometry, orthographic camera and mobile analog input.
 ## Kept separate from the legacy 2D scene until the slice passes device QA.
 
@@ -151,8 +152,12 @@ func _update_player_sprite() -> void:
         player_sprite.call("revive")
     elif player_health < _sprite_health:
         player_sprite.call("play", "hurt", 0.22)
+        VfxLib.spawn(self, "impact_hurt", player.global_position + Vector3(0, 1.1, 0), 1.8, 0.3)
     _sprite_health = player_health
     player_sprite.modulate = Color(1, 1, 1) if player_invulnerability <= 0.0 or dodge_remaining > 0.0 or fmod(player_invulnerability, 0.16) > 0.08 else Color(1.6, 1.0, 1.0)
+
+func _melee_arc() -> void:
+    VfxLib.spawn(self, "slash", player.global_position + Vector3(0, 0.9, 0), 4.3, 0.22, true, player_facing)
 
 func animate_player(anim_name: String, seconds: float) -> void:
     if is_instance_valid(player_sprite):
@@ -303,6 +308,7 @@ func begin_dodge(input_dir: Vector2 = Vector2.ZERO) -> bool:
     player_invulnerability = maxf(player_invulnerability, DODGE_IFRAMES)
     player.rotation.y = atan2(direction.x, direction.z)
     animate_player("dodge", DODGE_DURATION + 0.08)
+    VfxLib.spawn(self, "dust", player.global_position + Vector3(0, 0.3, 0), 2.2, 0.4)
     return true
 
 func take_player_damage(amount: int) -> void:
@@ -317,6 +323,7 @@ func perform_melee() -> void:
         return
     melee_cooldown = 0.46
     animate_player("attack", 0.34)
+    _melee_arc()
     audio_manager.call("play_sfx", "attack")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):

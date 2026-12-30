@@ -3,6 +3,8 @@ extends CharacterBody3D
 
 const SpriteActor = preload("res://scripts/sprite_actor.gd")
 const SpriteFx = preload("res://scripts/sprite_fx.gd")
+const Vfx = preload("res://scripts/vfx.gd")
+const AttackZone = preload("res://scripts/attack_zone.gd")
 ## Frontline/ranged variants are cosmetic only: behaviour is set by the role.
 const FRONTLINE_LOOKS := ["guard", "scav", "rifted", "crawler"]
 const RANGED_LOOKS := ["gunner", "radio"]
@@ -41,6 +43,8 @@ var body_visual: Sprite3D
 var sprite_name := "guard"
 var sprite_scale := 1.0
 var look_variant := 0
+var status_fx := {}
+var attack_zone: MeshInstance3D
 var last_damage_feedback: Label3D
 var damage_feedback_burst_time := 0.0
 var damage_feedback_index := 0
@@ -125,6 +129,8 @@ func _physics_process(delta: float) -> void:
     if damage_feedback_burst_time <= 0.0:
         damage_feedback_index = 0
     _update_sprite_tint()
+    _update_status_fx()
+    _update_attack_zone()
     if (is_miniboss or is_boss) and vigor_cast_pending:
         vigor_cast_windup = maxf(0.0, vigor_cast_windup - delta)
         if vigor_cast_windup <= 0.0:
@@ -243,6 +249,50 @@ func _physics_process(delta: float) -> void:
             _resolve_pending_attack()
     velocity.y -= 18.0 * delta
     move_and_slide()
+
+func _update_status_fx() -> void:
+    var head := 2.9 if is_boss else (2.3 if is_miniboss else 1.9)
+    _set_status("burn", burn_time > 0.0, "status_burn", 1.3, Vector3(0, 0.9, 0))
+    _set_status("stun", stun_time > 0.0, "status_stun", 1.3, Vector3(0, head, 0))
+    _set_status("possess", possessed_time > 0.0, "status_possess", 1.2, Vector3(0, head + 0.2, 0))
+
+func _set_status(key: String, active: bool, fx_name: String, width: float, offset: Vector3) -> void:
+    var existing: Variant = status_fx.get(key)
+    if active and not is_instance_valid(existing) and is_inside_tree():
+        var fx: Sprite3D = Vfx.make(fx_name, width, false)
+        fx.top_level = true
+        fx.seconds = 0.7
+        add_child(fx)
+        fx.attach(self, offset)
+        status_fx[key] = fx
+    elif not active and is_instance_valid(existing):
+        existing.queue_free()
+        status_fx.erase(key)
+
+func _show_attack_zone(pattern: String, seconds: float) -> void:
+    _clear_attack_zone()
+    var shape: Mesh = AttackZone.build(pattern, is_boss)
+    if shape == null or not is_inside_tree():
+        return
+    attack_zone = AttackZone.new()
+    attack_zone.setup(shape, seconds)
+    add_child(attack_zone)
+    _update_attack_zone()
+
+## The zone stays on the committed direction while the attacker keeps turning.
+func _update_attack_zone() -> void:
+    if not is_instance_valid(attack_zone):
+        return
+    if attack_windup <= 0.0 or not pending_attack_kind.begins_with("elite_"):
+        _clear_attack_zone()
+        return
+    attack_zone.global_position = global_position + Vector3(0, 0.06, 0)
+    attack_zone.global_rotation = Vector3(0, atan2(pending_attack_direction.x, pending_attack_direction.z), 0)
+
+func _clear_attack_zone() -> void:
+    if is_instance_valid(attack_zone):
+        attack_zone.queue_free()
+    attack_zone = null
 
 func _update_sprite_tint() -> void:
     if not is_instance_valid(body_visual):
@@ -382,6 +432,8 @@ func _begin_attack_windup(kind: String, duration: float, direction: Vector3) -> 
     pending_attack_direction = direction.normalized()
     attack_windup = duration
     _animate("attack", duration, true, 0, 1)
+    if kind.begins_with("elite_"):
+        _show_attack_zone(kind, duration)
     if kind == "melee":
         rotation.y = atan2(direction.x, direction.z)
     _update_attack_telegraph()
@@ -412,6 +464,7 @@ func _hide_attack_telegraph() -> void:
     if pending_attack_kind != "":
         pending_attack_kind = ""
         attack_windup = 0.0
+        _clear_attack_zone()
         if is_instance_valid(body_visual):
             body_visual.call("revive")
 
@@ -419,6 +472,7 @@ func _resolve_pending_attack() -> void:
     var attack_kind := pending_attack_kind
     pending_attack_kind = ""
     _animate("attack", 0.3, false, 2, 5)
+    _clear_attack_zone()
     if is_instance_valid(attack_telegraph):
         attack_telegraph.visible = false
     if is_instance_valid(melee_threat_indicator):

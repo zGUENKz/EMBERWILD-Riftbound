@@ -13,6 +13,8 @@ var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
 const ROOM_TINTS := StageData.ROOM_TINTS
+const MapTheme = preload("res://scripts/map_theme.gd")
+const Vfx = preload("res://scripts/vfx.gd")
 const HUD_TEXT_COLOR := Color("#F7FBFF")
 const HUD_ACCENT_COLOR := Color("#A9F0E7")
 const HUD_NOTICE_COLOR := Color("#FFD98B")
@@ -218,6 +220,7 @@ func _build_world() -> void:
     world_root = Node3D.new()
     world_root.name = "CloudreachStageWorld"
     add_child(world_root)
+    _apply_stage_sky()
 
     # Eight arena platforms and connecting marble corridors form a readable
     # stage route. Architecture remains world-space and never follows the camera.
@@ -228,7 +231,7 @@ func _build_world() -> void:
         var tint: Color = ROOM_TINTS[room_id]
         var room_size: Vector2 = room_sizes[room_id]
         _box("Room floor " + room_id, center + Vector3(0, -0.36, 0), Vector3(room_size.x, 0.72, room_size.y), tint, true)
-        _box("Room brass border " + room_id, center + Vector3(0, 0.035, 0), Vector3(room_size.x + 0.2, 0.07, room_size.y + 0.2), Color("#a7804a"), false)
+        _room_trim(room_id, center, room_size)
         _room_landmark(room_id, center)
 
     var generated_corridors: Array = run_model.get("corridor_placements")
@@ -263,6 +266,51 @@ func _build_world() -> void:
     _populate_stage_loot()
 
 
+func _build_lighting() -> void:
+    super._build_lighting()
+    _apply_stage_sky()
+
+func _apply_stage_sky() -> void:
+    for child in get_children():
+        if child is WorldEnvironment:
+            var stage := clampi(_stage_theme(), 0, 3)
+            child.environment.background_color = MapTheme.SKY[stage]
+            child.environment.ambient_light_color = MapTheme.AMBIENT[stage]
+            child.environment.ambient_light_energy = 0.62
+        elif child is DirectionalLight3D:
+            child.light_energy = 0.95
+
+func _stage_theme() -> int:
+    return int(run_model.get("stage_index"))
+
+## Thin brass kerb around the room edge plus a central deco medallion.
+func _room_trim(room_id: String, center: Vector3, room_size: Vector2) -> void:
+    var brass := Color("#a7804a")
+    var half := room_size * 0.5
+    for side in [-1.0, 1.0]:
+        _box("Room brass border " + room_id, center + Vector3(0, 0.004, side * (half.y - 0.1)), Vector3(room_size.x, 0.02, 0.2), brass, false)
+        _box("Room brass border " + room_id, center + Vector3(side * (half.x - 0.1), 0.006, 0), Vector3(0.2, 0.02, room_size.y), brass, false)
+    _box("Room medallion " + room_id, center + Vector3(0, 0.003, 0), Vector3(6.0, 0.012, 6.0), Color.WHITE, false)
+
+## Texture procedural geometry by role; emissive glass and thin brass stay flat.
+func _box(label: String, at: Vector3, dimensions: Vector3, tint: Color, solid: bool) -> void:
+    super._box(label, at, dimensions, tint, solid)
+    var holder := world_root.get_child(world_root.get_child_count() - 1)
+    var mesh_node := holder.get_child(0) as MeshInstance3D
+    if mesh_node == null:
+        return
+    var stage := _stage_theme()
+    if label.begins_with("Room floor"):
+        var shade := Color(0.78, 0.77, 0.76) if tint.get_luminance() > 0.55 else Color(0.64, 0.64, 0.7)
+        mesh_node.material_override = MapTheme.material(stage, "floor_a", shade)
+    elif label.begins_with("Room medallion"):
+        mesh_node.material_override = MapTheme.material(stage, "inlay", Color.WHITE, 3.0)
+    elif label.contains("brass border") or label.contains("portal") or label.contains("glass") or label.contains("crystal") or label.contains("core") or label.contains("beacon") or label.contains("aperture"):
+        return
+    else:
+        var wall_tint := Color.WHITE.lerp(tint, 0.25).lightened(0.15)
+        mesh_node.material_override = MapTheme.material(stage, "wall", wall_tint, 2.4)
+
 func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: Vector2) -> void:
     var corridor := StaticBody3D.new()
     corridor.name = "Marble corridor " + corridor_name
@@ -273,7 +321,7 @@ func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: V
     var mesh := BoxMesh.new()
     mesh.size = Vector3(dimensions.x, 0.72, dimensions.y)
     mesh_node.mesh = mesh
-    mesh_node.material_override = _material(Color("#a99e89"), 0.72)
+    mesh_node.material_override = MapTheme.material(_stage_theme(), "floor_b")
     corridor.add_child(mesh_node)
 
     var collision := CollisionShape3D.new()
@@ -331,7 +379,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
 
     var bridge_body := StaticBody3D.new()
     bridge_body.name = "Room Link Bridge %s to %s" % [from_room_id, to_room_id]
-    bridge_body.position = bridge_center + Vector3(0, -0.36, 0)
+    bridge_body.position = bridge_center + Vector3(0, -0.365, 0)
     bridge_body.rotation.y = atan2(direction.x, direction.z)
     world_root.add_child(bridge_body)
 
@@ -339,7 +387,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     bridge_mesh.size = Vector3(9.0, 0.72, length + 1.6)
     var bridge_visual := MeshInstance3D.new()
     bridge_visual.mesh = bridge_mesh
-    bridge_visual.material_override = _material(Color("#a99e89"), 0.72)
+    bridge_visual.material_override = MapTheme.material(_stage_theme(), "floor_b")
     bridge_body.add_child(bridge_visual)
 
     var bridge_collision := CollisionShape3D.new()
@@ -1882,6 +1930,11 @@ func _process(delta: float) -> void:
         camera.size = lerpf(camera.size, target_camera_size, minf(1.0, delta * 4.0))
     _refresh_run_ui()
 
+func _vigor_wave(vigor_id: String, at: Vector3, radius: float) -> void:
+    if Vfx.meta().has("vigor_" + vigor_id):
+        # The painted ring reaches 62 of 64 px, so scale the quad to match.
+        Vfx.spawn(self, "vigor_" + vigor_id, at + Vector3(0, 0.08, 0), radius * 2.0 * 64.0 / 62.0, 0.75, true)
+
 func elite_attack_telegraph(pattern: String, boss: bool) -> void:
     var label := "WARDEN" if boss else "CHAMPION"
     var callout: String = str({
@@ -1900,6 +1953,8 @@ func elite_attack(pattern: String, source_position: Vector3, attack_direction: V
     var distance := offset.length()
     var base_damage := 0
     var hit := false
+    if pattern == "elite_slam":
+        Vfx.spawn(self, "dust", source_position + Vector3(0, 0.6, 0), 6.0, 0.5)
     match pattern:
         "elite_slam":
             hit = distance <= (5.0 if boss else 3.8)
@@ -1956,6 +2011,7 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3, boss: boo
     var radius := float(Arsenal.vigor(vigor_id).get("radius", 5.0)) + 1.5
     if distance > radius:
         return
+    _vigor_wave(vigor_id, source_position, radius)
     var damage := 10
     match vigor_id:
         "possession":
@@ -2015,6 +2071,7 @@ func perform_melee() -> void:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
     animate_player("attack", 0.34)
+    _melee_arc()
     var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
         if not is_instance_valid(enemy):
@@ -2057,6 +2114,8 @@ func fire_weapon() -> void:
     var specialist_id := "weapon_specialist:" + current_firearm_id
     var specialist_bonus := int(round(float(firearm.get("damage", 20)) * 0.15)) if bool(run_model.get("special_skills").get(specialist_id, false)) else 0
     var damage := int(firearm.get("damage", 20)) + run_damage_bonus + specialist_bonus
+    var muzzle_kind := str(Vfx.BULLETS.get(current_firearm_id, "pistol"))
+    Vfx.spawn(self, "muzzle_" + muzzle_kind, player.global_position + Vector3(0, 1.05, 0) + player_facing * 1.3, 2.0, 0.2, true, player_facing)
     for pellet in range(pellet_count):
         var projectile: Node3D = Node3D.new()
         projectile.set_script(load("res://scripts/projectile_3d.gd"))
@@ -2064,6 +2123,7 @@ func fire_weapon() -> void:
         projectile.direction = player_facing.rotated(Vector3.UP, randf_range(-spread, spread))
         projectile.damage = damage
         projectile.speed = float(firearm.get("speed", 24.0))
+        projectile.visual_id = current_firearm_id
         projectile.lifetime = float(firearm.get("projectile_lifetime", projectile.lifetime))
         add_child(projectile)
         projectile.global_position = player.global_position + Vector3(0, 1, 0) + projectile.direction * 0.7
@@ -2171,6 +2231,10 @@ func cast_volt() -> void:
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20))
     if current_vigor_id == "possession":
+        _vigor_wave(current_vigor_id, possession_target.global_position, 1.8)
+    else:
+        _vigor_wave(current_vigor_id, player.global_position, radius)
+    if current_vigor_id == "possession":
         if vigor_ability_unlocked:
             possession_target.call("apply_possession", float(vigor.get("control_duration", 4.5)))
             _show_notice("POSSESSION — HOSTILE TURNED ALLY")
@@ -2271,6 +2335,7 @@ func _spawn_ground_pickup(at: Vector3, kind: String, item_id: String = "", amoun
     world_root.add_child(pickup)
     run_drops.append(pickup)
 func _on_breakable_destroyed(at: Vector3, drop_kind: String, drop_amount: int = 0) -> void:
+    Vfx.spawn(self, "debris", at + Vector3(0, 0.7, 0), 2.6, 0.55)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)
@@ -2298,6 +2363,7 @@ func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, re
     match kind:
         "health":
             player_health = mini(_max_player_health(), player_health + 28)
+            Vfx.spawn(self, "heal", player.global_position + Vector3(0, 1.1, 0), 2.6, 0.7)
             _show_notice("VITAL FRAGMENT — HP RESTORED")
         "currency":
             collect_run_currency(10)
