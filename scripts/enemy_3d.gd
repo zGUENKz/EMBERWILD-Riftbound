@@ -50,6 +50,10 @@ var damage_feedback_burst_time := 0.0
 var damage_feedback_index := 0
 var spawn_locked := false
 var elite_pattern_index := 0
+var elite_moves_since_vigor := 0
+var melee_stun_immunity := 0.0
+var home_position := Vector3.ZERO
+var home_recorded := false
 const MINIBOSS_ATTACK_PATTERNS := ["elite_sweep", "elite_charge", "elite_slam"]
 const BOSS_ATTACK_PATTERNS := ["elite_slam", "elite_charge", "elite_sweep", "elite_volley"]
 
@@ -123,6 +127,14 @@ func _physics_process(delta: float) -> void:
         queue_free()
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    melee_stun_immunity = maxf(0.0, melee_stun_immunity - delta)
+    if not home_recorded:
+        home_recorded = true
+        home_position = global_position
+    elif global_position.y < -6.0:
+        # Return rather than kill, so a Guardian's rewards can never be lost.
+        global_position = home_position + Vector3(0, 0.3, 0)
+        velocity = Vector3.ZERO
     flash_time = maxf(0.0, flash_time - delta)
     hit_reaction_time = maxf(0.0, hit_reaction_time - delta)
     damage_feedback_burst_time = maxf(0.0, damage_feedback_burst_time - delta)
@@ -328,12 +340,12 @@ func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> vo
         if attack_cooldown <= 0.0 and attack_windup <= 0.0 and not vigor_cast_pending:
             var patterns: Array = BOSS_ATTACK_PATTERNS if is_boss else MINIBOSS_ATTACK_PATTERNS
             var vigor_interval := 4 if is_boss else 3
-            if not vigor_id.is_empty() and elite_pattern_index > 0 and elite_pattern_index % vigor_interval == vigor_interval - 1:
+            if not vigor_id.is_empty() and elite_moves_since_vigor >= vigor_interval - 1:
+                elite_moves_since_vigor = 0
                 vigor_cast_pending = true
                 vigor_cast_windup = 0.9 if is_boss else 0.72
                 if game.has_method("miniboss_vigor_telegraph"):
                     game.call("miniboss_vigor_telegraph", vigor_id, is_boss)
-                elite_pattern_index += 1
             else:
                 var pattern := str(patterns[elite_pattern_index % patterns.size()])
                 var windup := 0.9 if pattern == "elite_slam" else (0.82 if pattern == "elite_charge" else (0.72 if pattern == "elite_volley" else 0.58))
@@ -341,6 +353,7 @@ func _process_elite_combat(delta: float, offset: Vector3, distance: float) -> vo
                 if game.has_method("elite_attack_telegraph"):
                     game.call("elite_attack_telegraph", pattern, is_boss)
                 elite_pattern_index += 1
+                elite_moves_since_vigor += 1
     if distance > 0.1:
         rotation.y = atan2(offset.x, offset.z)
 
@@ -535,6 +548,14 @@ func apply_stun(duration: float) -> void:
     _hide_attack_telegraph()
     vigor_cast_pending = false
     vigor_cast_windup = 0.0
+
+## Sky-Hook stun: short on the Guardian, and never re-applied back to back.
+func apply_melee_stun(duration: float) -> void:
+    if melee_stun_immunity > 0.0:
+        return
+    var applied := duration * (0.4 if is_boss else 1.0)
+    melee_stun_immunity = applied + 2.5
+    apply_stun(applied)
 
 func apply_burning(duration: float) -> void:
     burn_time = maxf(burn_time, duration)

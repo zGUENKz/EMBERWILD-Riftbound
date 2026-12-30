@@ -112,6 +112,8 @@ var firearm_hold_consumed := false
 var vigor_hold_consumed := false
 var death_handled := false
 var victory := false
+var last_floor_position := Vector3(0, 0.1, 3)
+var next_district_button: Button
 var profile_saved := false
 var pending_notice := ""
 
@@ -154,6 +156,7 @@ func _ready() -> void:
     shield_value = _max_shield()
     player.global_position = room_centers[active_room_id] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
+    last_floor_position = player.global_position
     _build_room_gates()
     _enter_room(active_room_id, true)
     _build_roguelite_ui()
@@ -568,6 +571,7 @@ func _enter_archive_zone() -> void:
     active_room_id = "rift_sanctum"
     archive_zone = ARCHIVE_ZONE_SCENE.instantiate() as Node3D
     add_child(archive_zone)
+    _texture_sanctum()
     in_archive_zone = true
     _suspend_overworld_physics(true)
     player.global_position = Vector3(0, 0.1, 0.0)
@@ -577,6 +581,19 @@ func _enter_archive_zone() -> void:
     _rest_at_checkpoint()
     _save_profile()
     _show_notice("RIFT SANCTUM — CENTRAL HUB · SAVE SECURED")
+
+## The Sanctum shares the current district's stonework.
+func _texture_sanctum() -> void:
+    var surfaces := {
+        "ZoneFloor": ["floor_a", Color(0.55, 0.55, 0.58)],
+        "BackWall": ["wall", Color(0.7, 0.7, 0.72)],
+        "LeftWall": ["wall", Color(0.8, 0.8, 0.82)],
+        "RightWall": ["wall", Color(0.8, 0.8, 0.82)]
+    }
+    for part_name in surfaces:
+        var part := archive_zone.get_node_or_null(NodePath(part_name)) as MeshInstance3D
+        if part != null:
+            part.material_override = MapTheme.material(_stage_theme(), surfaces[part_name][0], surfaces[part_name][1])
 
 func _exit_archive_zone() -> void:
     if not in_archive_zone:
@@ -1003,10 +1020,10 @@ func _build_roguelite_ui() -> void:
     _apply_text_contrast(interaction_title, HUD_ACCENT_COLOR, 2)
     layer.add_child(interaction_title)
 
-    shop_brass_button = _stage_button(layer, "AMMO PACK · 6", Vector2(300, 61), Vector2(164, 22), _buy_brass_rounds)
-    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 86), Vector2(164, 22), _buy_tonic)
-    shop_weapon_upgrade_button = _stage_button(layer, "SALT VIAL +30 · 8", Vector2(300, 111), Vector2(164, 22), _buy_salts)
-    shop_ammo_button = _stage_button(layer, "AMMO BUNDLE", Vector2(300, 136), Vector2(164, 22), _buy_ammo_bundle)
+    shop_brass_button = _stage_button(layer, "AMMO PACK · 6", Vector2(300, 48), Vector2(164, 22), _buy_brass_rounds)
+    shop_tonic_button = _stage_button(layer, "VITAL TONIC · 6", Vector2(300, 84), Vector2(164, 22), _buy_tonic)
+    shop_weapon_upgrade_button = _stage_button(layer, "SALT VIAL +30 · 8", Vector2(300, 120), Vector2(164, 22), _buy_salts)
+    shop_ammo_button = _stage_button(layer, "AMMO BUNDLE", Vector2(300, 156), Vector2(164, 22), _buy_ammo_bundle)
     checkpoint_button = _stage_button(layer, "REST & REFILL", Vector2(300, 61), Vector2(164, 22), _activate_checkpoint)
     vitality_button = _stage_button(layer, "HP +20 · 100", Vector2(300, 86), Vector2(164, 22), _upgrade_vitality)
     salt_capacity_button = _stage_button(layer, "SALT +20 · 100", Vector2(300, 111), Vector2(164, 22), _upgrade_salt_capacity)
@@ -1047,6 +1064,7 @@ func _build_roguelite_ui() -> void:
     hub_vigor_select_button = _stage_button(layer, "SELECT VIGOR", Vector2(294, 88), Vector2(172, 28), _cycle_hub_vigor_selection)
     hub_vigor_ability_button = _stage_button(layer, "VIGOR ABILITY", Vector2(294, 120), Vector2(172, 28), _upgrade_selected_hub_vigor)
     chronicle_save_button = _stage_button(layer, "SAVE CHRONICLE", Vector2(294, 194), Vector2(172, 26), _save_at_chronicle_desk)
+    next_district_button = _stage_button(layer, "NEXT DISTRICT", Vector2(294, 100), Vector2(172, 30), _advance_stage)
     close_interaction_button = _stage_button(layer, "CLOSE", Vector2(294, 230), Vector2(172, 24), _close_interaction)
     reload_button = _stage_button(layer, "RELOAD", Vector2.ZERO, Vector2(56, 22), reload_firearm)
     reload_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -1531,6 +1549,7 @@ func _refresh_run_ui() -> void:
     var armory_menu := interaction_open and interaction_target == "armory"
     if is_instance_valid(interaction_panel):
         interaction_panel.visible = interaction_open
+        interaction_title.visible = interaction_open
         if merchant_menu:
             interaction_title.text = "THE WAYFARER"
         elif sanctum_menu:
@@ -1570,6 +1589,8 @@ func _refresh_run_ui() -> void:
         shop_ammo_button.text = "AMMO BUNDLE · %d" % int(ceil(float(_ammo_shop_cost(equipped_ammo_type)) * 1.7)) if fire_unlocked else "AMMO BUNDLE · FIND GUN"
         checkpoint_button.visible = checkpoint_menu
         chronicle_save_button.visible = interaction_open and interaction_target == "chronicle"
+        if is_instance_valid(next_district_button):
+            next_district_button.visible = chronicle_save_button.visible and int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
         shield_button.visible = checkpoint_menu
@@ -1864,6 +1885,7 @@ func _physics_process(delta: float) -> void:
     super._physics_process(delta)
     gate_lock = maxf(0.0, gate_lock - delta)
     if player_health > 0:
+        _rescue_fallen_player()
         _sync_room_region_from_position()
         _update_interaction_target()
     if player_health <= 0 and not death_handled:
@@ -1878,8 +1900,10 @@ func _reset_after_death() -> void:
     death_handled = true
     run_model.call("die_and_reset_run")
     # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
-    if FileAccess.file_exists(PROFILE_PATH):
-        DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH))
+    # The backup must go too, or the next launch would resurrect the dead run.
+    for suffix in ["", ".bak", ".tmp"]:
+        if FileAccess.file_exists(PROFILE_PATH + suffix):
+            DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH + suffix))
     active_room_id = "entrance"
     _seed_run_random_streams()
     for old_enemy in enemies.duplicate():
@@ -1913,6 +1937,11 @@ func _reset_after_death() -> void:
     player_health = 100
     # A death starts a genuinely new run, so rebuild every world-space
     # element from the new map seed rather than retaining the previous layout.
+    _rebuild_world_at_entrance()
+    _enter_room("entrance", true)
+    _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+
+func _rebuild_world_at_entrance() -> void:
     for gate in room_gate_areas:
         if is_instance_valid(gate):
             gate.queue_free()
@@ -1930,10 +1959,56 @@ func _reset_after_death() -> void:
     pending_equipment_pickup = null
     player.global_position = room_centers["entrance"] + Vector3(0, 0.1, 3)
     player.velocity = Vector3.ZERO
+    last_floor_position = player.global_position
     interaction_open = false
     interaction_target = ""
+
+## Leaves the post-boss Sanctum for the next campaign district.
+func _advance_stage() -> void:
+    if not (in_archive_zone and interaction_open and interaction_target == "chronicle"):
+        return
+    # Unclaimed Guardian rewards travel with the player instead of being lost.
+    run_model.call("collect_boss_skill_point")
+    var reward_id := str(run_model.get("boss_equipment_reward_id"))
+    if not reward_id.is_empty() and run_model.call("add_run_item", reward_id):
+        if Arsenal.FIREARMS.has(reward_id):
+            unlocked_firearms.append(reward_id)
+        else:
+            unlocked_vigors.append(reward_id)
+    if not run_model.call("complete_stage"):
+        _show_notice("NO FURTHER DISTRICT TO ENTER")
+        return
+    if is_instance_valid(archive_zone):
+        archive_zone.queue_free()
+    archive_zone = null
+    in_archive_zone = false
+    suspended_collision_states.clear()
+    for enemy in enemies.duplicate():
+        if is_instance_valid(enemy):
+            enemy.queue_free()
+    enemies.clear()
+    room_cleared.clear()
+    active_room_id = "entrance"
+    _seed_run_random_streams()
+    _rebuild_world_at_entrance()
+    _apply_stage_sky()
+    player_health = _max_player_health()
+    salts = _max_salts()
+    shield_value = _max_shield()
     _enter_room("entrance", true)
-    _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+    _show_notice("DISTRICT %d — %s" % [int(run_model.get("stage_index")) + 1, str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper()])
+
+func _rescue_fallen_player() -> void:
+    if player.is_on_floor():
+        last_floor_position = player.global_position
+    if player.global_position.y > -3.0:
+        return
+    var center: Vector3 = Vector3.ZERO if in_archive_zone else room_centers.get(active_room_id, Vector3.ZERO)
+    var safe := last_floor_position.move_toward(Vector3(center.x, last_floor_position.y, center.z), 1.5)
+    player.global_position = safe + Vector3(0, 0.3, 0)
+    player.velocity = Vector3.ZERO
+    take_player_damage(10)
+    _show_notice("YOU SLIPPED FROM THE DISTRICT — PULLED BACK")
 
 func _process(delta: float) -> void:
     if shield_regen_delay_remaining > 0.0:
@@ -2036,20 +2111,6 @@ func miniboss_vigor_attack(vigor_id: String, source_position: Vector3, boss: boo
     var damage := 10
     match vigor_id:
         "possession":
-            var nearest_hostile: Node3D
-            var nearest_distance := radius
-            for candidate in enemies:
-                if not is_instance_valid(candidate) or bool(candidate.get("is_boss")) or bool(candidate.get("is_miniboss")):
-                    continue
-                var candidate_offset: Vector3 = candidate.global_position - source_position
-                candidate_offset.y = 0.0
-                if candidate_offset.length() < nearest_distance:
-                    nearest_distance = candidate_offset.length()
-                    nearest_hostile = candidate
-            if is_instance_valid(nearest_hostile):
-                nearest_hostile.call("apply_possession", 4.0)
-                _show_notice("MINIBOSS POSSESSES A HOSTILE")
-                return
             damage = 8
             player.velocity += -offset.normalized() * 3.0
         "devils_kiss":
@@ -2084,6 +2145,8 @@ func take_player_damage(amount: int) -> void:
         _show_notice("SHIELD ABSORBED %d · RECHARGING IN 3s" % int(round(absorbed)))
     if remaining_damage > 0:
         super.take_player_damage(remaining_damage)
+    else:
+        player_invulnerability = 0.35
     if player_health <= 0:
         _show_notice("YOU HAVE FALLEN")
 
@@ -2103,7 +2166,7 @@ func perform_melee() -> void:
             if bool(skills.get("burning_halo", false)):
                 enemy.call("apply_burning", 3.4)
             if bool(skills.get("electric_touch", false)):
-                enemy.call("apply_stun", 0.9)
+                enemy.call("apply_melee_stun", 0.9)
             enemy.take_damage(int(Arsenal.MELEE["sky_hook"]["damage"]) + run_damage_bonus)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
@@ -2126,6 +2189,7 @@ func fire_weapon() -> void:
             _show_notice("RELOADING")
         else:
             _show_notice("EMPTY — FIND %s" % Arsenal.ammo_name(str(firearm.get("ammo_type", "pistol"))).to_upper())
+            fire_cooldown = 0.5
         return
     magazine_ammo[current_firearm_id] = current_magazine - 1
     fire_cooldown = float(firearm.get("cooldown", 0.4))

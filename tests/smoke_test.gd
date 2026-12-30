@@ -930,6 +930,10 @@ func _run() -> void:
         # Let the physics server see the move before the Sigil area is recreated.
         await physics_frame
         await physics_frame
+        # Late region signals from the fixture's earlier teleports must not
+        # decide which room this rest happens in.
+        model.set("current_room_id", "checkpoint")
+        roguelite.set("active_room_id", "checkpoint")
         roguelite.call("_activate_checkpoint")
         _expect(bool(roguelite.get("profile_saved")) and FileAccess.file_exists("user://emberwild_roguelite.json"), "Rest at SAFE successfully writes a post-boss checkpoint profile")
         var post_boss_title := Node2D.new()
@@ -1015,6 +1019,7 @@ func _run() -> void:
         var held_miniboss_vigor := str(spawned_miniboss.get("vigor_id"))
         var hp_before_miniboss_cast := int(roguelite.get("player_health"))
         stage_player_for_props.global_position = spawned_miniboss.global_position + Vector3(0, 0, 2.0)
+        roguelite.set("player_invulnerability", 0.0)
         roguelite.call("miniboss_vigor_attack", held_miniboss_vigor, spawned_miniboss.global_position)
         _expect(int(roguelite.get("player_health")) < hp_before_miniboss_cast or float(roguelite.get("shield_value")) < float(roguelite.call("_max_shield")), "Miniboss attacks the player using its equipped Vigor")
         spawned_miniboss.take_damage(999)
@@ -1210,6 +1215,44 @@ func _run() -> void:
         var devils_kiss_augmented: Dictionary = arsenal_script.vigor_with_ability("devils_kiss", true)
         _expect(int(devils_kiss_base.get("damage", 0)) == 34 and float(devils_kiss_augmented.get("burn_duration", 0.0)) > float(devils_kiss_base.get("burn_duration", 0.0)) and float(devils_kiss_augmented.get("radius", 0.0)) > float(devils_kiss_base.get("radius", 0.0)), "Devil's Kiss remains a fire/damage Vigor and its one-time Afterburn augment expands the burn effect")
         _expect(arsenal_script.VIGORS.has("possession") and arsenal_script.VIGORS.has("devils_kiss") and arsenal_script.VIGORS.has("murder_of_crows") and arsenal_script.VIGORS.has("bucking_bronco") and arsenal_script.VIGORS.has("undertow"), "All six Infinite Vigors are represented in the gameplay catalog")
+        # --- Main-game regressions: district travel, falls, stun chaining, death wipe ---
+        var run_state: RefCounted = roguelite.get("run_model")
+        var hero: CharacterBody3D = roguelite.get("player")
+        var stun_dummy: CharacterBody3D = Enemy3D.new()
+        stun_dummy.set("game", roguelite)
+        stun_dummy.set("target", hero)
+        roguelite.add_child(stun_dummy)
+        stun_dummy.call("apply_melee_stun", 0.9)
+        stun_dummy.set("stun_time", 0.0)
+        stun_dummy.call("apply_melee_stun", 0.9)
+        _expect(is_zero_approx(float(stun_dummy.get("stun_time"))), "Sky-Hook shock cannot be chained back to back")
+        stun_dummy.free()
+
+        run_state.set("current_room_id", "rift_sanctum")
+        run_state.set("boss_defeated", true)
+        roguelite.set("player_health", 100)
+        roguelite.set("in_archive_zone", true)
+        roguelite.set("interaction_open", true)
+        roguelite.set("interaction_target", "chronicle")
+        var stage_before := int(run_state.get("stage_index"))
+        roguelite.call("_advance_stage")
+        await physics_frame
+        await physics_frame
+        _expect(int(run_state.get("stage_index")) == stage_before + 1 and str(roguelite.get("active_room_id")) == "entrance" and not bool(roguelite.get("in_archive_zone")), "The Chronicle desk leads to the next district")
+
+        roguelite.set("player_invulnerability", 0.0)
+        hero.global_position = Vector3(0, -12, 3)
+        roguelite.call("_rescue_fallen_player")
+        _expect(hero.global_position.y > -1.0, "Falling out of the district pulls the player back")
+
+        var profile_path: String = roguelite.PROFILE_PATH
+        for suffix in ["", ".bak"]:
+            var stale := FileAccess.open(profile_path + suffix, FileAccess.WRITE)
+            stale.store_string("{}")
+            stale.close()
+        roguelite.call("_reset_after_death")
+        _expect(not FileAccess.file_exists(profile_path) and not FileAccess.file_exists(profile_path + ".bak"), "Death removes the save and its backup")
+
         roguelite.free()
         await process_frame
 

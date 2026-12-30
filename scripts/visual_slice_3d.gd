@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
     player_invulnerability = maxf(0.0, player_invulnerability - delta)
     if Input.is_action_just_pressed("attack"):
         perform_melee()
-    if Input.is_action_just_pressed("fire"):
+    if Input.is_action_pressed("fire"):
         fire_weapon()
     if Input.is_action_just_pressed("volt"):
         cast_volt()
