@@ -9,6 +9,7 @@ const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 const LootTable = preload("res://scripts/roguelite_loot_table.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
+const LoadingScreen = preload("res://scripts/loading_screen.gd")
 var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
@@ -1633,7 +1634,8 @@ func _refresh_run_ui() -> void:
         checkpoint_button.visible = checkpoint_menu
         chronicle_save_button.visible = interaction_open and interaction_target == "chronicle"
         if is_instance_valid(next_district_button):
-            next_district_button.visible = chronicle_save_button.visible and int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1
+            next_district_button.visible = chronicle_save_button.visible
+            next_district_button.text = "NEXT DISTRICT" if int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1 else "COMPLETE RUN"
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
         shield_button.visible = checkpoint_menu
@@ -2053,7 +2055,7 @@ func _advance_stage() -> void:
         else:
             unlocked_vigors.append(reward_id)
     if not run_model.call("complete_stage"):
-        _show_notice("NO FURTHER DISTRICT TO ENTER")
+        _show_run_complete()
         return
     if is_instance_valid(archive_zone):
         archive_zone.queue_free()
@@ -2073,7 +2075,47 @@ func _advance_stage() -> void:
     salts = _max_salts()
     shield_value = _max_shield()
     _enter_room("entrance", true)
+    var district_card := LoadingScreen.new()
+    district_card.setup(int(run_model.get("stage_index")), "")
+    get_tree().root.add_child(district_card)
     _show_notice("DISTRICT %d — %s" % [int(run_model.get("stage_index")) + 1, str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper()])
+
+## Shown after the last district. It only reports the result: the save is kept.
+func _show_run_complete() -> void:
+    var layer: Node = combat_touch_layer.get_parent() if is_instance_valid(combat_touch_layer) else null
+    if layer == null or layer.has_node("RunCompleteScreen"):
+        return
+    _save_profile()
+    var screen := ColorRect.new()
+    screen.name = "RunCompleteScreen"
+    screen.color = Color(0.03, 0.06, 0.11, 0.96)
+    screen.z_index = 60
+    screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    layer.add_child(screen)
+    var lines := [["ALL DISTRICTS CLEARED", 18, Color("#d9b36a"), -74.0],
+        ["BANK %d  ·  SIGILS %d" % [int(run_model.get("banked_currency")), int(run_model.get("boss_skill_points"))], 8, Color("#ede3c8"), -40.0]]
+    for line in lines:
+        var label := Label.new()
+        label.text = line[0]
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        label.add_theme_font_override("font", HudArt.font("bold"))
+        label.add_theme_font_size_override("font_size", line[1])
+        _apply_text_contrast(label, line[2], 3)
+        label.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+        label.anchor_top = 0.5
+        label.anchor_bottom = 0.5
+        label.offset_top = line[3]
+        label.offset_bottom = float(line[3]) + 24.0
+        screen.add_child(label)
+    var choices := [["BACK TO SANCTUM", 0.0, screen.queue_free],
+        ["RETURN TO TITLE", 34.0, func(): get_tree().change_scene_to_file("res://scenes/main.tscn")]]
+    for choice in choices:
+        var button := _stage_button(screen, choice[0], Vector2.ZERO, Vector2(172, 28), choice[2])
+        button.set_anchors_preset(Control.PRESET_CENTER)
+        button.offset_left = -86.0
+        button.offset_right = 86.0
+        button.offset_top = choice[1]
+        button.offset_bottom = float(choice[1]) + 28.0
 
 func _rescue_fallen_player() -> void:
     if player.is_on_floor():

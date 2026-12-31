@@ -84,7 +84,6 @@ static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Di
         power["control_duration"] = 1.55
     elif id == "shock_jockey":
         power["control_duration"] = 0.85
-    power["trap_variant"] = false
     if not ability_unlocked:
         return power
     match id:
@@ -94,11 +93,9 @@ static func vigor_with_ability(id: String, ability_unlocked: bool = false) -> Di
             power["human_control_unlocked"] = true
         "devils_kiss":
             power["burn_duration"] = 6.0
-            power["fire_trap_unlocked"] = true
             power["radius"] = float(power.get("radius", 4.5)) + 1.0
         "murder_of_crows":
             power["control_duration"] = 3.0
-            power["crow_trap_unlocked"] = true
         "bucking_bronco":
             power["launch_height"] = 9.0
             power["chain_targets"] = 3

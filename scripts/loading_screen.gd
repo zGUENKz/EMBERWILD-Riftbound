@@ -1,5 +1,5 @@
 extends CanvasLayer
-## District card shown over the scene change so entering a run never looks frozen.
+## District card shown over a scene change, or (with no scene path) over an in-place district change.
 
 const Art = preload("res://scripts/hud_art.gd")
 const MIN_SECONDS := 1.4
@@ -25,7 +25,7 @@ var fill: ColorRect
 func setup(district_index: int, scene_path: String) -> void:
     district = clampi(district_index, 0, DISTRICTS.size() - 1)
     target_scene = scene_path
-    name = "LoadingScreen"
+    name = "DistrictCard" if scene_path.is_empty() else "LoadingScreen"
     layer = 120
     process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -96,7 +96,8 @@ func _process(delta: float) -> void:
     if not switched:
         if frames >= 3:
             switched = true
-            get_tree().change_scene_to_file(target_scene)
+            if not target_scene.is_empty():
+                get_tree().change_scene_to_file(target_scene)
         return
     # One slow load frame must not eat the whole minimum display time.
     elapsed += minf(delta, 0.05)

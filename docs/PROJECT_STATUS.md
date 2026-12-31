@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.20.0  
+**Current source baseline:** v0.20.1  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** `project.godot` → `scenes/main.tscn` → 3D Cloudreach roguelite  
 **Save schema:** v9 (`scripts/roguelite_run.gd::SAVE_VERSION`)  
@@ -103,7 +103,7 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 
 ## Next engineering sequence
 
-1. Play-test v0.20.0 on a physical Android device.
+1. Play-test v0.20.1 on a physical Android device.
 2. Investigate shutdown resource ownership/leaks and distinguish test-harness teardown from production lifecycle issues.
 3. Continue lifecycle-safe save/checkpoint validation, including Android process interruption and recovery.
 4. Formalize stage/zone transition contracts and progression data before expanding authored district content.
