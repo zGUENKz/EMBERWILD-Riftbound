@@ -1179,14 +1179,15 @@ func _layout_mobile_action_controls() -> void:
                 touch_label.visible = true
     # Compact utility controls stacked in the upper-right corner.
     var switches := [
-        [reload_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 188.0, 56.0, 21.0)],
-        [firearm_cycle_button, Rect2(viewport_size.x - 122.0, viewport_size.y - 164.0, 60.0, 44.0)],
-        [vigor_cycle_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 164.0, 58.0, 44.0)]
+        [reload_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 170.0, 56.0, 21.0)],
+        [firearm_cycle_button, Rect2(viewport_size.x - 92.0, viewport_size.y - 145.0, 42.0, 22.0)],
+        [vigor_cycle_button, Rect2(viewport_size.x - 46.0, viewport_size.y - 145.0, 42.0, 22.0)]
     ]
     for entry in switches:
         var control: Button = entry[0]
         var rect: Rect2 = entry[1]
         control.set_anchors_preset(Control.PRESET_TOP_LEFT)
+        control.custom_minimum_size = rect.size
         control.position = rect.position
         control.size = rect.size
     interact_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

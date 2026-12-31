@@ -33,11 +33,11 @@ func _draw() -> void:
 	if id.is_empty():
 		return
 	var tint := Loadout.color(id)
-	var down: bool = (get_parent() as Button).button_pressed or (get_parent() as Button).get_draw_mode() == BaseButton.DRAW_PRESSED
-	Art.frame(self, Rect2(Vector2.ZERO, size), Color(Art.TEAL if down else Art.INK, 0.92), tint, 1.5, 6.0)
-	var face: Font = Art.font("bold")
-	var header := "HOLD: TAKE" if next["hold"] else "SWAP >"
-	draw_string(face, Vector2(0, 8), header, HORIZONTAL_ALIGNMENT_CENTER, size.x, 6, Art.IVORY)
-	Loadout.draw(self, id, Rect2(5, 10, size.x - 10, size.y - 21))
-	draw_string_outline(face, Vector2(0, size.y - 4), Loadout.short_name(id), HORIZONTAL_ALIGNMENT_CENTER, size.x, 7, 3, Art.INK)
-	draw_string(face, Vector2(0, size.y - 4), Loadout.short_name(id), HORIZONTAL_ALIGNMENT_CENTER, size.x, 7, tint.lightened(0.2))
+	var down: bool = (get_parent() as Button).get_draw_mode() == BaseButton.DRAW_PRESSED
+	Art.frame(self, Rect2(Vector2.ZERO, size), Color(Art.TEAL if down else Art.INK, 0.8), Color(tint, 0.85), 1.0, 4.0)
+	# A small icon is enough; a waiting pickup adds the word HOLD.
+	if not next["hold"]:
+		Loadout.draw(self, id, Rect2(5, 4, size.x - 10, size.y - 8))
+		return
+	Loadout.draw(self, id, Rect2(5, 2, size.x - 10, size.y - 11))
+	draw_string(Art.font("bold"), Vector2(0, size.y - 3), "HOLD", HORIZONTAL_ALIGNMENT_CENTER, size.x, 6, Art.IVORY)
