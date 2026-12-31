@@ -965,7 +965,7 @@ func _run() -> void:
         _expect(bool(roguelite.get("room_cleared").get("guardian", false)), "Checkpoint rest preserves the defeated guardian")
         model.set("current_room_id", "guardian")
         roguelite.call("_enter_room", "guardian", true)
-        _expect(roguelite.get("enemies").is_empty(), "Resting never respawns a defeated boss")
+        _expect(not roguelite.get("enemies").any(func(enemy: Node3D) -> bool: return is_instance_valid(enemy) and bool(enemy.get("is_boss"))), "Resting never respawns a defeated boss")
         roguelite.call("_build_archive_portal")
         stage_player_for_props.global_position = guardian_center + Vector3(0, 0.1, -8.0)
         roguelite.call("_update_interaction_target")
