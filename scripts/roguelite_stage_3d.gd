@@ -1930,8 +1930,42 @@ func _physics_process(delta: float) -> void:
         combat_hud.text = "CLOUDREACH  ·  ROOM %s  ·  HOSTILES %d  ·  %s" % [active_room_id.replace("_", " ").to_upper(), enemies.size(), "RUN" if sprint_active else "WALK"]
     _refresh_run_ui()
 
+## Brief card over the respawned run so a death never reads as a glitch teleport.
+func _show_death_screen() -> void:
+    var layer: Node = combat_touch_layer.get_parent() if is_instance_valid(combat_touch_layer) else null
+    if layer == null:
+        return
+    var previous := layer.get_node_or_null("DeathScreen")
+    if previous != null:
+        previous.free()
+    var screen := ColorRect.new()
+    screen.name = "DeathScreen"
+    screen.color = Color(0.08, 0.03, 0.05, 0.92)
+    screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    layer.add_child(screen)
+    var lines := [["THE RIFT PULLS YOU BACK", 16, Color("#e0554a"), -20.0],
+        ["CAMPAIGN LOST  ·  RETURNED TO THE ENTRANCE", 7, Color("#ede3c8"), 8.0]]
+    for line in lines:
+        var label := Label.new()
+        label.text = line[0]
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        label.add_theme_font_size_override("font_size", line[1])
+        _apply_text_contrast(label, line[2], 3)
+        label.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+        label.anchor_top = 0.5
+        label.anchor_bottom = 0.5
+        label.offset_top = line[3]
+        label.offset_bottom = float(line[3]) + 22.0
+        screen.add_child(label)
+    var fade := screen.create_tween()
+    fade.tween_interval(1.8)
+    fade.tween_property(screen, "modulate:a", 0.0, 0.7)
+    fade.tween_callback(screen.queue_free)
+
 func _reset_after_death() -> void:
     death_handled = true
+    _show_death_screen()
     run_model.call("die_and_reset_run")
     # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
     # The backup must go too, or the next launch would resurrect the dead run.
@@ -2243,6 +2277,7 @@ func fire_weapon() -> void:
         projectile.damage = damage
         projectile.speed = float(firearm.get("speed", 24.0))
         projectile.visual_id = current_firearm_id
+        projectile.splash_radius = float(firearm.get("splash_radius", 0.0))
         projectile.lifetime = float(firearm.get("projectile_lifetime", projectile.lifetime))
         add_child(projectile)
         projectile.global_position = player.global_position + Vector3(0, 1, 0) + projectile.direction * 0.7

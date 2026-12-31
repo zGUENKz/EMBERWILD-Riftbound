@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.18.3  
+**Current source baseline:** v0.19.0  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** `project.godot` → `scenes/main.tscn` → 3D Cloudreach roguelite  
 **Save schema:** v9 (`scripts/roguelite_run.gd::SAVE_VERSION`)  
@@ -16,7 +16,8 @@ This document describes the implementation present on `main`. The design brief i
 - SAFE is an optional side-room checkpoint, not a mandatory gate before the Guardian. The graph provides a direct Elite → Guardian route and seeded alternative approaches to SAFE. SAFE rest refreshes ordinary enemies and destructibles, rerolls stage supplies and relocates the roaming miniboss; the one-time miniboss Vigor reward remains claimed.
 - Defeating the Guardian opens the Rift Sanctum. The Sanctum is the central post-boss refuge and includes the Armory, Skill Sanctum, dedicated Keeper and Chronicle manual-save desk.
 - The player uses the production 3D orthographic 3/4 camera and the production mobile HUD. There is no standalone HUD preview/test sandbox in the production project.
-- Combat includes melee, firearms, six Vigors, dodge, enemy attack telegraphs, regular and ranged enemies, minibosses and the Guardian encounter.
+- Combat includes melee, firearms (RPG rockets deal splash damage), six Vigors, dodge, enemy attack telegraphs, regular and ranged enemies, minibosses and the Guardian encounter.
+- The HUD shows a named health bar for the Guardian and for a nearby roaming miniboss; death shows a short card before play resumes at the entrance.
 - The active campaign is offline-first. No account, backend, telemetry, advertising or runtime internet service is required.
 
 ## Code ownership map
@@ -100,7 +101,7 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 
 ## Next engineering sequence
 
-1. Play-test v0.18.3 on a physical Android device.
+1. Play-test v0.19.0 on a physical Android device.
 2. Investigate shutdown resource ownership/leaks and distinguish test-harness teardown from production lifecycle issues.
 3. Continue lifecycle-safe save/checkpoint validation, including Android process interruption and recovery.
 4. Formalize stage/zone transition contracts and progression data before expanding authored district content.

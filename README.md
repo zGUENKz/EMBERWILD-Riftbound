@@ -6,7 +6,7 @@ Explore unstable districts connected by Rifts, fight escalating encounters, asse
 
 ## Current build
 
-- **Version:** v0.18.3
+- **Version:** v0.19.0
 - **Engine:** Godot 4.8 Stable
 - **Renderer:** GL Compatibility
 - **Primary platform:** Android, landscape

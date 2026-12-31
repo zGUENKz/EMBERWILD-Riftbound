@@ -15,6 +15,10 @@ var source_enemy: Node3D
 
 var visual_id := ""
 
+## Rockets burst: the struck target takes full damage, neighbours a share.
+const SPLASH_SHARE := 0.6
+var splash_radius := 0.0
+
 func _ready() -> void:
     var kind := "enemy" if is_enemy_projectile else str(Vfx.BULLETS.get(visual_id, "pistol"))
     var sprite: Sprite3D = Vfx.make("bullet_" + kind, 1.5, true)
@@ -26,7 +30,7 @@ func _ready() -> void:
 
 func _impact(at: Vector3) -> void:
     var kind := "hurt" if is_enemy_projectile else str(Vfx.BULLETS.get(visual_id, "pistol"))
-    var width := 3.6 if kind == "rpg" else (2.4 if kind == "cannon" else 1.6)
+    var width := 5.0 if kind == "rpg" else (2.4 if kind == "cannon" else 1.6)
     Vfx.spawn(game, "impact_" + kind, at, width, 0.36)
 
 ## Solid level geometry stops bullets; characters are resolved by distance.
@@ -48,6 +52,9 @@ func _physics_process(delta: float) -> void:
         return
     lifetime -= delta
     if lifetime <= 0.0:
+        if splash_radius > 0.0:
+            _impact(global_position)
+            _burst(global_position)
         queue_free()
         return
     var previous_position := global_position
@@ -80,7 +87,9 @@ func _physics_process(delta: float) -> void:
             continue
         var distance_squared := _distance_squared_to_segment(enemy.global_position, previous_position, global_position)
         if distance_squared <= hit_radius * hit_radius:
-            _impact(enemy.global_position + Vector3(0, 1.0, 0))
+            var center: Vector3 = enemy.global_position
+            _impact(center + Vector3(0, 1.0, 0))
+            _burst(center, enemy)
             enemy.take_damage(damage)
             queue_free()
             return
@@ -95,11 +104,37 @@ func _physics_process(delta: float) -> void:
         if prop_offset.length() <= hit_radius + 0.22 and vertical_gap <= 1.1:
             _impact(global_position)
             prop.call("take_hit", 1)
+            _burst(global_position, null, prop)
             queue_free()
             return
     if not wall.is_empty():
         _impact(global_position)
+        # Step back off the surface so the wall itself does not shield the blast.
+        _burst(global_position - direction.normalized() * 0.15)
         queue_free()
+
+
+## Splash damage around a rocket. Falls off to half at the rim, never crosses walls.
+func _burst(center: Vector3, direct: Node3D = null, struck_prop: Node3D = null) -> void:
+    if splash_radius <= 0.0 or is_enemy_projectile:
+        return
+    var from := Vector3(center.x, 1.0, center.z)
+    for enemy in game.enemies.duplicate():
+        if not is_instance_valid(enemy) or enemy == direct or enemy == source_enemy:
+            continue
+        if is_possessed_projectile and float(enemy.get("possessed_time")) > 0.0:
+            continue
+        var to := Vector3(enemy.global_position.x, 1.0, enemy.global_position.z)
+        var reach := from.distance_to(to)
+        if reach > splash_radius or not _wall_hit(from, to).is_empty():
+            continue
+        enemy.take_damage(maxi(1, int(round(damage * SPLASH_SHARE * (1.0 - 0.5 * reach / splash_radius)))))
+    for prop in game.call("get_breakable_props").duplicate():
+        if not is_instance_valid(prop) or prop == struck_prop:
+            continue
+        var at := Vector3(prop.global_position.x, 1.0, prop.global_position.z)
+        if from.distance_to(at) <= splash_radius:
+            prop.call("take_hit", 1)
 
 
 func _distance_squared_to_segment(point: Vector3, segment_start: Vector3, segment_end: Vector3) -> float:

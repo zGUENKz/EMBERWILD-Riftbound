@@ -1525,6 +1525,36 @@ func _run() -> void:
                 possessed_bolt.call("_physics_process", 0.1)
                 _expect(int(rival_test_enemy.health) < 100, "Possessed ranged projectile damages another hostile")
                 _expect(int(visual_slice.get("player_health")) == player_health_before_possessed_shot, "Possessed ranged projectile does not damage the player")
+            live_enemies.clear()
+            var blast_targets: Array = []
+            for offset in [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(6.0, 0, 0)]:
+                var blast_enemy: CharacterBody3D = CharacterBody3D.new()
+                blast_enemy.set_script(load("res://scripts/enemy_3d.gd"))
+                blast_enemy.set("game", visual_slice)
+                blast_enemy.set("target", combat_player)
+                blast_enemy.position = combat_player.global_position + Vector3(0.0, 0.0, -9.0) + offset
+                blast_enemy.health = 200
+                visual_slice.add_child(blast_enemy)
+                blast_targets.append(blast_enemy)
+                live_enemies.append(blast_enemy)
+            var rocket: Variant = Node3D.new()
+            rocket.set_script(load("res://scripts/projectile_3d.gd"))
+            rocket.game = visual_slice
+            rocket.damage = 85
+            rocket.speed = 16.0
+            rocket.splash_radius = float(Arsenal.firearm_upgraded("rpg", 0).get("splash_radius", 0.0))
+            rocket.visual_id = "rpg"
+            rocket.direction = Vector3(0.0, 0.0, -1.0)
+            visual_slice.add_child(rocket)
+            rocket.global_position = blast_targets[0].global_position + Vector3(0.0, 1.0, 0.8)
+            rocket.call("_physics_process", 0.05)
+            _expect(int(blast_targets[0].health) == 115, "Rocket deals full damage to the enemy it strikes")
+            _expect(int(blast_targets[1].health) < 200 and int(blast_targets[1].health) > 115, "Rocket splash deals reduced damage to a neighbour")
+            _expect(int(blast_targets[2].health) == 200, "Rocket splash leaves enemies beyond its radius untouched")
+            _expect(int(blast_targets[0].peak_health) == 200, "Enemies remember full health for the guardian bar")
+            for blast_enemy in blast_targets:
+                live_enemies.erase(blast_enemy)
+                blast_enemy.queue_free()
             live_enemies.erase(ranged_test_enemy)
             live_enemies.erase(rival_test_enemy)
             rival_test_enemy.queue_free()

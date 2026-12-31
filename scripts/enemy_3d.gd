@@ -12,6 +12,8 @@ const RANGED_LOOKS := ["gunner", "radio"]
 var game: Variant
 var target: CharacterBody3D
 var health := 48
+## Highest health seen, for the guardian bar.
+var peak_health := 0
 var is_boss := false
 var is_miniboss := false
 var is_ranged := false
@@ -658,6 +660,7 @@ func _spawn_damage_feedback(amount: int) -> void:
 func take_damage(amount: int) -> void:
     if amount <= 0 or health <= 0 or not is_instance_valid(game):
         return
+    peak_health = maxi(peak_health, health)
     health -= amount
     flash_time = 0.14
     hit_reaction_time = 0.12

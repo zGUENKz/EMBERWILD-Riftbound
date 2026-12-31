@@ -21,6 +21,7 @@ func _draw() -> void:
         return
     _draw_minimap(Rect2(6, 6, 80, 60))
     _draw_area()
+    _draw_foe_bar()
     _draw_vitals()
     _draw_cooldowns()
 
@@ -74,6 +75,34 @@ func _draw_area() -> void:
     var hostiles: int = stage.get("enemies").size()
     var status := "%s · HOSTILES %d" % [room, hostiles] if hostiles > 0 else "CURRENCY %d · BANK %d" % [int(run_model.get("run_currency")), int(run_model.get("banked_currency"))]
     _text(Rect2(box.position.x + 4.0, 20.0, width - 8.0, 10.0), status, 6, Art.GUN)
+
+## The guardian (or a roaming miniboss) gets a named health bar under the area card.
+func foe_bar_target() -> Node3D:
+    var found: Node3D = null
+    for enemy in stage.get("enemies"):
+        if not is_instance_valid(enemy) or int(enemy.get("health")) <= 0:
+            continue
+        if bool(enemy.get("is_boss")):
+            return enemy
+        var player: Node3D = stage.get("player")
+        if bool(enemy.get("is_miniboss")) and is_instance_valid(player) and player.global_position.distance_to(enemy.global_position) <= 14.0:
+            found = enemy
+    return found
+
+func _draw_foe_bar() -> void:
+    var foe := foe_bar_target()
+    if foe == null:
+        return
+    var boss := bool(foe.get("is_boss"))
+    var health := int(foe.get("health"))
+    var full := maxi(health, int(foe.get("peak_health")))
+    var width := 190.0
+    var left := floorf((size.x - width) / 2.0)
+    _text(Rect2(left, 62.0, width, 10.0), "RIFT WARDEN" if boss else "ROAMING FOREMAN", 8, Color("#d7a5f0"), "title")
+    var bar := Rect2(left, 74.0, width, 6.0)
+    draw_rect(bar, Color(Art.METAL, 0.95))
+    draw_rect(Rect2(bar.position, Vector2(width * clampf(float(health) / maxf(1.0, float(full)), 0.0, 1.0), bar.size.y)), Art.HP)
+    draw_rect(bar, Art.BRASS, false, 0.75)
 
 ## Rooms, enemies and the player, turned to match the isometric camera.
 func _draw_minimap(box: Rect2) -> void:
