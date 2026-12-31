@@ -1,7 +1,6 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.18.2  
-**Baseline commit:** `dc5e312daf9dfcc39a18cb2094934a1cc0afde56`  
+**Current source baseline:** v0.18.3  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** `project.godot` → `scenes/main.tscn` → 3D Cloudreach roguelite  
 **Save schema:** v9 (`scripts/roguelite_run.gd::SAVE_VERSION`)  
@@ -94,14 +93,14 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 
 ### Known issues from the same validation logs
 
-1. **Physics query state error during environmental enemy spawn.** The smoke log reports `Can't change this state while flushing queries`, with the backtrace at `enemy_3d.gd:605` in `begin_environmental_spawn()`, called from `roguelite_stage_3d.gd` room-entry spawning. The collision-shape disabled state is changed during a physics query flush. The test process continued and the workflow still passed; this remains a real runtime warning/error to investigate.
+1. **Fixed in v0.18.3: physics query state error on room entry.** Room sensors now connect with `CONNECT_DEFERRED`, so encounters are spawned after the physics flush.
 2. **Shutdown resource leaks.** Android export validation logs report leaked renderer RIDs, Canvas/CanvasItem and ObjectDB instances at process exit. Their user-visible impact is not established.
 3. **Toolchain deprecations.** CI logs report Node.js 20 action compatibility/deprecation notices, setup-java v4 deprecation and Android SDK Manager CLI deprecation. These are maintenance warnings, not gameplay failures.
 4. **Save recovery warnings in negative test fixtures.** The smoke suite intentionally exercises corrupt/invalid primary and backup profiles, so corresponding rejection/recovery warnings in the test log are expected test output, not evidence that the normal profile is corrupt.
 
 ## Next engineering sequence
 
-1. Investigate and regression-test the environmental spawn physics-query error without changing spawn timing or collision behavior unintentionally.
+1. Play-test v0.18.3 on a physical Android device.
 2. Investigate shutdown resource ownership/leaks and distinguish test-harness teardown from production lifecycle issues.
 3. Continue lifecycle-safe save/checkpoint validation, including Android process interruption and recovery.
 4. Formalize stage/zone transition contracts and progression data before expanding authored district content.
@@ -111,5 +110,5 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 
 ## Repository hygiene
 
-- The standalone HUDTEST sandbox, its test harness/assets and its dedicated APK workflow have been removed from the active `main` tree.
+- The standalone HUDTEST sandbox, its test harness and its dedicated APK workflow have been removed. The HUD art helper and fonts it shared with the game now live in `scripts/hud_art.gd` and `assets/fonts/`.
 - The production HUD and the main Godot validation/Android APK workflows remain part of the game.

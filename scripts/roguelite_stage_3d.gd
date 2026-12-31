@@ -16,7 +16,7 @@ const ROOM_TINTS := StageData.ROOM_TINTS
 const MapTheme = preload("res://scripts/map_theme.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 const GameHud = preload("res://scripts/game_hud.gd")
-const HudArt = preload("res://ui_sandbox/hud/hud_art.gd")
+const HudArt = preload("res://scripts/hud_art.gd")
 const SetDressing = preload("res://scripts/set_dressing.gd")
 ## Hostiles never come closer than this to the middle of the merchant room.
 const SANCTUARY_RADIUS := 9.6
@@ -450,6 +450,8 @@ func _populate_procedural_room_cover() -> void:
             placed_offsets.append(offset)
             var cover_tint: Color = ROOM_TINTS[room_id].darkened(0.18 + room_rng.randf_range(0.0, 0.12))
             _box("Procedural cover %s %d" % [room_id, cover_index], center + offset, size, cover_tint, true)
+            _hide_last_box()
+            SetDressing.cargo_cover(world_root, center + Vector3(offset.x, offset.y - size.y * 0.5, offset.z), size, room_id.length() + cover_index)
 
 func _populate_stage_loot() -> void:
     stage_container_records.clear()
@@ -522,18 +524,28 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
         _build_merchant_stall(center)
     elif room_id == "west_gallery":
         _box("Gallery stained glass", center + Vector3(0, 2.2, -8.7), Vector3(5.0, 4.0, 0.25), Color("#c9a76b"), false)
+        _hide_last_box()
+        SetDressing.gallery_window(world_root, center + Vector3(0, 0, -8.7))
         _box("Gallery display plinth", center + Vector3(0, 0.8, 0), Vector3(3.2, 1.6, 2.4), Color("#8f7958"), true)
+        _hide_last_box()
+        SetDressing.display_case(world_root, center, Vector3(3.2, 1.6, 2.4))
     elif room_id == "east_foundry":
         _box("Foundry pressure tank", center + Vector3(0, 2.1, -5.8), Vector3(3.8, 4.2, 3.8), Color("#345b5d"), true)
+        _hide_last_box()
+        SetDressing.pressure_tank(world_root, center + Vector3(0, 0, -5.8))
         _box("Foundry copper pipe", center + Vector3(-6.5, 2.8, 0), Vector3(0.5, 0.5, 12), Color("#b47b47"), false)
+        _hide_last_box()
+        SetDressing.pipe_run(world_root, center + Vector3(-6.5, 0, 0), 12.0)
     elif room_id == "checkpoint":
         _box("Checkpoint sanctuary plinth", center + Vector3(0, 0.65, 0), Vector3(4.0, 1.3, 4.0), Color("#b18b55"), true)
+        _hide_last_box()
         _box("Checkpoint beacon", center + Vector3(0, 3.2, 0), Vector3(0.65, 5.2, 0.65), Color("#e6d0a2"), false)
+        _hide_last_box()
+        SetDressing.rest_beacon(world_root, center)
     elif room_id == "guardian":
         _box("Guardian altar", center + Vector3(0, 0.55, -5.5), Vector3(6.0, 1.1, 3.2), Color("#57435f"), true)
         # The altar block stays as collision; the set piece is what is seen.
-        var altar_block := world_root.get_child(world_root.get_child_count() - 1).get_child(0) as MeshInstance3D
-        altar_block.visible = false
+        _hide_last_box()
         SetDressing.rift_altar(world_root, center + Vector3(0, 0, -5.5))
     elif room_id == "rift_sanctum":
         _box("Sanctum dais", center + Vector3(0, 0.45, -2.0), Vector3(7.0, 0.9, 6.0), Color("#51415f"), true)
@@ -541,8 +553,17 @@ func _room_landmark(room_id: String, center: Vector3) -> void:
         _box("Skill altar core", center + Vector3(0, 2.0, -5.65), Vector3(0.42, 0.42, 0.42), Color("#d9a8ff"), false)
     elif room_id == "elite":
         _box("Elite arena dais", center + Vector3(0, 0.4, 0), Vector3(5.0, 0.8, 5.0), Color("#88745e"), true)
+        _hide_last_box()
+        SetDressing.arena_dais(world_root, center, Vector3(5.0, 0.8, 5.0))
     else:
         _box("District monument", center + Vector3(0, 1.7, -6.0), Vector3(2.0, 3.4, 0.7), tint.darkened(0.25), true)
+        _hide_last_box()
+        SetDressing.monument(world_root, center + Vector3(0, 0, -6.0), tint.lightened(0.35))
+
+## Blockout boxes keep their collision; a set piece is what is seen.
+func _hide_last_box() -> void:
+    var holder := world_root.get_child(world_root.get_child_count() - 1)
+    (holder.get_child(0) as MeshInstance3D).visible = false
 
 func _build_enemies() -> void:
     # Rooms spawn encounters only when entered; the entrance is a safe staging area.
@@ -662,7 +683,8 @@ func _build_room_gates() -> void:
         shape.size = Vector3(maxf(16.0, room_size.x - 3.0), 3.0, maxf(16.0, room_size.y - 3.0))
         collision.shape = shape
         zone.add_child(collision)
-        zone.body_entered.connect(_on_region_body_entered.bind(room_id))
+        # Deferred: room entry spawns bodies, which is illegal while physics is flushing queries.
+        zone.body_entered.connect(_on_region_body_entered.bind(room_id), CONNECT_DEFERRED)
         world_root.add_child(zone)
         room_gate_areas.append(zone)
 

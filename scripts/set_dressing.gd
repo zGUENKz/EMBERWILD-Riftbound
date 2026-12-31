@@ -3,7 +3,7 @@ extends RefCounted
 ## Every piece stands on y = 0 and faces +Z (towards the camera). Visual only:
 ## callers add collision where the player must be stopped.
 
-const HudArt = preload("res://ui_sandbox/hud/hud_art.gd")
+const HudArt = preload("res://scripts/hud_art.gd")
 
 const BRASS_DARK := Color("#7a5a2e")
 const CREAM := Color("#f4d69c")
@@ -243,6 +243,116 @@ static func bookshelf(parent: Node3D, at: Vector3, goods: bool = false) -> void:
     box(parent, at + Vector3(0, 3.1, 0), Vector3(2.75, 0.2, 0.68), surface("brass"))
 
 ## The Wayfarer's travelling stall: awning, wares, lanterns and pack crates.
+## Freight stacked to fill a cover block; the block itself stays as collision.
+static func cargo_cover(parent: Node3D, at: Vector3, size: Vector3, variant: int) -> void:
+    var group := _group(parent, "CargoCover", at)
+    var unit := minf(size.y, size.z)
+    var count := maxi(1, int(round(size.x / unit)))
+    var step := size.x / count
+    for i in count:
+        var x := -size.x * 0.5 + step * (i + 0.5)
+        if (i + variant) % 3 == 2:
+            for side in [-0.24, 0.24]:
+                cyl(group, Vector3(x, size.y * 0.42, side * size.z), step * 0.34, size.y * 0.84, surface("wood", Color(0.9, 0.8, 0.7), 1.2))
+                for band in [0.18, 0.66]:
+                    cyl(group, Vector3(x, size.y * band, side * size.z), step * 0.36, 0.08, surface("brass"))
+        else:
+            var height := size.y * (1.0 if (i + variant) % 2 == 0 else 0.82)
+            box(group, Vector3(x, height * 0.5, 0), Vector3(step - 0.08, height, size.z), surface("wood", Color.WHITE, 1.2))
+            box(group, Vector3(x, height + 0.04, 0), Vector3(step - 0.02, 0.09, size.z + 0.06), surface("brass"))
+            box(group, Vector3(x, height * 0.5, size.z * 0.5 + 0.02), Vector3(0.14, height, 0.05), surface("brass"))
+
+## Stone pedestal with a brass winged figure and a tinted beacon.
+static func monument(parent: Node3D, at: Vector3, accent: Color) -> void:
+    var group := _group(parent, "Monument", at)
+    var stone := surface("steel", Color(0.72, 0.72, 0.74), 2.0)
+    box(group, Vector3(0, 0.2, 0), Vector3(2.3, 0.4, 1.1), stone)
+    box(group, Vector3(0, 0.75, 0), Vector3(1.7, 0.7, 0.75), stone)
+    box(group, Vector3(0, 1.14, 0), Vector3(1.95, 0.1, 0.95), surface("brass"))
+    cyl(group, Vector3(0, 1.95, 0), 0.42, 1.5, surface("brass"), 0.14)
+    ball(group, Vector3(0, 2.92, 0), 0.24, surface("brass"))
+    for side in [-1.0, 1.0]:
+        for feather in 3:
+            box(group, Vector3(side * (0.42 + feather * 0.2), 2.45 + feather * 0.16, -0.05), Vector3(0.14, 0.95 - feather * 0.16, 0.08), surface("brass"), Vector3(0, 0, -side * 0.55))
+    ball(group, Vector3(0, 3.38, 0), 0.13, flat(accent, 1.4))
+    lamp(group, Vector3(0, 3.3, 0.7), accent, 0.9, 5.0)
+
+static func gallery_window(parent: Node3D, at: Vector3) -> void:
+    var group := _group(parent, "GalleryWindow", at)
+    var panes := [Color("#d79a3e"), Color("#2f8f8a"), Color("#e9d6a0"), Color("#2f8f8a"), Color("#d79a3e")]
+    for i in 5:
+        var x := (i - 2) * 0.96
+        var height := 3.9 - absf(i - 2) * 0.55
+        box(group, Vector3(x, height * 0.5 + 0.2, 0), Vector3(0.82, height, 0.12), flat(panes[i], 0.55))
+        box(group, Vector3(x, height + 0.28, 0.04), Vector3(0.98, 0.16, 0.2), surface("brass"))
+        for bar in [0.35, 0.68]:
+            box(group, Vector3(x, height * bar, 0.09), Vector3(0.82, 0.07, 0.05), surface("brass"))
+    for i in 6:
+        box(group, Vector3((i - 2.5) * 0.96, 2.0, 0.06), Vector3(0.14, 4.0 - absf(i - 2.5) * 0.45, 0.2), surface("brass"))
+    lamp(group, Vector3(0, 2.4, 1.2), Color("#ffd58a"), 0.9, 6.0)
+
+## Exhibit case on a plinth of the given footprint.
+static func display_case(parent: Node3D, at: Vector3, size: Vector3) -> void:
+    var group := _group(parent, "DisplayCase", at)
+    box(group, Vector3(0, 0.45, 0), Vector3(size.x, 0.9, size.z), surface("wood", Color.WHITE, 1.2))
+    box(group, Vector3(0, 0.95, 0), Vector3(size.x + 0.12, 0.12, size.z + 0.12), surface("brass"))
+    for x in [-1.0, 1.0]:
+        for z in [-1.0, 1.0]:
+            box(group, Vector3(x * (size.x * 0.5 - 0.08), 1.45, z * (size.z * 0.5 - 0.08)), Vector3(0.09, 0.95, 0.09), surface("brass"))
+    box(group, Vector3(0, 1.95, 0), Vector3(size.x, 0.1, size.z), surface("brass"))
+    cyl(group, Vector3(0, 1.2, 0), 0.34, 0.4, surface("steel", Color(0.8, 0.75, 0.68)), 0.2)
+    ball(group, Vector3(0, 1.62, 0), 0.24, flat(Color("#7ff0dc"), 1.2))
+    lamp(group, Vector3(0, 2.3, 0.4), Color("#7ff0dc"), 0.7, 4.0)
+
+static func pressure_tank(parent: Node3D, at: Vector3) -> void:
+    var group := _group(parent, "PressureTank", at)
+    var iron := surface("brass", Color(0.45, 0.62, 0.64), 1.6)
+    cyl(group, Vector3(0, 2.05, 0), 1.75, 3.5, iron)
+    cyl(group, Vector3(0, 4.05, 0), 1.75, 0.55, iron, 0.55)
+    for y in [0.35, 1.55, 2.75, 3.75]:
+        cyl(group, Vector3(0, y, 0), 1.85, 0.14, surface("brass"))
+    cyl(group, Vector3(0, 4.55, 0), 0.22, 0.6, surface("brass"))
+    cyl(group, Vector3(0, 2.2, 1.78), 0.46, 0.1, surface("brass"), -1.0, Vector3(PI / 2, 0, 0))
+    cyl(group, Vector3(0, 2.2, 1.85), 0.34, 0.05, flat(CREAM, 0.3), -1.0, Vector3(PI / 2, 0, 0))
+    box(group, Vector3(0.08, 2.28, 1.9), Vector3(0.05, 0.34, 0.03), flat(INK), Vector3(0, 0, -0.7))
+    box(group, Vector3(0, 0.85, 1.74), Vector3(0.9, 0.3, 0.08), flat(Color("#ff8a3c"), 1.0))
+    lamp(group, Vector3(0, 1.0, 2.6), Color("#ff8a3c"), 0.9, 5.0)
+
+## Raised pipe run along Z on brackets.
+static func pipe_run(parent: Node3D, at: Vector3, length: float) -> void:
+    var group := _group(parent, "PipeRun", at)
+    var turn := Vector3(PI / 2, 0, 0)
+    cyl(group, Vector3(0, 2.8, 0), 0.26, length, surface("brass", Color(1.0, 0.72, 0.52)), -1.0, turn)
+    var segments := int(length / 3.0)
+    for i in segments + 1:
+        var z := -length * 0.5 + i * length / segments
+        cyl(group, Vector3(0, 2.8, z), 0.34, 0.2, surface("brass"), -1.0, turn)
+        cyl(group, Vector3(0, 1.4, z), 0.09, 2.8, flat(INK))
+
+## Low octagonal stage under the elite encounter; the collision block stays hidden.
+static func arena_dais(parent: Node3D, at: Vector3, size: Vector3) -> void:
+    var group := _group(parent, "ArenaDais", at)
+    box(group, Vector3(0, size.y * 0.5, 0), size, surface("steel", Color(0.66, 0.62, 0.6), 2.0))
+    box(group, Vector3(0, size.y + 0.02, 0), Vector3(size.x - 0.5, 0.04, size.z - 0.5), surface("brass"))
+    box(group, Vector3(0, size.y + 0.04, 0), Vector3(size.x - 0.8, 0.04, size.z - 0.8), surface("steel", Color(0.5, 0.45, 0.5), 2.0))
+    box(group, Vector3(0, size.y + 0.07, 0), Vector3(1.7, 0.03, 1.7), surface("brass"), Vector3(0, PI / 4, 0))
+    for x in [-1.0, 1.0]:
+        for z in [-1.0, 1.0]:
+            box(group, Vector3(x * size.x * 0.5, size.y * 0.5 + 0.06, z * size.z * 0.5), Vector3(0.34, size.y + 0.12, 0.34), surface("brass"))
+
+## The SAFE brazier: a stepped plinth holding the rest flame.
+static func rest_beacon(parent: Node3D, at: Vector3) -> void:
+    var group := _group(parent, "RestBeacon", at)
+    var stone := surface("steel", Color(0.78, 0.74, 0.68), 2.0)
+    box(group, Vector3(0, 0.35, 0), Vector3(4.0, 0.7, 4.0), stone)
+    box(group, Vector3(0, 0.74, 0), Vector3(3.3, 0.1, 3.3), surface("brass"))
+    box(group, Vector3(0, 1.05, 0), Vector3(2.6, 0.55, 2.6), stone)
+    cyl(group, Vector3(0, 1.95, 0), 0.24, 1.25, surface("brass"))
+    cyl(group, Vector3(0, 2.75, 0), 0.4, 0.4, surface("brass"), 0.95)
+    cyl(group, Vector3(0, 3.5, 0), 0.55, 1.1, flat(Color("#ffb04a"), 1.6), 0.02)
+    cyl(group, Vector3(0, 3.3, 0), 0.3, 0.7, flat(Color("#fff0b8"), 2.0), 0.02)
+    lamp(group, Vector3(0, 3.7, 0.5), Color("#ffc066"), 1.8, 9.0)
+
 static func merchant_stall(stall: Node3D) -> void:
     var wood := surface("wood")
     var brass := surface("brass")

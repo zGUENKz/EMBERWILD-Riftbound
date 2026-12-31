@@ -6,7 +6,7 @@ Explore unstable districts connected by Rifts, fight escalating encounters, asse
 
 ## Current build
 
-- **Version:** v0.18.2
+- **Version:** v0.18.3
 - **Engine:** Godot 4.8 Stable
 - **Renderer:** GL Compatibility
 - **Primary platform:** Android, landscape
@@ -79,7 +79,7 @@ GitHub Actions on `main` run:
 
 The latest inspected v0.18.2 push validation and Android APK build both completed successfully. The smoke-test log contains 541 PASS entries. CI success does not replace visual QA or device playtesting. See [GitHub Actions](https://github.com/zGUENKz/EMBERWILD-Riftbound/actions) and [GitHub Releases](https://github.com/zGUENKz/EMBERWILD-Riftbound/releases) for build artifacts and tagged releases.
 
-Known validation findings are tracked in [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md), including a physics-query state error during environmental enemy spawning and shutdown resource-leak warnings.
+Known validation findings are tracked in [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md), including shutdown resource-leak warnings.
 
 ## Authoring tools
 

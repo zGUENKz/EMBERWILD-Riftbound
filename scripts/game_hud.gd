@@ -2,7 +2,7 @@ extends Control
 ## Art Deco HUD overlay: vitals, ammo, area, minimap and cooldown readouts.
 ## Draw-only; every touch control stays owned by the stage.
 
-const Art = preload("res://ui_sandbox/hud/hud_art.gd")
+const Art = preload("res://scripts/hud_art.gd")
 
 var stage: Node
 

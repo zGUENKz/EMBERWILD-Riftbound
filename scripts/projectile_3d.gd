@@ -56,6 +56,11 @@ func _physics_process(delta: float) -> void:
     if not wall.is_empty():
         global_position = wall["position"]
     if is_enemy_projectile:
+        # The shop ward also stops shots fired into it from outside.
+        if game.has_method("outside_sanctuary") and game.call("outside_sanctuary", global_position) != global_position:
+            _impact(global_position)
+            queue_free()
+            return
         var player: CharacterBody3D = game.get("player")
         if is_instance_valid(player):
             var distance_squared := _distance_squared_to_segment(player.global_position, previous_position, global_position)

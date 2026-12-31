@@ -849,6 +849,20 @@ func _run() -> void:
         _expect(int(model.call("get_room_encounter_count", merchant_id)) == 0, "No hostiles ever spawn in the Wayfarer's room")
         var intruder_at: Vector3 = roguelite.call("outside_sanctuary", merchant_position)
         _expect(Vector2(intruder_at.x, intruder_at.z).distance_to(Vector2(roguelite.get("room_centers")[merchant_id].x, roguelite.get("room_centers")[merchant_id].z)) >= 9.5, "Chasing hostiles are held outside the shop sanctuary")
+        var ward_shot := Node3D.new()
+        ward_shot.set_script(load("res://scripts/projectile_3d.gd"))
+        ward_shot.set("game", roguelite)
+        ward_shot.set("is_enemy_projectile", true)
+        ward_shot.set("speed", 0.0)
+        roguelite.add_child(ward_shot)
+        ward_shot.global_position = roguelite.get("room_centers")[merchant_id] + Vector3(2.0, 1.0, 0.0)
+        ward_shot.call("_physics_process", 0.016)
+        _expect(ward_shot.is_queued_for_deletion(), "Enemy shots are stopped by the shop ward")
+        for gate_zone in roguelite.get("room_gate_areas"):
+            var deferred := true
+            for link in gate_zone.get_signal_connection_list("body_entered"):
+                deferred = deferred and bool(int(link["flags"]) & CONNECT_DEFERRED)
+            _expect(deferred, "Room entry runs outside the physics query flush")
         roguelite.call("_update_interaction_target")
         _expect(roguelite.get("interact_button").visible and not roguelite.get("shop_brass_button").visible, "Merchant prompts interaction without opening the shop automatically")
         roguelite.call("_interact")
