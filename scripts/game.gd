@@ -6,6 +6,8 @@ const PickupScript = preload("res://scripts/pickup.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const AudioManager = preload("res://scripts/audio_manager.gd")
 const VisualWorld = preload("res://scripts/visual_world.gd")
+const LoadingScreen = preload("res://scripts/loading_screen.gd")
+const HudArt = preload("res://scripts/hud_art.gd")
 const TouchPad = preload("res://scripts/touch_action_pad.gd")
 const RogueliteRun = preload("res://scripts/roguelite_run.gd")
 const RogueliteProfileStore = preload("res://scripts/roguelite_save_store.gd")
@@ -246,101 +248,55 @@ func _build_title_menu() -> void:
     menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     menu_layer.add_child(menu_root)
 
-    var backdrop := Control.new()
+    var backdrop := TextureRect.new()
+    backdrop.name = "TitleArt"
+    backdrop.texture = load("res://assets/brand/title_art.png")
+    backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    backdrop.set_script(load("res://scripts/title_backdrop.gd"))
     menu_root.add_child(backdrop)
 
-    # Left-side title treatment: cinematic hierarchy with generous breathing room.
-    var eyebrow := Label.new()
-    eyebrow.text = "A WORLD BETWEEN WORLDS"
-    eyebrow.position = Vector2(30, 48)
-    eyebrow.size = Vector2(220, 18)
-    eyebrow.add_theme_font_size_override("font_size", 9)
-    eyebrow.add_theme_color_override("font_color", Color("#b9c7b8"))
-    menu_root.add_child(eyebrow)
+    _title_label("EMBERWILD", "title", 38, Color("#d9b36a"), Vector2(20, 10))
+    _title_label("R I F T B O U N D", "bold", 11, Color("#ede3c8"), Vector2(24, 56))
 
-    var title := Label.new()
-    title.text = "EMBER\nWILD"
-    title.position = Vector2(26, 70)
-    title.size = Vector2(225, 108)
-    title.add_theme_font_size_override("font_size", 46)
-    title.add_theme_color_override("font_color", Color("#f2dfb4"))
-    title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.65))
-    title.add_theme_constant_override("shadow_offset_x", 2)
-    title.add_theme_constant_override("shadow_offset_y", 3)
-    menu_root.add_child(title)
-
-    var subtitle := Label.new()
-    subtitle.text = "R I F T B O U N D"
-    subtitle.position = Vector2(31, 174)
-    subtitle.size = Vector2(220, 20)
-    subtitle.add_theme_font_size_override("font_size", 12)
-    subtitle.add_theme_color_override("font_color", Color("#d0a96c"))
-    menu_root.add_child(subtitle)
-
-    var lore := Label.new()
-    lore.text = "THE CITY ABOVE WAS BUILT\nTO FORGET WHAT LIES BELOW."
-    lore.position = Vector2(32, 207)
-    lore.size = Vector2(215, 34)
-    lore.add_theme_font_size_override("font_size", 9)
-    lore.add_theme_color_override("font_color", Color("#c0c9bd"))
-    menu_root.add_child(lore)
-
-    # Compact Art Deco navigation card on the right.
+    # Menu column on the right, clear of both figures in the key art.
     var panel := Panel.new()
-    panel.position = Vector2(275, 24)
-    panel.size = Vector2(175, 220)
+    panel.anchor_left = 1.0
+    panel.anchor_right = 1.0
+    panel.offset_left = -112.0
+    panel.offset_right = -8.0
+    panel.offset_top = 88.0
+    panel.offset_bottom = 262.0
+    panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
     title_menu_panel = panel
+    menu_root.add_child(panel)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("#0c2029")
-    panel_style.bg_color.a = 0.94
+    panel_style.bg_color.a = 0.96
     panel_style.border_color = Color("#c49a5b")
     panel_style.set_border_width_all(2)
     panel_style.set_corner_radius_all(2)
     panel_style.shadow_color = Color(0, 0, 0, 0.45)
     panel_style.shadow_size = 12
-    panel.add_theme_stylebox_override("panel", panel_style)
-    menu_root.add_child(panel)
 
-    var menu_heading := Label.new()
-    menu_heading.text = "EXPEDITION"
-    menu_heading.position = Vector2(0, 8)
-    menu_heading.size = Vector2(175, 20)
-    menu_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    menu_heading.add_theme_font_size_override("font_size", 10)
-    menu_heading.add_theme_color_override("font_color", Color("#d9bd87"))
-    panel.add_child(menu_heading)
-
-    menu_start_button = _button(panel, "NEW GAME", Vector2(17, 38), Vector2(141, 28))
-    menu_start_button.add_theme_font_size_override("font_size", 10)
-    menu_start_button.pressed.connect(_request_new_game)
-    continue_button = _button(panel, "CONTINUE", Vector2(17, 70), Vector2(141, 28))
+    continue_button = _button(panel, "CONTINUE", Vector2(4, 0), Vector2(96, 28))
     continue_button.pressed.connect(_continue_game)
     continue_button.visible = _has_valid_continue_save()
-    var settings := _button(panel, "SETTINGS", Vector2(17, 102), Vector2(141, 28))
+    var top := 34.0 if continue_button.visible else 0.0
+    menu_start_button = _button(panel, "NEW GAME", Vector2(4, top), Vector2(96, 28))
+    menu_start_button.pressed.connect(_request_new_game)
+    var settings := _button(panel, "SETTINGS", Vector2(4, top + 34.0), Vector2(96, 28))
     settings.pressed.connect(_open_settings)
-    var controls := _button(panel, "CONTROLS", Vector2(17, 134), Vector2(141, 28))
+    var controls := _button(panel, "CONTROLS", Vector2(4, top + 68.0), Vector2(96, 28))
     controls.pressed.connect(_open_title_controls)
-    var exit_game := _button(panel, "EXIT GAME", Vector2(17, 166), Vector2(141, 28))
+    var exit_game := _button(panel, "EXIT GAME", Vector2(4, top + 102.0), Vector2(96, 28))
     exit_game.pressed.connect(_request_title_exit)
+    for entry: Button in [continue_button, menu_start_button, settings, controls, exit_game]:
+        _style_title_button(entry, entry == (continue_button if continue_button.visible else menu_start_button))
 
-    var offline := Label.new()
-    offline.text = "OFFLINE  •  SINGLE PLAYER"
-    offline.position = Vector2(0, 197)
-    offline.size = Vector2(175, 16)
-    offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    offline.add_theme_font_size_override("font_size", 8)
-    offline.add_theme_color_override("font_color", Color("#8fa79d"))
-    panel.add_child(offline)
-
-    var version_label := Label.new()
-    version_label.text = "CLOUDREACH  /  THE FIRST DESCENT"
-    version_label.position = Vector2(30, 249)
-    version_label.size = Vector2(420, 12)
-    version_label.add_theme_font_size_override("font_size", 8)
-    version_label.add_theme_color_override("font_color", Color("#81968e"))
-    menu_root.add_child(version_label)
+    var version_label := _title_label("OFFLINE  ·  SINGLE PLAYER", "body", 7, Color("#8d99a3"), Vector2(20, 254))
+    version_label.name = "OfflineNote"
 
     settings_panel = Panel.new()
     settings_panel.position = Vector2(275, 50)
@@ -419,8 +375,42 @@ func _build_title_menu() -> void:
     exit_cancel.pressed.connect(_cancel_title_exit)
     title_exit_panel.visible = false
 
-func _open_3d_preview() -> void:
-    get_tree().change_scene_to_file("res://scenes/roguelite_stage_3d.tscn")
+func _title_label(value: String, kind: String, size: int, color: Color, at: Vector2) -> Label:
+    var label := Label.new()
+    label.text = value
+    label.position = at
+    label.add_theme_font_override("font", HudArt.font(kind))
+    label.add_theme_font_size_override("font_size", size)
+    label.add_theme_color_override("font_color", color)
+    label.add_theme_color_override("font_outline_color", HudArt.INK)
+    label.add_theme_constant_override("outline_size", 3)
+    menu_root.add_child(label)
+    return label
+
+func _style_title_button(button: Button, primary: bool) -> void:
+    for state in ["normal", "hover", "pressed", "focus"]:
+        var box := StyleBoxFlat.new()
+        var gold: bool = primary != (state == "pressed")
+        box.bg_color = Color("#b8893e") if gold else Color("#1b2a42", 0.94)
+        box.border_color = Color("#d9b36a") if gold else Color("#b8893e")
+        box.set_border_width_all(1)
+        box.set_corner_radius_all(5)
+        box.corner_detail = 1
+        if state == "focus":
+            box.draw_center = false
+        button.add_theme_stylebox_override(state, box)
+    var ink := HudArt.INK if primary else Color("#ede3c8")
+    for slot in ["font_color", "font_hover_color", "font_focus_color"]:
+        button.add_theme_color_override(slot, ink)
+    button.add_theme_color_override("font_pressed_color", Color("#ede3c8") if primary else HudArt.INK)
+    button.add_theme_font_override("font", HudArt.font("bold"))
+
+func _open_3d_preview(district: int = 0) -> void:
+    if get_tree().root.has_node("LoadingScreen"):
+        return
+    var loading := LoadingScreen.new()
+    loading.setup(district, "res://scenes/roguelite_stage_3d.tscn")
+    get_tree().root.add_child(loading)
 
 func _enter_game() -> void:
     game_started = true
@@ -463,7 +453,10 @@ func _start_new_game() -> void:
 
 func _continue_game() -> void:
     if _has_valid_continue_save():
-        _open_3d_preview()
+        var profile: Dictionary = RogueliteProfileStore.load_profile(ROGUELITE_PROFILE_PATH, RogueliteRun.SAVE_VERSION)
+        var saved_run: RefCounted = RogueliteRun.new()
+        saved_run.call("load_checkpoint_data", profile)
+        _open_3d_preview(int(saved_run.get("stage_index")))
     else:
         continue_button.visible = false
 

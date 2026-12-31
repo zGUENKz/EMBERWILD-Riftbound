@@ -1,6 +1,6 @@
 # EMBERWILD: Riftbound — Project Status & Code Ownership
 
-**Current source baseline:** v0.19.2  
+**Current source baseline:** v0.20.0  
 **Engine:** Godot 4.8 Stable · GL Compatibility · Android landscape  
 **Active entry path:** `project.godot` → `scenes/main.tscn` → 3D Cloudreach roguelite  
 **Save schema:** v9 (`scripts/roguelite_run.gd::SAVE_VERSION`)  
@@ -63,6 +63,7 @@ This document describes the implementation present on `main`. The design brief i
 ## Menu, pause and save contract
 
 - Title screen exposes NEW GAME, validated CONTINUE, SETTINGS, CONTROLS and EXIT GAME.
+- The title screen uses the key art, a loading card names the district while a run loads, and the app icon and boot splash live in `assets/brand/`.
 - In-run Pause exposes RESUME, SETTINGS, CONTROLS, RETURN TO TITLE and EXIT GAME.
 - Escape and Android Back open Pause. Application-background notifications pause the live run and leave it paused until Resume.
 - Pause UI and its input bridge continue processing while gameplay is paused; player, enemies, projectiles, timers and cooldowns are expected to freeze together.
@@ -102,7 +103,7 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 
 ## Next engineering sequence
 
-1. Play-test v0.19.2 on a physical Android device.
+1. Play-test v0.20.0 on a physical Android device.
 2. Investigate shutdown resource ownership/leaks and distinguish test-harness teardown from production lifecycle issues.
 3. Continue lifecycle-safe save/checkpoint validation, including Android process interruption and recovery.
 4. Formalize stage/zone transition contracts and progression data before expanding authored district content.

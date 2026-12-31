@@ -41,7 +41,7 @@ func _run() -> void:
         "res://scripts/touch_action_pad.gd",
         "res://scripts/pause_input.gd",
         "res://scripts/ldtk_layout_loader.gd",
-        "res://scripts/title_backdrop.gd",
+        "res://scripts/loading_screen.gd",
         "res://scripts/enemy_3d.gd",
         "res://scripts/projectile_3d.gd",
         "res://scripts/loadout_art.gd",
@@ -513,6 +513,8 @@ func _run() -> void:
         _expect(launcher.get("title_exit_panel").visible, "Title Exit Game requires explicit confirmation")
         launcher.call("_cancel_title_exit")
         _expect(launcher.get("title_menu_panel").visible, "Cancelling title exit restores the main title menu")
+        for brand_path in [ProjectSettings.get_setting("application/config/icon"), ProjectSettings.get_setting("application/boot_splash/image"), "res://assets/brand/title_art.png", "res://assets/brand/loading_cloudreach.png", "res://assets/brand/loading_gilded.png", "res://assets/brand/loading_undertow.png", "res://assets/brand/loading_riftscar.png"]:
+            _expect(ResourceLoader.exists(str(brand_path)), "Brand art exists: " + str(brand_path))
         launcher.free()
         await process_frame
 
