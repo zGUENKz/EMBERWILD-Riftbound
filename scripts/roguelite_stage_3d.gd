@@ -22,6 +22,7 @@ const SetDressing = preload("res://scripts/set_dressing.gd")
 const SANCTUARY_RADIUS := 9.6
 const HUD_TEXT_COLOR := Color("#F7FBFF")
 const HUD_ACCENT_COLOR := Color("#A9F0E7")
+const SwapCard = preload("res://scripts/swap_card.gd")
 const HUD_NOTICE_COLOR := Color("#FFD98B")
 const HUD_TEXT_OUTLINE := Color("#07151D")
 
@@ -1107,6 +1108,13 @@ func _build_roguelite_ui() -> void:
     vigor_cycle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
     vigor_cycle_button.button_down.connect(_on_vigor_cycle_button_down)
     vigor_cycle_button.button_up.connect(_on_vigor_cycle_button_up)
+    # The card draws the face; the caption stays as the button's accessible state.
+    for pair in [[firearm_cycle_button, "firearm"], [vigor_cycle_button, "vigor"]]:
+        var cycle: Button = pair[0]
+        cycle.clip_text = true
+        for slot in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color", "font_hover_pressed_color", "font_outline_color"]:
+            cycle.add_theme_color_override(slot, Color.TRANSPARENT)
+        cycle.add_child(SwapCard.new(self, str(pair[1])))
     firearm_hold_timer = Timer.new()
     firearm_hold_timer.name = "FirearmPickupHoldTimer"
     firearm_hold_timer.one_shot = true
@@ -1171,9 +1179,9 @@ func _layout_mobile_action_controls() -> void:
                 touch_label.visible = true
     # Compact utility controls stacked in the upper-right corner.
     var switches := [
-        [reload_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 178.0, 56.0, 21.0)],
-        [firearm_cycle_button, Rect2(viewport_size.x - 118.0, viewport_size.y - 152.0, 56.0, 28.0)],
-        [vigor_cycle_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 152.0, 56.0, 28.0)]
+        [reload_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 188.0, 56.0, 21.0)],
+        [firearm_cycle_button, Rect2(viewport_size.x - 122.0, viewport_size.y - 164.0, 60.0, 44.0)],
+        [vigor_cycle_button, Rect2(viewport_size.x - 60.0, viewport_size.y - 164.0, 58.0, 44.0)]
     ]
     for entry in switches:
         var control: Button = entry[0]

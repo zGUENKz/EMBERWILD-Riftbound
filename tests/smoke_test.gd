@@ -44,7 +44,12 @@ func _run() -> void:
         "res://scripts/title_backdrop.gd",
         "res://scripts/enemy_3d.gd",
         "res://scripts/projectile_3d.gd",
+        "res://scripts/loadout_art.gd",
+        "res://scripts/swap_card.gd",
     ]
+    var art := load("res://scripts/loadout_art.gd")
+    for loadout_id: String in Arsenal.FIREARMS.keys() + Arsenal.VIGORS.keys():
+        _expect(art.icon(loadout_id) != null, "Loadout icon exists: " + loadout_id)
     for script_path: String in script_paths:
         var script_resource: GDScript = load(script_path)
         if script_resource == null:
@@ -593,7 +598,12 @@ func _run() -> void:
         roguelite.call("_refresh_run_ui")
         _expect(roguelite.get("vigor_cycle_button").visible, "Vigor cycle control appears once both Vigor slots are occupied")
         var firearm_before_tap := str(roguelite.get("current_firearm_id"))
+        var gun_card: Control = roguelite.get("firearm_cycle_button").get_node("SwapCard")
+        _expect(str(gun_card.call("offer")["id"]) != firearm_before_tap and not str(gun_card.call("offer")["id"]).is_empty(), "The gun swap card shows the stowed weapon")
+        roguelite.get("game_hud").call("watch_loadout")
         roguelite.call("_on_firearm_cycle_button_pressed")
+        roguelite.get("game_hud").call("watch_loadout")
+        _expect(str(roguelite.get("game_hud").get("shown")["firearm"]) == str(roguelite.get("current_firearm_id")) and str(gun_card.call("offer")["id"]) == firearm_before_tap and float(roguelite.get("game_hud").get("toast_left")) > 0.0, "Swapping announces the weapon in hand and the card flips to the other one")
         _expect(str(roguelite.get("current_firearm_id")) != firearm_before_tap, "A short press on the firearm button cycles the equipped weapon")
         var vigor_before_tap := str(roguelite.get("current_vigor_id"))
         roguelite.call("_on_vigor_cycle_button_pressed")

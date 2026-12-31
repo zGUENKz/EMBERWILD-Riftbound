@@ -3,8 +3,15 @@ extends Control
 ## Draw-only; every touch control stays owned by the stage.
 
 const Art = preload("res://scripts/hud_art.gd")
+const Arsenal = preload("res://scripts/infinite_arsenal.gd")
 
 var stage: Node
+
+const Loadout = preload("res://scripts/loadout_art.gd")
+const TOAST_SECONDS := 1.6
+var shown := {"firearm": "", "vigor": ""}
+var toast_kind := ""
+var toast_left := 0.0
 
 func setup(owner_stage: Node) -> void:
     stage = owner_stage
@@ -13,8 +20,23 @@ func setup(owner_stage: Node) -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+    toast_left = maxf(0.0, toast_left - delta)
+    watch_loadout()
     queue_redraw()
+
+## Raises the "now using" banner whenever the weapon or Vigor in hand changes.
+func watch_loadout() -> void:
+    if not is_instance_valid(stage):
+        return
+    for kind in ["firearm", "vigor"]:
+        var unlocked := bool(stage.get("fire_unlocked" if kind == "firearm" else "volt_unlocked"))
+        var id := str(stage.get("current_%s_id" % kind)) if unlocked else ""
+        if id != shown[kind]:
+            shown[kind] = id
+            if not id.is_empty():
+                toast_kind = kind
+                toast_left = TOAST_SECONDS
 
 func _draw() -> void:
     if not is_instance_valid(stage) or stage.get("run_model") == null:
@@ -23,7 +45,9 @@ func _draw() -> void:
     _draw_area()
     _draw_foe_bar()
     _draw_vitals()
+    _draw_in_hand()
     _draw_cooldowns()
+    _draw_toast()
 
 func _text(rect: Rect2, value: String, font_size: int, color: Color, kind: String = "bold",
         align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
@@ -137,6 +161,40 @@ func _draw_minimap(box: Rect2) -> void:
             if field.has_point(at):
                 draw_circle(at, 1.8 if not enemy.get("is_boss") else 3.0, Art.HP.lightened(0.15))
     draw_circle(field.get_center(), 2.4, Art.IVORY)
+
+## FIRE and VOLT wear the icon and name of whatever they will actually use.
+func _draw_in_hand() -> void:
+    var pad: Node = stage.get("combat_touch_layer")
+    if not is_instance_valid(pad):
+        return
+    for entry in [["fire", "firearm"], ["volt", "vigor"]]:
+        var button := pad.get_node_or_null("Touch_" + entry[0]) as TouchScreenButton
+        var caption := pad.get_node_or_null("Label_" + entry[0]) as Label
+        var id: String = shown[entry[1]]
+        var held := button != null and button.visible and not id.is_empty()
+        if caption != null:
+            caption.self_modulate.a = 0.0 if held else 1.0
+        if not held:
+            continue
+        var radius := 48.0 * button.scale.x
+        var center := button.position + Vector2.ONE * radius
+        var tint := Loadout.color(id)
+        draw_circle(center, radius * 0.82, Color("#2c4468") if button.is_pressed() else Color("#1b2a42"))
+        draw_arc(center, radius * 0.88, 0.0, TAU, 40, tint, 2.0, true)
+        Loadout.draw(self, id, Rect2(center + Vector2(-radius * 0.78, -radius * 0.64), Vector2(radius * 1.56, radius * 0.94)))
+        _text(Rect2(center + Vector2(-radius, radius * 0.28), Vector2(radius * 2.0, 11.0)), Loadout.short_name(id), 7, tint.lightened(0.35))
+
+func _draw_toast() -> void:
+    if toast_left <= 0.0 or shown[toast_kind].is_empty():
+        return
+    var id: String = shown[toast_kind]
+    var fade := clampf(toast_left / 0.3, 0.0, 1.0)
+    var box := Rect2(floorf((size.x - 150.0) / 2.0), 84.0, 150.0, 34.0)
+    Art.frame(self, box, Color(Art.INK, 0.9 * fade), Color(Loadout.color(id), fade), 1.5, 6.0)
+    Loadout.draw(self, id, Rect2(box.position + Vector2(8, 5), Vector2(48, 24)))
+    var full := Arsenal.firearm_name(id) if toast_kind == "firearm" else Arsenal.vigor_name(id)
+    _text(Rect2(box.position.x + 60.0, box.position.y + 4.0, 84.0, 9.0), "NOW USING", 6, Color(Art.MUTED, fade))
+    _text(Rect2(box.position.x + 60.0, box.position.y + 15.0, 84.0, 13.0), full.to_upper(), 9, Color(Art.IVORY, fade))
 
 func _draw_cooldowns() -> void:
     var pad: Node = stage.get("combat_touch_layer")
