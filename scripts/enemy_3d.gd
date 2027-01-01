@@ -80,6 +80,16 @@ func _ready() -> void:
     _build_sprite()
     _build_attack_telegraph()
 
+## Every sprite sheet (body and effects) a district can spawn.
+static func district_sheets(district: int) -> Array:
+    var i := clampi(district, 0, BOSS_LOOKS.size() - 1)
+    var sheets := []
+    for look in FRONTLINE_LOOKS[i] + RANGED_LOOKS[i] + [MINIBOSS_LOOKS[i], BOSS_LOOKS[i]]:
+        if not sheets.has(look):
+            sheets.append(look)
+            sheets.append(look + "_fx")
+    return sheets
+
 func display_name() -> String:
     var names: Array = BOSS_NAMES if is_boss else MINIBOSS_NAMES
     return names[clampi(stage_index, 0, names.size() - 1)]

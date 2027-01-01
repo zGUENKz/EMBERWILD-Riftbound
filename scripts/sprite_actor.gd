@@ -34,6 +34,11 @@ static func load_sheet(sheet_name: String) -> Dictionary:
         _cache[sheet_name] = {"texture": load(base + ".png"), "anims": parsed["anims"]}
     return _cache[sheet_name]
 
+## Loads sheets up front so the first spawn or death never stalls a fight.
+static func warm(sheet_names: Array) -> void:
+    for sheet_name in sheet_names:
+        load_sheet(str(sheet_name))
+
 static func clear_cache() -> void:
     _cache.clear()
 

@@ -188,6 +188,8 @@ func _ready() -> void:
     if active_room_id == "rift_sanctum" and bool(run_model.get("boss_defeated")):
         _enter_archive_zone()
     _refresh_run_ui()
+    # Runs while the loading card still covers the screen.
+    _warm_district_art()
 
 func _seed_run_random_streams() -> void:
     var content_seed := int(run_model.get("seed_value"))
@@ -2082,6 +2084,8 @@ func _advance_stage() -> void:
     var district_card := LoadingScreen.new()
     district_card.setup(int(run_model.get("stage_index")), "")
     get_tree().root.add_child(district_card)
+    # Wait until the card is on screen, then load behind it.
+    get_tree().create_timer(0.15).timeout.connect(_warm_district_art)
     _show_notice("DISTRICT %d — %s" % [int(run_model.get("stage_index")) + 1, str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper()])
 
 ## Shown after the last district. It only reports the result: the save is kept.
@@ -2120,6 +2124,10 @@ func _show_run_complete() -> void:
         button.offset_right = 86.0
         button.offset_top = choice[1]
         button.offset_bottom = float(choice[1]) + 28.0
+
+func _warm_district_art() -> void:
+    SpriteActor.warm(EnemyScript.district_sheets(int(run_model.get("stage_index"))))
+    Vfx.warm()
 
 func _guardian_name() -> String:
     var names: Array = EnemyScript.BOSS_NAMES

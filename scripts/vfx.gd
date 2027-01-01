@@ -11,6 +11,7 @@ const BULLETS := {
 }
 
 static var _meta := {}
+static var _warm: Array[Texture2D] = []
 
 var seconds := 0.4
 var elapsed := 0.0
@@ -23,6 +24,13 @@ static func meta() -> Dictionary:
     if _meta.is_empty():
         _meta = JSON.parse_string(FileAccess.get_file_as_string(DIR + "vfx.json"))
     return _meta
+
+## Holds every effect strip in memory so the first shot or cast does not hitch.
+static func warm() -> void:
+    if _warm.is_empty():
+        for fx_name in meta():
+            if ResourceLoader.exists(DIR + fx_name + ".png"):
+                _warm.append(load(DIR + fx_name + ".png"))
 
 static func make(fx_name: String, width_metres: float, lie_flat: bool) -> Sprite3D:
     var info: Array = meta()[fx_name]

@@ -836,6 +836,10 @@ func _run() -> void:
                 if not FileAccess.file_exists("res://assets/sprites/%s%s.json" % [sheet_name, suffix]) or not ResourceLoader.exists("res://assets/sprites/%s%s.png" % [sheet_name, suffix]):
                     missing.append(sheet_name + suffix)
         _expect(missing.is_empty(), "Every district enemy has sprite and death sheets: %s" % str(missing))
+        var actor_script: Script = load("res://scripts/sprite_actor.gd")
+        actor_script.clear_cache()
+        actor_script.warm(roster.district_sheets(2))
+        _expect(actor_script._cache.has("tidebell_fx") and actor_script._cache.has("diver"), "District art is loaded before combat starts")
         boss_test.queue_free()
         _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")
