@@ -6,6 +6,7 @@ const PickupScript = preload("res://scripts/pickup.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const AudioManager = preload("res://scripts/audio_manager.gd")
 const VisualWorld = preload("res://scripts/visual_world.gd")
+const Story = preload("res://scripts/story_state.gd")
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const HudArt = preload("res://scripts/hud_art.gd")
 const TouchPad = preload("res://scripts/touch_action_pad.gd")
@@ -282,7 +283,7 @@ func _build_title_menu() -> void:
 
     continue_button = _button(panel, "CONTINUE", Vector2(4, 0), Vector2(96, 28))
     continue_button.pressed.connect(_continue_game)
-    continue_button.visible = _has_valid_continue_save()
+    continue_button.visible = _has_valid_continue_save() or _has_open_story()
     var top := 34.0 if continue_button.visible else 0.0
     menu_start_button = _button(panel, "NEW GAME", Vector2(4, top), Vector2(96, 28))
     menu_start_button.pressed.connect(_request_new_game)
@@ -449,7 +450,16 @@ func _request_new_game() -> void:
 
 func _start_new_game() -> void:
     _remove_roguelite_profile()
-    _open_3d_preview()
+    Story.reset()
+    _open_office()
+
+func _open_office() -> void:
+    get_tree().change_scene_to_file("res://scenes/office.tscn")
+
+## A story that can still be resumed from the office, with no run save to load.
+func _has_open_story() -> bool:
+    var state: Dictionary = Story.load_state()
+    return bool(state["started"]) and str(state["ending"]) != "collapse"
 
 func _continue_game() -> void:
     if _has_valid_continue_save():
@@ -457,6 +467,8 @@ func _continue_game() -> void:
         var saved_run: RefCounted = RogueliteRun.new()
         saved_run.call("load_checkpoint_data", profile)
         _open_3d_preview(int(saved_run.get("stage_index")))
+    elif _has_open_story():
+        _open_office()
     else:
         continue_button.visible = false
 

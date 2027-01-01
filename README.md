@@ -6,7 +6,7 @@ Explore unstable districts connected by Rifts, fight escalating encounters, asse
 
 ## Current build
 
-- **Version:** v0.22.0
+- **Version:** v0.23.0
 - **Engine:** Godot 4.8 Stable
 - **Renderer:** GL Compatibility
 - **Primary platform:** Android, landscape
@@ -27,6 +27,13 @@ The implementation status and code ownership map are maintained in [`docs/PROJEC
 - Combat includes melee, firearms, six Vigors, dodge, enemy telegraphs, minibosses and the Guardian encounter.
 - The production HUD is part of the active game. There is no separate HUDTEST sandbox or HUDTEST APK workflow in the current main branch.
 - The project remains offline-first: no accounts, backend, telemetry, advertising or runtime internet service.
+
+## Story hub (v0.23.0)
+
+- New Game opens the detective's office; the case is accepted there, then the city door leads to Vanta City and into the Lost Place.
+- The post-boss Sanctum has two walk-in doors: GO DEEPER (next district) and HOME (ends the expedition; upgrades and bank stay, weapons and Vigors do not).
+- Deaths are stored in `user://emberwild_story.json`, outside the run save. They wear down the office and the cat, decide the ending, and the tenth one breaks the world.
+- One optional memory per district and the missing man in the Undertow SAFE room feed the endings.
 
 ## Campaign and persistence
 

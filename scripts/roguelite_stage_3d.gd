@@ -128,6 +128,17 @@ var pending_notice := ""
 func get_breakable_props() -> Array[Node3D]:
     return breakable_props
 
+const Story = preload("res://scripts/story_state.gd")
+const PASSAGES := ["", "ACROSS THE BROKEN SKY-TRAM, CAR BY CAR.", "A PRESSURE LIFT DROPS PAST THE DROWNED TOWERS.", "A CORRIDOR REPEATS THE ROOMS YOU ALREADY LEFT."]
+const DOOR_SPOTS := {"rift_door": Vector3(6.5, 0.1, 3.5), "home_door": Vector3(-6.5, 0.1, 3.5)}
+const FIND_OFFSET := Vector3(4.5, 0.1, 4.5)
+const SURVIVOR_DISTRICT := 2
+
+var story_marker: Node3D
+var story_marker_id := ""
+var story_marker_key := "" # Room last checked, so the story file is not read every frame.
+var home_door_armed := false
+
 func _ready() -> void:
     run_model = RunModel.new()
     var profile := _read_profile()
@@ -145,6 +156,7 @@ func _ready() -> void:
     if not profile_loaded:
         profile = {}
         run_model.call("begin_run")
+        _apply_carried_progress()
     active_room_id = str(run_model.get("current_room_id"))
     room_centers = run_model.get("room_centers").duplicate(true)
     room_sizes = run_model.get("room_sizes").duplicate(true)
@@ -617,6 +629,7 @@ func _enter_archive_zone() -> void:
     archive_zone = ARCHIVE_ZONE_SCENE.instantiate() as Node3D
     add_child(archive_zone)
     _texture_sanctum()
+    _build_sanctum_doors()
     in_archive_zone = true
     _suspend_overworld_physics(true)
     player.global_position = Vector3(0, 0.1, 0.0)
@@ -1649,7 +1662,7 @@ func _refresh_run_ui() -> void:
         checkpoint_button.visible = checkpoint_menu
         chronicle_save_button.visible = interaction_open and interaction_target == "chronicle"
         if is_instance_valid(next_district_button):
-            next_district_button.visible = chronicle_save_button.visible
+            next_district_button.visible = false # Travel goes through the rift door.
             next_district_button.text = "NEXT DISTRICT" if int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1 else "COMPLETE RUN"
         vitality_button.visible = checkpoint_menu
         salt_capacity_button.visible = checkpoint_menu
@@ -1733,6 +1746,9 @@ func _update_interaction_target() -> void:
             next_target = "chronicle"
         elif player.global_position.distance_to(Vector3(0, 0.1, -5.0)) <= 5.0:
             next_target = "sanctum"
+        for door_id in DOOR_SPOTS:
+            if player.global_position.distance_to(DOOR_SPOTS[door_id]) <= 2.4:
+                next_target = door_id
     elif bool(run_model.get("boss_defeated")) and active_room_id == "guardian":
         var portal_position: Vector3 = room_centers["guardian"] + Vector3(0, 0.1, -8.0)
         if player.global_position.distance_to(portal_position) <= 4.2:
@@ -1744,7 +1760,11 @@ func _update_interaction_target() -> void:
     if next_target.is_empty() and not in_archive_zone and active_room_id == "checkpoint":
         if player.global_position.distance_to(room_centers["checkpoint"]) <= 5.0:
             next_target = "checkpoint"
+    var find_id := _sync_story_marker()
+    if next_target.is_empty() and not find_id.is_empty() and player.global_position.distance_to(story_marker.global_position) <= 2.4:
+        next_target = find_id
     if next_target != interaction_target:
+        home_door_armed = false
         if interaction_open:
             _close_interaction()
         interaction_target = next_target
@@ -1768,6 +1788,14 @@ func _update_interaction_target() -> void:
             interact_button.text = "ENTER SANCTUM"
         elif interaction_target == "archive_exit":
             interact_button.text = "LEAVE SANCTUM"
+        elif interaction_target == "rift_door":
+            interact_button.text = "GO DEEPER"
+        elif interaction_target == "home_door":
+            interact_button.text = "GO HOME"
+        elif interaction_target == "memory":
+            interact_button.text = "REMEMBER"
+        elif interaction_target == "survivor":
+            interact_button.text = "TALK"
 
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
@@ -1777,6 +1805,26 @@ func _interact() -> void:
         return
     if interaction_target == "archive_exit":
         _exit_archive_zone()
+        return
+    if interaction_target == "rift_door":
+        _travel_deeper()
+        return
+    if interaction_target == "home_door":
+        if not home_door_armed:
+            home_door_armed = true
+            _show_notice("HOME KEEPS UPGRADES AND BANK, LOSES WEAPONS — PRESS AGAIN")
+            return
+        _go_home()
+        return
+    if interaction_target == "memory":
+        Story.add_memory(int(run_model.get("stage_index")))
+        story_marker_key = "stale"
+        _show_notice("A MEMORY RETURNS: A NAME TAG, AND YOUR OWN HANDWRITING")
+        return
+    if interaction_target == "survivor":
+        Story.set_value("survivor_found", true)
+        story_marker_key = "stale"
+        _show_notice("TUNDE: \"LINA SENT YOU? THEN I'LL WALK OUT WHEN YOU DO.\"")
         return
     if interaction_target == "checkpoint":
         if not run_model.call("activate_checkpoint"):
@@ -1971,7 +2019,7 @@ func _show_death_screen() -> void:
     screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     layer.add_child(screen)
     var lines := [["THE RIFT PULLS YOU BACK", 16, Color("#e0554a"), -20.0],
-        ["CAMPAIGN LOST  ·  RETURNED TO THE ENTRANCE", 7, Color("#ede3c8"), 8.0]]
+        ["CAMPAIGN LOST  ·  THE OFFICE REMEMBERS", 7, Color("#ede3c8"), 8.0]]
     for line in lines:
         var label := Label.new()
         label.text = line[0]
@@ -1992,6 +2040,7 @@ func _show_death_screen() -> void:
 func _reset_after_death() -> void:
     death_handled = true
     _show_death_screen()
+    var deaths: int = Story.record_death()
     run_model.call("die_and_reset_run")
     # Death is a full campaign wipe, unlike quitting at a deliberate safe point.
     # The backup must go too, or the next launch would resurrect the dead run.
@@ -2034,6 +2083,10 @@ func _reset_after_death() -> void:
     _rebuild_world_at_entrance()
     _enter_room("entrance", true)
     _show_notice("YOU DIED — ENTIRE RUN LOST · NEW JOURNEY")
+    if deaths >= Story.WORLD_BREAK_DEATHS:
+        _show_ending("collapse")
+    elif get_tree().current_scene == self:
+        get_tree().create_timer(2.5).timeout.connect(_return_to_office)
 
 func _rebuild_world_at_entrance() -> void:
     for gate in room_gate_areas:
@@ -2060,6 +2113,11 @@ func _rebuild_world_at_entrance() -> void:
 ## Leaves the post-boss Sanctum for the next campaign district.
 func _advance_stage() -> void:
     if not (in_archive_zone and interaction_open and interaction_target == "chronicle"):
+        return
+    _travel_deeper()
+
+func _travel_deeper() -> void:
+    if not in_archive_zone:
         return
     # Unclaimed Guardian rewards travel with the player instead of being lost.
     run_model.call("collect_boss_skill_point")
@@ -2092,6 +2150,7 @@ func _advance_stage() -> void:
     _enter_room("entrance", true)
     var district_card := LoadingScreen.new()
     district_card.setup(int(run_model.get("stage_index")), "")
+    district_card.passage = PASSAGES[clampi(int(run_model.get("stage_index")), 0, PASSAGES.size() - 1)]
     get_tree().root.add_child(district_card)
     # Wait until the card is on screen, then load behind it.
     get_tree().create_timer(0.15).timeout.connect(_warm_district_art)
@@ -2111,6 +2170,11 @@ func _show_run_complete() -> void:
     layer.add_child(screen)
     var lines := [["ALL DISTRICTS CLEARED", 18, Color("#d9b36a"), -74.0],
         ["BANK %d  ·  SIGILS %d" % [int(run_model.get("banked_currency")), int(run_model.get("boss_skill_points"))], 8, Color("#ede3c8"), -40.0]]
+    var story: Dictionary = Story.load_state()
+    var ending: String = Story.ending_for(story)
+    Story.set_value("ending", ending)
+    lines.append([Story.ENDINGS[ending][0], 12, Color("#d9a0ff"), -24.0])
+    lines.append([Story.ENDINGS[ending][1], 6, Color("#ede3c8"), -7.0])
     for line in lines:
         var label := Label.new()
         label.text = line[0]
@@ -2124,8 +2188,8 @@ func _show_run_complete() -> void:
         label.offset_top = line[3]
         label.offset_bottom = float(line[3]) + 24.0
         screen.add_child(label)
-    var choices := [["BACK TO SANCTUM", 0.0, screen.queue_free],
-        ["RETURN TO TITLE", 34.0, func(): get_tree().change_scene_to_file("res://scenes/main.tscn")]]
+    var choices := [["BACK TO SANCTUM", 14.0, screen.queue_free],
+        ["RETURN TO OFFICE", 48.0, _return_to_office]]
     for choice in choices:
         var button := _stage_button(screen, choice[0], Vector2.ZERO, Vector2(172, 28), choice[2])
         button.set_anchors_preset(Control.PRESET_CENTER)
@@ -2704,7 +2768,7 @@ func _save_at_chronicle_desk() -> void:
     else:
         _show_notice("CHRONICLE COULD NOT BE SAVED")
 
-func _save_profile() -> bool:
+func _write_profile() -> bool:
     if not run_model.call("can_save_here"):
         push_warning("Save rejected: current zone is not an approved safe point.")
         return false
@@ -2725,3 +2789,132 @@ func _save_profile() -> bool:
         return false
     profile_saved = true
     return true
+
+func _save_profile() -> bool:
+    var saved := _write_profile()
+    if saved:
+        # The run save now holds everything that was carried from home.
+        var state: Dictionary = Story.load_state()
+        if not (state["carry"] as Dictionary).is_empty():
+            state["carry"] = {}
+            Story.save_state(state)
+    return saved
+
+const CARRIED_KEYS := ["banked_currency", "boss_skill_points", "permanent_upgrades", "weapon_upgrades", "special_skills", "vigor_abilities"]
+
+func _apply_carried_progress() -> void:
+    var carry: Dictionary = Story.load_state()["carry"]
+    for key in CARRIED_KEYS:
+        if not carry.has(key):
+            continue
+        var value: Variant = carry[key]
+        if value is Dictionary:
+            var target: Dictionary = run_model.get(key)
+            target.merge(value, true)
+        else:
+            run_model.set(key, int(value))
+
+## Walking home ends the expedition: upgrades and bank stay, weapons and Vigors do not.
+func _go_home() -> void:
+    run_model.call("collect_boss_skill_point")
+    run_model.set("banked_currency", mini(999999, int(run_model.get("banked_currency")) + int(run_model.get("run_currency"))))
+    var carry := {}
+    for key in CARRIED_KEYS:
+        carry[key] = run_model.get(key)
+    Story.set_value("carry", carry.duplicate(true))
+    for suffix in ["", ".bak", ".tmp"]:
+        if FileAccess.file_exists(PROFILE_PATH + suffix):
+            DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE_PATH + suffix))
+    _return_to_office()
+
+func _return_to_office() -> void:
+    if get_tree().current_scene == self:
+        get_tree().change_scene_to_file("res://scenes/office.tscn")
+
+func _build_sanctum_doors() -> void:
+    for door_id in DOOR_SPOTS:
+        var onward: bool = door_id == "rift_door"
+        var door := Node3D.new()
+        door.name = "RiftDoor" if onward else "HomeDoor"
+        door.position = DOOR_SPOTS[door_id]
+        archive_zone.add_child(door)
+        var frame_color := Color("#c29448")
+        var leaf_color := Color("#5a1c9a") if onward else Color("#6e4a30")
+        for part in [[Vector3(-0.95, 1.3, 0), Vector3(0.2, 2.6, 0.3), frame_color], [Vector3(0.95, 1.3, 0), Vector3(0.2, 2.6, 0.3), frame_color],
+                [Vector3(0, 2.7, 0), Vector3(2.1, 0.2, 0.3), frame_color], [Vector3(0, 1.3, 0), Vector3(1.7, 2.6, 0.12), leaf_color]]:
+            var mesh := MeshInstance3D.new()
+            var box := BoxMesh.new()
+            box.size = part[1]
+            mesh.mesh = box
+            mesh.position = part[0]
+            var material := StandardMaterial3D.new()
+            material.albedo_color = part[2]
+            material.emission_enabled = onward and part[2] == leaf_color
+            material.emission = leaf_color
+            mesh.material_override = material
+            door.add_child(mesh)
+        var sign_label := Label3D.new()
+        sign_label.text = ("GO DEEPER" if int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1 else "CLOSE THE CASE") if onward else "HOME"
+        sign_label.font_size = 40
+        sign_label.pixel_size = 0.008
+        sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        sign_label.position = Vector3(0, 3.2, 0)
+        sign_label.modulate = Color("#d9a0ff") if onward else Color("#ffd27a")
+        door.add_child(sign_label)
+
+## One optional find per district: a lost memory, or the missing man in the safe room.
+func _sync_story_marker() -> String:
+    var district := int(run_model.get("stage_index"))
+    var key := "" if in_archive_zone else "%d:%s:%s" % [district, active_room_id, str(run_model.get("map_seed_value"))]
+    if key == story_marker_key:
+        return story_marker_id
+    story_marker_key = key
+    var id := ""
+    if active_room_id in ["east_foundry", "checkpoint"] and not in_archive_zone:
+        var state: Dictionary = Story.load_state()
+        if active_room_id == "east_foundry" and not Story.has_memory(state, district):
+            id = "memory"
+        elif active_room_id == "checkpoint" and district == SURVIVOR_DISTRICT and not bool(state["survivor_found"]):
+            id = "survivor"
+    if id != story_marker_id:
+        if is_instance_valid(story_marker):
+            story_marker.queue_free()
+        story_marker = null
+        story_marker_id = id
+        if not id.is_empty():
+            var sprite := Sprite3D.new()
+            sprite.texture = load("res://assets/story/student.png" if id == "survivor" else "res://assets/story/cat_3.png")
+            sprite.pixel_size = 0.017 if id == "survivor" else 0.025
+            sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+            sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+            sprite.position = room_centers[active_room_id] + FIND_OFFSET + Vector3(0, 0.9, 0)
+            if id == "memory":
+                var label := Label3D.new()
+                label.text = "MEMORY"
+                label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+                label.position = Vector3(0, 0.9, 0)
+                label.modulate = Color("#d9a0ff")
+                sprite.add_child(label)
+            add_child(sprite)
+            story_marker = sprite
+    return id
+
+func _show_ending(ending: String) -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "EndingScreen"
+    layer.layer = 130
+    add_child(layer)
+    var screen := ColorRect.new()
+    screen.color = Color(0.06, 0.01, 0.1, 0.98)
+    screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    layer.add_child(screen)
+    for line in [[Story.ENDINGS[ending][0], 18, Color("#d9a0ff"), 90.0], [Story.ENDINGS[ending][1], 7, Color("#ede3c8"), 122.0]]:
+        var label := Label.new()
+        label.text = line[0]
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        label.position = Vector2(0, line[3])
+        label.size = Vector2(480, 24)
+        label.add_theme_font_size_override("font_size", line[1])
+        _apply_text_contrast(label, line[2], 3)
+        screen.add_child(label)
+    _stage_button(screen, "RETURN TO TITLE", Vector2(154, 180), Vector2(172, 28), func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))

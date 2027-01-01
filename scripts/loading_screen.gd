@@ -15,6 +15,7 @@ const DISTRICTS := [
 ]
 
 var district := 0
+var passage := "" # Replaces the tip while crossing between districts.
 var target_scene := ""
 var elapsed := 0.0
 var frames := 0
@@ -45,7 +46,7 @@ func _ready() -> void:
     _band(0.72, 1.0)
     _line(info["name"], "title", 24, Color("#d9b36a"), 0.0, 14.0)
     _line(info["sub"], "bold", 8, info["tint"], 0.0, 44.0)
-    _line(info["tip"], "body", 7, Color("#ede3c8"), 1.0, -44.0)
+    _line(info["tip"] if passage.is_empty() else passage, "body", 7, Color("#ede3c8"), 1.0, -44.0)
     _line("OPENING THE RIFT", "bold", 6, Color("#8d99a3"), 1.0, -15.0)
     var track := _rect(Color("#24272b"), -120.0, 120.0, -24.0, -20.0)
     fill = _rect(info["tint"], -120.0, -120.0, -24.0, -20.0)

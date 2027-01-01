@@ -115,3 +115,7 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 
 - The standalone HUDTEST sandbox, its test harness and its dedicated APK workflow have been removed. The HUD art helper and fonts it shared with the game now live in `scripts/hud_art.gd` and `assets/fonts/`.
 - The production HUD and the main Godot validation/Android APK workflows remain part of the game.
+
+## v0.23.0 — story hub (2027-01-02)
+
+Detective office, Vanta City, Sanctum doors, persistent death count, endings. Office and city are tap screens built from rendered art. Verified by the headless smoke suite and desktop screenshots; not yet tested on a physical Android device. Story dialogue is a first draft.

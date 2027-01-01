@@ -491,6 +491,8 @@ func _run() -> void:
         quit(1)
         return
 
+    await _story_tests()
+
     var launcher_scene: PackedScene = load("res://scenes/main.tscn")
     _expect(launcher_scene != null, "Cloudreach title launcher scene loads")
     if launcher_scene != null:
@@ -1625,6 +1627,39 @@ func _run() -> void:
         for failure: String in failures:
             push_error(failure)
     call_deferred("_finish", failures.is_empty())
+
+func _story_tests() -> void:
+    var story := preload("res://scripts/story_state.gd")
+    story.reset()
+    _expect(story.wear_level(0) == 0 and story.wear_level(2) == 1 and story.wear_level(4) == 2 and story.wear_level(5) == 3, "Office wear follows the death count")
+    var state: Dictionary = story.load_state()
+    _expect(story.ending_for(state) == "too_late", "Leaving the missing man behind ends too late")
+    state["survivor_found"] = true
+    _expect(story.ending_for(state) == "home", "Few deaths and a rescue give the good ending")
+    state["memories"] = [0, 1, 2, 3]
+    _expect(story.ending_for(state) == "secret", "All memories unlock the secret ending")
+    state["deaths"] = 4
+    _expect(story.ending_for(state) == "price", "Many deaths make the rescue cost something")
+    state["deaths"] = 10
+    _expect(story.ending_for(state) == "collapse", "The tenth death breaks the world")
+    for index in 10:
+        story.record_death()
+    _expect(str(story.load_state()["ending"]) == "collapse", "Recorded deaths persist and end the story")
+    for path in ["res://assets/story/vanta.png", "res://assets/story/office_3.png", "res://assets/story/cat_3.png", "res://assets/story/client.png"]:
+        _expect(ResourceLoader.exists(path), "Story art exists: " + path)
+    story.reset()
+    var office: Control = load("res://scenes/office.tscn").instantiate()
+    root.add_child(office)
+    await process_frame
+    _expect(office.panel.visible and office.panel_action.visible, "The first visit opens with the client asking for help")
+    office._accept_case()
+    office._on_spot("door")
+    _expect(office.view == "city", "Accepting the case opens the way to the city")
+    office.show_office()
+    _expect(office.spots_root.has_node("Cat") and office.spots_root.has_node("Spot_door"), "The office offers the cat and the door")
+    office.free()
+    story.reset()
+    await process_frame
 
 func _finish(success: bool) -> void:
     quit(0 if success else 1)
