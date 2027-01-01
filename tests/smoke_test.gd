@@ -893,6 +893,8 @@ func _run() -> void:
         _expect(roguelite.get("interact_button").visible and not roguelite.get("shop_brass_button").visible, "Merchant prompts interaction without opening the shop automatically")
         roguelite.call("_interact")
         _expect(roguelite.get("shop_brass_button").visible and roguelite.get("shop_tonic_button").visible and roguelite.get("shop_weapon_upgrade_button").visible and roguelite.get("shop_ammo_button").visible, "Merchant shop opens only after explicit interaction and exposes supplies")
+        # Coins picked up during earlier combat depend on timing: start from zero.
+        model.set("run_currency", 0)
         model.call("collect_run_currency", 30)
         model.call("add_run_item", "broadsider_pistol")
         roguelite.get("unlocked_firearms").append("broadsider_pistol")
