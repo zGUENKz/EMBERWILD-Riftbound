@@ -12,6 +12,7 @@ const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const EnemyScript = preload("res://scripts/enemy_3d.gd")
 const SpriteActor = preload("res://scripts/sprite_actor.gd")
+const RiftBackdrop = preload("res://scripts/rift_backdrop.gd")
 var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
@@ -287,10 +288,18 @@ func _build_lighting() -> void:
     _apply_stage_sky()
 
 func _apply_stage_sky() -> void:
+    var backdrop: CanvasLayer = get_node_or_null("Backdrop")
+    if backdrop == null:
+        backdrop = RiftBackdrop.new()
+        add_child(backdrop)
+    backdrop.set("camera", camera)
+    backdrop.call("set_stage", _stage_theme())
     for child in get_children():
         if child is WorldEnvironment:
             var stage := clampi(_stage_theme(), 0, 3)
             child.environment.background_color = MapTheme.SKY[stage]
+            child.environment.background_mode = Environment.BG_CANVAS
+            child.environment.background_canvas_max_layer = backdrop.layer
             child.environment.ambient_light_color = MapTheme.AMBIENT[stage]
             child.environment.ambient_light_energy = 0.62
         elif child is DirectionalLight3D:

@@ -840,6 +840,13 @@ func _run() -> void:
         actor_script.clear_cache()
         actor_script.warm(roster.district_sheets(2))
         _expect(actor_script._cache.has("tidebell_fx") and actor_script._cache.has("diver"), "District art is loaded before combat starts")
+        var backdrop_script: Script = load("res://scripts/rift_backdrop.gd")
+        var missing_views := []
+        for view_name in backdrop_script.NAMES:
+            for suffix in ["", "_drift"]:
+                if not ResourceLoader.exists("res://assets/backdrops/%s%s.png" % [view_name, suffix]):
+                    missing_views.append(view_name + suffix)
+        _expect(missing_views.is_empty(), "Every district has a painted backdrop: %s" % str(missing_views))
         boss_test.queue_free()
         _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")
