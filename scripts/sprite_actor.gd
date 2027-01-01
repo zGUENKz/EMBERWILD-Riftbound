@@ -34,6 +34,9 @@ static func load_sheet(sheet_name: String) -> Dictionary:
         _cache[sheet_name] = {"texture": load(base + ".png"), "anims": parsed["anims"]}
     return _cache[sheet_name]
 
+static func clear_cache() -> void:
+    _cache.clear()
+
 func setup(sheet_name: String, scale_factor: float = 1.0) -> void:
     sheet = sheet_name
     data = load_sheet(sheet_name)

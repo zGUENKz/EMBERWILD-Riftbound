@@ -10,6 +10,8 @@ const LootTable = preload("res://scripts/roguelite_loot_table.gd")
 const PROFILE_PATH := "user://emberwild_roguelite.json"
 const ARCHIVE_ZONE_SCENE: PackedScene = preload("res://scenes/cloudreach_archive_zone.tscn")
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
+const EnemyScript = preload("res://scripts/enemy_3d.gd")
+const SpriteActor = preload("res://scripts/sprite_actor.gd")
 var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
@@ -728,7 +730,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     if room_id == "checkpoint":
         _show_notice("SANCTUARY — REST, BANK & CHARACTER STATS")
     elif room_id == "guardian":
-        _show_notice("RIFT WARDEN — DEFEAT THE GUARDIAN")
+        _show_notice("%s — DEFEAT THE GUARDIAN" % _guardian_name())
     elif room_id == "rift_sanctum":
         _show_notice("RIFT SANCTUM — BOSS SIGILS / SPECIAL MASTERY")
     elif bool(run_model.call("get_room", room_id).get("has_merchant", false)):
@@ -923,13 +925,13 @@ func enemy_defeated(enemy: Node3D) -> void:
     if was_boss:
         _spawn_currency(death_position + Vector3(0, 0.5, 0), LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "boss"))
         run_model.call("secure_boss_rewards")
-        var reward_notice := "RIFT WARDEN DEFEATED — BOSS SIGIL DROPPED"
+        var reward_notice := "%s DEFEATED — BOSS SIGIL DROPPED" % _guardian_name()
         # A boss drops the Vigor it actually wielded. This was previously
         # missing, so a Vigor-equipped boss could defeat the player without
         # ever making its carried Vigor available as loot.
         if not enemy_vigor.is_empty() and not unlocked_vigors.has(enemy_vigor):
             _spawn_ground_pickup(death_position + Vector3(0, 0.0, 0.8), "vigor", enemy_vigor)
-            reward_notice = "RIFT WARDEN DEFEATED — %s DROPPED" % Arsenal.vigor_name(enemy_vigor).to_upper()
+            reward_notice = "%s DEFEATED — %s DROPPED" % [_guardian_name(), Arsenal.vigor_name(enemy_vigor).to_upper()]
         var progression_reward := _roll_boss_progression_reward(enemy_firearm, enemy_vigor)
         if not progression_reward.is_empty():
             run_model.set("boss_equipment_reward_kind", str(progression_reward.get("kind", "")))
@@ -1316,6 +1318,8 @@ func _rest_at_checkpoint() -> void:
         if is_instance_valid(enemy):
             enemy.queue_free()
     enemies.clear()
+    # Drop the previous district's sprite sheets so memory does not pile up on phones.
+    SpriteActor.clear_cache()
     room_cleared.clear()
     if bool(run_model.get("boss_defeated")):
         room_cleared["guardian"] = true
@@ -2116,6 +2120,10 @@ func _show_run_complete() -> void:
         button.offset_right = 86.0
         button.offset_top = choice[1]
         button.offset_bottom = float(choice[1]) + 28.0
+
+func _guardian_name() -> String:
+    var names: Array = EnemyScript.BOSS_NAMES
+    return names[clampi(int(run_model.get("stage_index")), 0, names.size() - 1)]
 
 func _rescue_fallen_player() -> void:
     if player.is_on_floor():

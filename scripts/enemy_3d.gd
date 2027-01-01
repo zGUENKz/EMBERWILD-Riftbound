@@ -5,9 +5,18 @@ const SpriteActor = preload("res://scripts/sprite_actor.gd")
 const SpriteFx = preload("res://scripts/sprite_fx.gd")
 const Vfx = preload("res://scripts/vfx.gd")
 const AttackZone = preload("res://scripts/attack_zone.gd")
-## Frontline/ranged variants are cosmetic only: behaviour is set by the role.
-const FRONTLINE_LOOKS := ["guard", "scav", "rifted", "crawler"]
-const RANGED_LOOKS := ["gunner", "radio"]
+## District rosters, indexed by stage. Looks are cosmetic only: behaviour is set
+## by the role. Guard, gunner and a few others are shared between districts.
+const FRONTLINE_LOOKS := [
+    ["sky_porter", "guard", "scav", "sky_porter"],
+    ["valet", "guard", "rifted", "valet"],
+    ["diver", "crawler", "guard", "diver"],
+    ["stalker", "rifted", "crawler", "stalker"]]
+const RANGED_LOOKS := [["cherub", "gunner"], ["auctioneer", "gunner"], ["angler", "radio"], ["acolyte", "radio"]]
+const MINIBOSS_LOOKS := ["foreman", "appraiser", "dredger", "twin"]
+const BOSS_LOOKS := ["warden", "magnate", "tidebell", "threshold"]
+const MINIBOSS_NAMES := ["ROAMING FOREMAN", "THE APPRAISER", "THE DREDGE HAND", "THE FRACTURED TWIN"]
+const BOSS_NAMES := ["RIFT WARDEN", "THE GILDED MAGNATE", "THE TIDE BELL", "THE THRESHOLD"]
 
 var game: Variant
 var target: CharacterBody3D
@@ -71,16 +80,20 @@ func _ready() -> void:
     _build_sprite()
     _build_attack_telegraph()
 
+func display_name() -> String:
+    var names: Array = BOSS_NAMES if is_boss else MINIBOSS_NAMES
+    return names[clampi(stage_index, 0, names.size() - 1)]
+
 func _build_sprite() -> void:
+    var district := clampi(stage_index, 0, BOSS_LOOKS.size() - 1)
     if is_boss:
-        sprite_name = "warden"
+        sprite_name = BOSS_LOOKS[district]
     elif is_miniboss:
-        sprite_name = "foreman"
+        sprite_name = MINIBOSS_LOOKS[district]
         sprite_scale = 0.74
-    elif is_ranged:
-        sprite_name = RANGED_LOOKS[look_variant % RANGED_LOOKS.size()]
     else:
-        sprite_name = FRONTLINE_LOOKS[look_variant % FRONTLINE_LOOKS.size()]
+        var looks: Array = RANGED_LOOKS[district] if is_ranged else FRONTLINE_LOOKS[district]
+        sprite_name = looks[look_variant % looks.size()]
     var actor: Sprite3D = SpriteActor.new()
     actor.setup(sprite_name, sprite_scale)
     body_visual = actor

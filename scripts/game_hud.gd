@@ -111,7 +111,7 @@ func _draw_foe_bar() -> void:
     var full := maxi(health, int(foe.get("peak_health")))
     var width := 190.0
     var left := floorf((size.x - width) / 2.0)
-    _text(Rect2(left, 62.0, width, 10.0), "RIFT WARDEN" if boss else "ROAMING FOREMAN", 8, Color("#d7a5f0"), "title")
+    _text(Rect2(left, 62.0, width, 10.0), str(foe.call("display_name")), 8, Color("#d7a5f0"), "title")
     var bar := Rect2(left, 74.0, width, 6.0)
     draw_rect(bar, Color(Art.METAL, 0.95))
     draw_rect(Rect2(bar.position, Vector2(width * clampf(float(health) / maxf(1.0, float(full)), 0.0, 1.0), bar.size.y)), Art.HP)
