@@ -2633,7 +2633,6 @@ func _spawn_ground_pickup(at: Vector3, kind: String, item_id: String = "", amoun
     world_root.add_child(pickup)
     run_drops.append(pickup)
 func _on_breakable_destroyed(at: Vector3, drop_kind: String, drop_amount: int = 0) -> void:
-    Vfx.spawn(self, "debris", at + Vector3(0, 0.7, 0), 2.6, 0.55)
     for prop in breakable_props.duplicate():
         if not is_instance_valid(prop):
             breakable_props.erase(prop)

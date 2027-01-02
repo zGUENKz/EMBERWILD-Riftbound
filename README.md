@@ -6,7 +6,7 @@ Explore unstable districts connected by Rifts, fight escalating encounters, asse
 
 ## Current build
 
-- **Version:** v0.23.1
+- **Version:** v0.23.2
 - **Engine:** Godot 4.8 Stable
 - **Renderer:** GL Compatibility
 - **Primary platform:** Android, landscape
@@ -105,3 +105,7 @@ The production authoring pipeline includes Pixelorama, LDtk, Blender, LMMS and A
 - Office objects and city characters use small markers with invisible touch areas.
 - Sanctum exits are Art Deco arches: an animated Rift tear and a lit home door.
 - Each district crossing shows its own picture (sky-tram, pressure lift, repeating corridor).
+
+### Breakables (v0.23.2)
+- New crate and urn art for all four districts (`assets/props/break/`).
+- Breaking plays crack, flash and shatter with pieces cut from the artwork (`scripts/break_fx.gd`). Hit rules and drops are unchanged.

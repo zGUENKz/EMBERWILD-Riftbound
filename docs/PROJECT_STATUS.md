@@ -123,3 +123,7 @@ Detective office, Vanta City, Sanctum doors, persistent death count, endings. Of
 ## v0.23.1 graphics pass
 
 Character art, office/city markers, Sanctum door models and `assets/brand/passage_1..3.png` crossing pictures. No system or control changes. Not yet validated on a physical Android device.
+
+## v0.23.2 breakables
+
+New container art and break effects. No rule changes. Not yet validated on a physical Android device.
