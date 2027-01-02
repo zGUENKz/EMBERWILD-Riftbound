@@ -684,11 +684,11 @@ func _run() -> void:
         var stage_camera: Camera3D = roguelite.get("camera")
         roguelite.set("current_firearm_id", "birdseye_sniper")
         roguelite.call("_process", 1.0)
-        _expect(stage_camera != null and is_equal_approx(stage_camera.size, float(Arsenal.firearm("birdseye_sniper").get("camera_view_size", 17.0))), "Bird's Eye Sniper expands orthographic battlefield visibility")
+        _expect(stage_camera != null and is_equal_approx(stage_camera.size, float(Arsenal.firearm("birdseye_sniper").get("camera_view_size", 17.0)) * roguelite.VIEW_SCALE), "Bird's Eye Sniper expands orthographic battlefield visibility")
         _expect(is_equal_approx(float(Arsenal.firearm("birdseye_sniper").get("projectile_lifetime", 0.0)), 3.2), "Bird's Eye Sniper projectile has extended long-range travel time")
         roguelite.set("current_firearm_id", "broadsider_pistol")
         roguelite.call("_process", 1.0)
-        _expect(stage_camera != null and is_equal_approx(stage_camera.size, 17.0), "Camera smoothly returns to standard framing after leaving the sniper")
+        _expect(stage_camera != null and is_equal_approx(stage_camera.size, 17.0 * roguelite.VIEW_SCALE), "Camera smoothly returns to standard framing after leaving the sniper")
         var archive_scene: PackedScene = load("res://scenes/cloudreach_archive_zone.tscn")
         _expect(archive_scene != null, "Post-boss central refuge is a dedicated loadable PackedScene")
         var stage_player: CharacterBody3D = roguelite.get("player")
@@ -849,6 +849,26 @@ func _run() -> void:
                 if not ResourceLoader.exists("res://assets/backdrops/%s%s.png" % [view_name, suffix]):
                     missing_views.append(view_name + suffix)
         _expect(missing_views.is_empty(), "Every district has a painted backdrop: %s" % str(missing_views))
+        var city: Node3D = roguelite.get("world_root").get_node_or_null("CityScape")
+        _expect(city != null and city.get("walls").size() > 20, "Rooms are enclosed by city walls")
+        if city != null:
+            var blocked := 0
+            for wall in city.get("walls"):
+                var box: AABB = wall["box"]
+                for link in roguelite.get("world_root").get_children():
+                    if str(link.name).begins_with("Room Link Bridge"):
+                        # The walking line down the middle of each bridge must stay open.
+                        var length: float = (link.get_child(1) as CollisionShape3D).shape.size.z
+                        var tip: Vector3 = link.transform * Vector3(0, 0.9, length * 0.5)
+                        var tail: Vector3 = link.transform * Vector3(0, 0.9, -length * 0.5)
+                        if box.intersects_segment(tail, tip) != null:
+                            blocked += 1
+            _expect(blocked == 0, "No wall closes a walkway between rooms")
+            var near_wall: Dictionary = city.get("walls").filter(func(w: Dictionary) -> bool: return w["near"])[0]
+            var room: Rect2 = near_wall["room"]
+            city.call("refresh", Vector3(room.get_center().x, 0.1, room.get_center().y))
+            var faded: StandardMaterial3D = near_wall["mesh"].material_override
+            _expect(is_equal_approx(faded.albedo_color.a, 0.1), "Camera-side walls turn 90% see-through while inside a room")
         boss_test.queue_free()
         _expect(roguelite.get("fire_unlocked") == false and roguelite.get("volt_unlocked") == false, "A new run starts with melee only")
         _expect(roguelite.get_node_or_null("CloudreachStageWorld").find_child("TRAVELLING_MERCHANT_STALL", true, false) != null, "Randomized merchant room builds a recognizable supply stall")

@@ -131,3 +131,7 @@ New container art and break effects. No rule changes. Not yet validated on a phy
 ## v0.23.2 breakables
 
 New crate/urn art per district, distinct melee/shot/blast break effects, idle glint. One hit still breaks a container; drops unchanged. Not yet validated on a physical Android device.
+
+## v0.24.0 city districts
+
+Rooms have shop-front walls (new collision), central streets, street furniture, walkway lamps and towers around the route (`scripts/city_scape.gd`, art from `tools/pixel_art/build_city.py`). Walls hiding the player and camera-side walls of the current room turn 90% transparent. Camera view is 15% wider. Room sizes and generation unchanged. Not yet validated on a physical Android device (frame rate and wall transparency in particular).

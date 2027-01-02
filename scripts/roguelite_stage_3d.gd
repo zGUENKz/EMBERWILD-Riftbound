@@ -13,6 +13,8 @@ const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const EnemyScript = preload("res://scripts/enemy_3d.gd")
 const SpriteActor = preload("res://scripts/sprite_actor.gd")
 const RiftBackdrop = preload("res://scripts/rift_backdrop.gd")
+const CityScape = preload("res://scripts/city_scape.gd")
+const VIEW_SCALE := 1.15 # Pulled back a little so districts read as larger.
 var look_counter := 0
 var room_centers: Dictionary = {}
 var room_sizes: Dictionary = {}
@@ -293,6 +295,7 @@ func _build_world() -> void:
 
     _populate_procedural_room_cover()
     _populate_stage_loot()
+    CityScape.new().build(world_root, _stage_theme())
 
 
 func _build_lighting() -> void:
@@ -339,7 +342,7 @@ func _box(label: String, at: Vector3, dimensions: Vector3, tint: Color, solid: b
     var stage := _stage_theme()
     if label.begins_with("Room floor"):
         var shade := Color(0.78, 0.77, 0.76) if tint.get_luminance() > 0.55 else Color(0.64, 0.64, 0.7)
-        mesh_node.material_override = MapTheme.material(stage, "floor_a", shade)
+        mesh_node.material_override = MapTheme.material(stage, "floor_a", shade, 5.0)
     elif label.begins_with("Room medallion"):
         mesh_node.material_override = MapTheme.material(stage, "inlay", Color.WHITE, 3.0)
     elif label.contains("brass border") or label.contains("portal") or label.contains("glass") or label.contains("crystal") or label.contains("core") or label.contains("beacon") or label.contains("aperture"):
@@ -358,7 +361,7 @@ func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: V
     var mesh := BoxMesh.new()
     mesh.size = Vector3(dimensions.x, 0.72, dimensions.y)
     mesh_node.mesh = mesh
-    mesh_node.material_override = MapTheme.material(_stage_theme(), "floor_b")
+    mesh_node.material_override = MapTheme.material(_stage_theme(), "floor_b", Color.WHITE, 5.0)
     corridor.add_child(mesh_node)
 
     var collision := CollisionShape3D.new()
@@ -424,7 +427,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     bridge_mesh.size = Vector3(9.0, 0.72, length + 1.6)
     var bridge_visual := MeshInstance3D.new()
     bridge_visual.mesh = bridge_mesh
-    bridge_visual.material_override = MapTheme.material(_stage_theme(), "floor_b")
+    bridge_visual.material_override = MapTheme.material(_stage_theme(), "floor_b", Color.WHITE, 5.0)
     bridge_body.add_child(bridge_visual)
 
     var bridge_collision := CollisionShape3D.new()
@@ -2230,7 +2233,7 @@ func _process(delta: float) -> void:
     if is_instance_valid(room_notice):
         room_notice.visible = room_notice.text != "" and not victory
     if is_instance_valid(camera):
-        var target_camera_size := float(Arsenal.firearm(current_firearm_id).get("camera_view_size", 17.0)) if not in_archive_zone else 17.0
+        var target_camera_size := float(Arsenal.firearm(current_firearm_id).get("camera_view_size", 17.0)) * VIEW_SCALE if not in_archive_zone else 17.0
         camera.size = lerpf(camera.size, target_camera_size, minf(1.0, delta * 4.0))
     _refresh_run_ui()
 
