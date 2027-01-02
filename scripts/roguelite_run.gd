@@ -42,6 +42,7 @@ var checkpoint_room_id: String = "entrance"
 var checkpoint_activations: int = 0
 var checkpoint_activated: bool = false
 var boss_defeated: bool = false
+var purged_rooms: Array = [] # combat areas emptied this district; breaks the Guardian seal
 var save_point_id: String = ""
 var run_active: bool = false
 
@@ -63,6 +64,7 @@ func begin_run(run_seed: int = -1, selected_stage: int = 0) -> void:
     checkpoint_activations = 0
     checkpoint_activated = false
     boss_defeated = false
+    purged_rooms = []
     boss_skill_point_awarded = false
     save_point_id = ""
     miniboss_vigor_claimed = false
@@ -385,6 +387,18 @@ func can_travel_to(room_id: String) -> bool:
     if room_id == "rift_sanctum" and not boss_defeated: return false
     return room_id in current.get("links", [])
 
+## Physical presence is authoritative: a player who reaches a room by any walkway
+## is in it, even when the campaign graph has no direct link.
+func arrive_at(room_id: String) -> bool:
+    if room_id == "rift_sanctum" or not ROOM_IDS.has(room_id):
+        return false
+    current_room_id = room_id
+    for index in range(rooms.size()):
+        if str(rooms[index].get("id", "")) == room_id:
+            rooms[index]["visited"] = true
+            break
+    return true
+
 func travel_to(room_id: String) -> bool:
     if not can_travel_to(room_id): return false
     current_room_id = room_id
@@ -579,6 +593,7 @@ func complete_stage() -> bool:
     checkpoint_activations = 0
     checkpoint_activated = false
     boss_defeated = false
+    purged_rooms = []
     boss_skill_point_awarded = false
     miniboss_vigor_claimed = false
     boss_equipment_reward_kind = ""
@@ -630,6 +645,7 @@ func checkpoint_save_data() -> Dictionary:
         "save_point_id": save_point_id,
         "stage_index": stage_index,
         "current_room_id": current_room_id,
+        "purged_rooms": purged_rooms.duplicate(),
         "seed_value": seed_value,
         "map_seed_value": map_seed_value,
         "merchant_room_id": merchant_room_id,
@@ -802,6 +818,8 @@ func load_checkpoint_data(data: Dictionary) -> bool:
     boss_skill_points = clampi(int(data.get("boss_skill_points", 0)), 0, 99)
     boss_skill_point_awarded = bool(data.get("boss_skill_point_awarded", false))
     current_room_id = restored_room
+    var saved_purged: Variant = data.get("purged_rooms", [])
+    purged_rooms = saved_purged.duplicate() if saved_purged is Array else []
     save_point_id = restored_point
     for index in range(rooms.size()):
         rooms[index]["visited"] = str(rooms[index].get("id", "")) == current_room_id

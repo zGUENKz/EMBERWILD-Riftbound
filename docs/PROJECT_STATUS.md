@@ -135,3 +135,11 @@ New crate/urn art per district, distinct melee/shot/blast break effects, idle gl
 ## v0.24.0 city districts
 
 Rooms have shop-front walls (new collision), central streets, street furniture, walkway lamps and towers around the route (`scripts/city_scape.gd`, art from `tools/pixel_art/build_city.py`). Walls hiding the player and camera-side walls of the current room turn 90% transparent. Camera view is 15% wider. Room sizes and generation unchanged. Not yet validated on a physical Android device (frame rate and wall transparency in particular).
+
+## v0.25.0 Guardian seal, SAFE zone, sky islands
+
+- Room presence is physical (`RoguelikeRun.arrive_at`): entering a room by any walkway counts, so the Guardian always spawns and SAFE always registers.
+- The Guardian room is sealed until combat_01, junction, west_gallery, east_foundry and elite (those with enemies) are cleared once per district. Saved in the checkpoint data (`purged_rooms`).
+- SAFE autosaves on every arrival, has a floor ring, beacons, sign and minimap colour, and keeps hostiles out.
+- Cloudreach scenery is now floating islands, clouds and balloons; walkways have kerbs and no longer z-fight with room floors.
+- Not tested on a physical Android device.

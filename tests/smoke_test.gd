@@ -778,6 +778,7 @@ func _run() -> void:
         roguelite.get("run_model").set("boss_defeated", false)
         roguelite.get("run_model").set("current_room_id", "junction")
         roguelite.set("active_room_id", "junction")
+        stage_player.global_position = roguelite.get("room_centers")["combat_01"] + Vector3(0, 0.1, 0)
         roguelite.call("_on_region_body_entered", stage_player, "combat_01")
         await process_frame
         _expect(roguelite.get("active_room_id") == "combat_01", "Physical gate transition enters the first combat room")
@@ -991,6 +992,14 @@ func _run() -> void:
         roguelite.set("active_room_id", "checkpoint")
         var guardian_center: Vector3 = roguelite.get("room_centers").get("guardian", Vector3.ZERO)
         stage_player_for_props.global_position = guardian_center + Vector3(0, 0.1, 0)
+        roguelite.call("_sync_room_region_from_position")
+        _expect(roguelite.call("guardian_sealed") and not roguelite.get("enemies").any(func(enemy: Node3D) -> bool: return is_instance_valid(enemy) and bool(enemy.get("is_boss"))), "Guardian stays sealed while combat areas are uncleared")
+        model.set("purged_rooms", ["seal_broken"])
+        model.set("checkpoint_activated", false)
+        model.set("current_room_id", "checkpoint")
+        roguelite.call("_enter_room", "checkpoint", true)
+        _expect(model.get("checkpoint_activated"), "Arriving in SAFE autosaves without clearing any area first")
+        roguelite.set("active_room_id", "checkpoint")
         roguelite.call("_sync_room_region_from_position")
         _expect(str(model.get("current_room_id")) == "guardian" and roguelite.get("enemies").any(func(enemy: Node3D) -> bool: return is_instance_valid(enemy) and bool(enemy.get("is_boss"))), "Entering the Guardian room through room-position detection spawns the boss")
         # Isolate this physical-Sigil regression fixture from any earlier mastery tests.

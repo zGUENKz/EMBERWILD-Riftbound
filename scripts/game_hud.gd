@@ -143,7 +143,12 @@ func _draw_minimap(box: Rect2) -> void:
             for piece in Geometry2D.intersect_polygons(shape, view):
                 # Zero-area slivers at the view edge cannot be triangulated.
                 if not Geometry2D.triangulate_polygon(piece).is_empty():
-                    draw_colored_polygon(piece, Color(Art.MUTED, 0.45))
+                    var shade := Color(Art.MUTED, 0.45)
+                    if room_id == "checkpoint":
+                        shade = Color(0.35, 0.95, 0.6, 0.8)
+                    elif room_id == "guardian":
+                        shade = Color(0.9, 0.3, 0.35, 0.7)
+                    draw_colored_polygon(piece, shade)
     for enemy in stage.get("enemies"):
         if is_instance_valid(enemy):
             var at: Vector2 = to_map.call(Vector2(enemy.global_position.x, enemy.global_position.z))

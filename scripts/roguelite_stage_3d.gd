@@ -362,6 +362,7 @@ func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: V
     mesh.size = Vector3(dimensions.x, 0.72, dimensions.y)
     mesh_node.mesh = mesh
     mesh_node.material_override = MapTheme.material(_stage_theme(), "floor_b", Color.WHITE, 5.0)
+    mesh_node.position.y = -0.012
     corridor.add_child(mesh_node)
 
     var collision := CollisionShape3D.new()
@@ -376,6 +377,7 @@ func _build_corridor_piece(corridor_name: String, center: Vector3, dimensions: V
     inlay_mesh.material = _material(Color("#c49a5b"), 0.48)
     inlay.mesh = inlay_mesh
     inlay.position = Vector3(0, 0.395, 0)
+    inlay.visible = false
     corridor.add_child(inlay)
  
 func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
@@ -428,6 +430,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     var bridge_visual := MeshInstance3D.new()
     bridge_visual.mesh = bridge_mesh
     bridge_visual.material_override = MapTheme.material(_stage_theme(), "floor_b", Color.WHITE, 5.0)
+    bridge_visual.position.y = -0.02
     bridge_body.add_child(bridge_visual)
 
     var bridge_collision := CollisionShape3D.new()
@@ -442,6 +445,7 @@ func _build_room_link_bridge(from_room_id: String, to_room_id: String) -> void:
     inlay_mesh.material = _material(Color("#c49a5b"), 0.48)
     bridge_inlay.mesh = inlay_mesh
     bridge_inlay.position = Vector3(0, 0.395, 0)
+    bridge_inlay.visible = false
     bridge_body.add_child(bridge_inlay)
 
 func _populate_procedural_room_cover() -> void:
@@ -722,7 +726,7 @@ func _build_room_gates() -> void:
 func _on_region_body_entered(body: Node3D, room_id: String) -> void:
     if body != player or victory or active_room_id == room_id:
         return
-    if not run_model.call("travel_to", room_id):
+    if not run_model.call("arrive_at", room_id):
         return
     _enter_room(room_id)
  
@@ -738,11 +742,11 @@ func _sync_room_region_from_position() -> void:
         var size: Vector2 = room_sizes.get(room_id, Vector2.ZERO)
         # Polling complements Area3D signals so a missed body_entered event
         # cannot strand the player before SAFE or the Guardian encounter.
-        if absf(player_position.x - center.x) > size.x * 0.42:
+        if absf(player_position.x - center.x) > size.x * 0.46:
             continue
-        if absf(player_position.z - center.z) > size.y * 0.42:
+        if absf(player_position.z - center.z) > size.y * 0.46:
             continue
-        if run_model.call("travel_to", room_id):
+        if run_model.call("arrive_at", room_id):
             _enter_room(room_id)
         return
 
@@ -756,6 +760,8 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     var count := int(run_model.call("get_room_encounter_count", room_id))
     if room_id == "checkpoint":
         _show_notice("SANCTUARY — REST, BANK & CHARACTER STATS")
+    elif room_id == "guardian" and guardian_sealed():
+        _show_notice("GUARDIAN SEALED — CLEAR %d MORE AREAS" % areas_left().size())
     elif room_id == "guardian":
         _show_notice("%s — DEFEAT THE GUARDIAN" % _guardian_name())
     elif room_id == "rift_sanctum":
@@ -765,11 +771,8 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     elif not initial:
         _show_notice(str(run_model.call("get_stage").get("name", "CLOUDREACH")).to_upper() + " / " + room_id.replace("_", " ").to_upper())
     if not room_cleared.has(room_id):
-        if room_id == "guardian" and not bool(run_model.get("boss_defeated")):
-            room_cleared[room_id] = false
-            _spawn_stage_enemy(room_centers[room_id] + Vector3(0, 0, -2.0), true)
-        elif room_id == "guardian":
-            room_cleared[room_id] = true
+        if room_id == "guardian":
+            pass
         elif count > 0:
             room_cleared[room_id] = false
             var composition: Array = run_model.call("get_room_encounter_composition", room_id)
@@ -783,14 +786,66 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
                     true,
                     role
                 )
+                enemies[-1].set_meta("home_room", room_id)
         else:
             room_cleared[room_id] = true
-    # The first arrival at SAFE secures the campaign automatically. Later
-    # visits remain deliberate: the player saves by choosing REST & REFILL.
-    if room_id == "checkpoint" and not bool(run_model.get("checkpoint_activated")):
+    if room_id == "guardian":
+        _wake_guardian()
+    # Reaching SAFE always secures the campaign, whatever is left uncleared.
+    if room_id == "checkpoint":
+        var first := not bool(run_model.get("checkpoint_activated"))
         if bool(run_model.call("activate_checkpoint")) and _save_profile():
-            _show_notice("FIRST SAFE ARRIVAL — CAMPAIGN AUTOSAVED")
+            _show_notice("SAFE ZONE — PROGRESS SAVED" if not first else "FIRST SAFE ARRIVAL — CAMPAIGN AUTOSAVED")
     _refresh_run_ui()
+
+## Combat areas that still hold the Guardian's seal shut.
+func areas_left() -> Array[String]:
+    var left: Array[String] = []
+    var purged: Array = run_model.get("purged_rooms")
+    for room_id in ["combat_01", "junction", "west_gallery", "east_foundry", "elite"]:
+        if not purged.has(room_id) and int(run_model.call("get_room_encounter_count", room_id)) > 0:
+            left.append(room_id)
+    return left
+
+func guardian_sealed() -> bool:
+    if bool(run_model.get("boss_defeated")) or (run_model.get("purged_rooms") as Array).has("seal_broken"):
+        return false
+    return not areas_left().is_empty()
+
+## Spawns the Guardian whenever the player is in its room and it is missing.
+func _wake_guardian() -> void:
+    if bool(run_model.get("boss_defeated")):
+        room_cleared["guardian"] = true
+        return
+    if guardian_sealed():
+        return
+    for enemy in enemies:
+        if is_instance_valid(enemy) and bool(enemy.get("is_boss")) and not enemy.is_queued_for_deletion():
+            return
+    room_cleared["guardian"] = false
+    _spawn_stage_enemy(room_centers["guardian"] + Vector3(0, 0, -2.0), true)
+
+## Marks an area purged once the last of its own hostiles falls.
+func _note_area_progress(fallen: Node3D) -> void:
+    var home := str(fallen.get_meta("home_room", ""))
+    if home.is_empty():
+        return
+    for enemy in enemies:
+        if enemy != fallen and is_instance_valid(enemy) and str(enemy.get_meta("home_room", "")) == home and not enemy.is_queued_for_deletion():
+            return
+    room_cleared[home] = true
+    var purged: Array = run_model.get("purged_rooms")
+    if purged.has(home) or purged.has("seal_broken"):
+        return
+    purged.append(home)
+    if areas_left().is_empty():
+        purged.append("seal_broken")
+        _show_notice("GUARDIAN SEAL BROKEN")
+        if active_room_id == "guardian":
+            _wake_guardian()
+    else:
+        _show_notice("AREA SECURED — %d LEFT" % areas_left().size())
+
 func _room_has_been_cleared(room_id: String) -> bool:
     return bool(room_cleared.get(room_id, false)) and room_id != "guardian"
 
@@ -949,6 +1004,7 @@ func enemy_defeated(enemy: Node3D) -> void:
     var enemy_vigor := str(enemy.get("vigor_id"))
     var death_position := enemy.global_position
     super.enemy_defeated(enemy)
+    _note_area_progress(enemy)
     if was_boss:
         _spawn_currency(death_position + Vector3(0, 0.5, 0), LootTable.roll_currency_amount(int(run_model.get("stage_index")), currency_rng, "boss"))
         run_model.call("secure_boss_rewards")
@@ -2603,16 +2659,17 @@ func _build_merchant_stall(center: Vector3) -> void:
 
 ## Position a hostile may occupy: anything inside the sanctuary is pushed out.
 func outside_sanctuary(at: Vector3) -> Vector3:
-    var room_id := str(run_model.get("merchant_room_id"))
-    if not room_centers.has(room_id):
-        return at
-    var offset: Vector3 = at - room_centers[room_id]
-    offset.y = 0.0
-    var distance := offset.length()
-    if distance >= SANCTUARY_RADIUS:
-        return at
-    var away := offset / distance if distance > 0.01 else Vector3.FORWARD
-    return at + away * (SANCTUARY_RADIUS - distance)
+    for room_id: String in [str(run_model.get("merchant_room_id")), "checkpoint"]:
+        if not room_centers.has(room_id):
+            continue
+        var offset: Vector3 = at - room_centers[room_id]
+        offset.y = 0.0
+        var distance := offset.length()
+        if distance >= SANCTUARY_RADIUS:
+            continue
+        var away := offset / distance if distance > 0.01 else Vector3.FORWARD
+        at += away * (SANCTUARY_RADIUS - distance)
+    return at
 
 func _spawn_breakable_prop(at: Vector3, is_crate: bool, drop_kind: String, drop_amount: int = 0) -> void:
     var prop := StaticBody3D.new()

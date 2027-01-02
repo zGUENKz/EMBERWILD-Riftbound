@@ -20,6 +20,9 @@ var solid_cap: StandardMaterial3D
 var ghost_front: StandardMaterial3D
 var ghost_cap: StandardMaterial3D
 var wait := 0.0
+var openings: Array = []   # gaps in the Guardian room's walls
+var seals: Array = []      # barrier bodies across them
+var warned := 0.0
 var _shared := {}      # one material per look, so decor can be merged
 
 func build(world_root: Node3D, district: int) -> void:
@@ -35,8 +38,14 @@ func build(world_root: Node3D, district: int) -> void:
         _streets(room["rect"])
         _wall_room(room)
     _street_lamps()
-    _skyline()
+    _kerbs()
+    _safe_zone()
+    if stage == 0:
+        _sky_islands()
+    else:
+        _skyline()
     _bake()
+    _build_seals()
 
 func _ghost(source: StandardMaterial3D) -> StandardMaterial3D:
     var material := source.duplicate() as StandardMaterial3D
@@ -55,7 +64,7 @@ func _collect(world_root: Node3D) -> void:
                 floors.append({"inverse": (child as Node3D).transform.affine_inverse(), "half": half, "body": child})
                 if label.begins_with("Room floor"):
                     var at: Vector3 = child.position
-                    rooms.append({"rect": Rect2(at.x - half.x, at.z - half.z, half.x * 2.0, half.z * 2.0), "floor": child})
+                    rooms.append({"rect": Rect2(at.x - half.x, at.z - half.z, half.x * 2.0, half.z * 2.0), "floor": child, "id": label.trim_prefix("Room floor ")})
 
 ## Whether any floor other than `except` lies under this point.
 func _walkable(point: Vector3, except: Node = null, margin: float = 0.0) -> bool:
@@ -87,6 +96,8 @@ func _wall_room(room: Dictionary) -> void:
                     for shift in [-step * 0.5, 0.0, step * 0.5]:
                         var probe: Vector2 = centre + side * float(across) + along * float(shift)
                         open = open or _walkable(Vector3(probe.x, 0, probe.y), room["floor"])
+                if open and str(room["id"]) == "guardian":
+                    openings.append({"at": Vector3(centre.x, 0, centre.y), "along": along, "length": step})
             if not open and run_start < 0:
                 run_start = index
             if run_start >= 0 and (open or index - run_start >= RUN):
@@ -138,7 +149,7 @@ func _bake() -> void:
     var groups := {}
     var spent: Array[Node] = []
     for child in get_children():
-        if child is StaticBody3D:
+        if child is StaticBody3D or child is Label3D:
             continue # walls change material on their own
         var meshes: Array = [child] if child is MeshInstance3D else child.get_children()
         for part: MeshInstance3D in meshes:
@@ -206,6 +217,226 @@ func _furniture(at: Vector3, along: Vector2, index: int) -> void:
             _block(item, Vector3(-0.28, 0.94, 0), Vector3(0.5, 0.48, 0.48), wood)
     item.position.y = 0.0
 
+## Low kerbs with posts along every walkway edge that hangs over open air.
+func _kerbs() -> void:
+    var stone := _flat([Color("#8d8574"), Color("#a7804a"), Color("#4f7076"), Color("#55447a")][stage])
+    var post := _flat(Color("#3a3630"))
+    for piece in floors:
+        var body: Node3D = piece["body"]
+        if str(body.name).begins_with("Room floor"):
+            continue
+        var half: Vector3 = piece["half"]
+        var long_x := half.x > half.z
+        var reach := half.x if long_x else half.z
+        var wide := half.z if long_x else half.x
+        var offset := -reach + 0.5
+        var index := 0
+        while offset < reach:
+            for side in [-1.0, 1.0]:
+                var local := Vector3(offset, 0, side * (wide - 0.12)) if long_x else Vector3(side * (wide - 0.12), 0, offset)
+                var at: Vector3 = body.transform * local
+                at.y = 0.0
+                if _walkable(at, body, 0.1):
+                    continue
+                var kerb := _block(self, at + Vector3(0, 0.07, 0), Vector3(1.02, 0.18, 0.24) if long_x else Vector3(0.24, 0.18, 1.02), stone)
+                kerb.rotation.y = body.rotation.y
+                if index % 3 == 0:
+                    _block(self, at + Vector3(0, 0.45, 0), Vector3(0.16, 0.7, 0.16), post)
+            offset += 1.0
+            index += 1
+
+## The save room is unmistakable: green ring, corner lights and a sign.
+func _safe_zone() -> void:
+    for room in rooms:
+        if str(room["id"]) != "checkpoint":
+            continue
+        var middle: Vector2 = (room["rect"] as Rect2).get_center()
+        var centre := Vector3(middle.x, 0, middle.y)
+        var green := _flat(Color("#5cf2a0"), true)
+        for index in 40:
+            var angle := TAU * index / 40.0
+            var dash := _block(self, centre + Vector3(cos(angle) * 6.0, 0.03, sin(angle) * 6.0), Vector3(0.28, 0.05, 0.7), green)
+            dash.rotation.y = -angle
+        for side in [-1.0, 1.0]:
+            for end in [-1.0, 1.0]:
+                _block(self, centre + Vector3(side * 5.5, 0.9, end * 5.5), Vector3(0.14, 1.8, 0.14), _flat(Color("#2f3038")))
+                _block(self, centre + Vector3(side * 5.5, 2.0, end * 5.5), Vector3(0.42, 0.42, 0.42), green)
+        var sign_label := Label3D.new()
+        sign_label.name = "SafeSign"
+        sign_label.text = "SAFE ZONE"
+        sign_label.font_size = 64
+        sign_label.outline_size = 16
+        sign_label.pixel_size = 0.01
+        sign_label.modulate = Color("#8dffc0")
+        sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        sign_label.position = centre + Vector3(0, 3.4, 0)
+        add_child(sign_label)
+
+## Cloudreach floats: rock under every room, little islands of houses around
+## the route, cloud banks between them and moored balloons.
+func _sky_islands() -> void:
+    var rock := _flat(Color("#8a6a58"))
+    var deep := _flat(Color("#6a5060"))
+    var grass := _flat(Color("#7fae6a"))
+    var cloud := _flat(Color("#f4f8ff"), true)
+    var cloud_shade := _flat(Color("#d4e4f8"), true)
+    var walls_tint := [_flat(Color("#e8d8b8")), _flat(Color("#c8786a")), _flat(Color("#8fb0c8"))]
+    var roof := [_flat(Color("#a8452f")), _flat(Color("#3f5f8a")), _flat(Color("#b07a30"))]
+    var window := _flat(Color("#ffe2a0"), true)
+    var bounds := Rect2(rooms[0]["rect"])
+    for room in rooms:
+        bounds = bounds.merge(room["rect"])
+        var rect: Rect2 = room["rect"]
+        var at := Vector3(rect.get_center().x, -0.75, rect.get_center().y)
+        var radius := minf(rect.size.x, rect.size.y) * 0.5
+        _rock(at, radius * 0.98, radius * 0.6, 4.0, rock)
+        _rock(at + Vector3(0, -4.0, 0), radius * 0.6, 0.5, 6.0, deep)
+    bounds = bounds.grow(22.0)
+    var random := RandomNumberGenerator.new()
+    random.seed = 977
+    var spacing := 10.0
+    for column in int(ceil(bounds.size.x / spacing)):
+        for line in int(ceil(bounds.size.y / spacing)):
+            var at := Vector3(bounds.position.x + column * spacing + random.randf_range(0.0, 3.0), 0,
+                bounds.position.y + line * spacing + random.randf_range(0.0, 3.0))
+            var radius := random.randf_range(2.4, 3.8)
+            var clear := true
+            for dx in [-1.0, 0.0, 1.0]:
+                for dz in [-1.0, 0.0, 1.0]:
+                    clear = clear and not _walkable(at + Vector3(radius * dx, 0, radius * dz), null, 1.0)
+            if not clear:
+                continue
+            var behind_clear := true
+            for distance in range(2, 22, 2):
+                for sideways in [-4.0, 0.0, 4.0]:
+                    behind_clear = behind_clear and not _walkable(at + Vector3(-distance + sideways, 0, -distance - sideways))
+            at.y = random.randf_range(-2.0, 1.5) if behind_clear else random.randf_range(-9.0, -6.0)
+            if random.randf() < 0.35:
+                _cloud(at + Vector3(0, -3.0 if behind_clear else 0.0, 0), random, cloud, cloud_shade)
+                continue
+            _block(self, at, Vector3(radius * 1.7, 0.35, radius * 1.7), grass)
+            _rock(at + Vector3(0, -0.2, 0), radius * 1.15, radius * 0.5, 2.4, rock)
+            _rock(at + Vector3(0, -2.6, 0), radius * 0.5, 0.2, 3.2, deep)
+            var pick := random.randi_range(0, 2)
+            for house in random.randi_range(1, 3):
+                var size := Vector3(random.randf_range(1.6, 2.4), random.randf_range(1.4, 3.0), random.randf_range(1.6, 2.4))
+                var spot := at + Vector3((house - 1) * 1.9, 0.17 + size.y * 0.5, random.randf_range(-1.4, 1.4))
+                _block(self, spot, size, walls_tint[(pick + house) % 3])
+                var top := MeshInstance3D.new()
+                var prism := PrismMesh.new()
+                prism.size = Vector3(size.x + 0.4, 1.0, size.z + 0.4)
+                top.mesh = prism
+                top.material_override = roof[(pick + house) % 3]
+                top.position = spot + Vector3(0, size.y * 0.5 + 0.5, 0)
+                add_child(top)
+                _block(self, spot + Vector3(0, 0, size.z * 0.5 + 0.02), Vector3(0.5, 0.6, 0.04), window)
+                _block(self, spot + Vector3(size.x * 0.5 + 0.02, 0, 0), Vector3(0.04, 0.6, 0.5), window)
+            if behind_clear and random.randf() < 0.3:
+                var lift := at + Vector3(0, random.randf_range(6.0, 8.0), 0)
+                _block(self, (at + lift) * 0.5, Vector3(0.05, lift.y - at.y, 0.05), deep)
+                var balloon := MeshInstance3D.new()
+                var ball := SphereMesh.new()
+                ball.radius = 1.3
+                ball.height = 3.0
+                ball.radial_segments = 10
+                ball.rings = 6
+                balloon.mesh = ball
+                balloon.material_override = roof[pick]
+                balloon.position = lift
+                add_child(balloon)
+
+func _rock(at: Vector3, top: float, bottom: float, depth: float, material: Material) -> void:
+    var mesh := MeshInstance3D.new()
+    var cone := CylinderMesh.new()
+    cone.top_radius = top
+    cone.bottom_radius = bottom
+    cone.height = depth
+    cone.radial_segments = 7
+    cone.rings = 1
+    mesh.mesh = cone
+    mesh.material_override = material
+    mesh.position = at - Vector3(0, depth * 0.5, 0)
+    add_child(mesh)
+
+func _cloud(at: Vector3, random: RandomNumberGenerator, light: Material, shade: Material) -> void:
+    for index in 5:
+        var puff := MeshInstance3D.new()
+        var ball := SphereMesh.new()
+        ball.radius = random.randf_range(1.3, 2.4)
+        ball.height = ball.radius
+        ball.radial_segments = 10
+        ball.rings = 5
+        puff.mesh = ball
+        puff.material_override = light if index % 2 == 0 else shade
+        puff.position = at + Vector3((index - 2) * 1.7, random.randf_range(-0.3, 0.5), random.randf_range(-1.2, 1.2))
+        add_child(puff)
+
+## Closes the Guardian's doorways, unless doing so would strand another room.
+func _build_seals() -> void:
+    var glow := _flat(Color(0.75, 0.3, 1.0, 0.45), true)
+    glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    var boxes: Array = []
+    for gap in openings:
+        var along: Vector2 = gap["along"]
+        var length: float = gap["length"]
+        var size := Vector3(length, 2.4, 0.3) if along.x > 0.0 else Vector3(0.3, 2.4, length)
+        boxes.append(AABB(gap["at"] + Vector3(0, 1.2, 0) - size * 0.5, size))
+    if boxes.is_empty() or not unreachable(boxes, "guardian").is_empty():
+        return
+    for box: AABB in boxes:
+        var body := StaticBody3D.new()
+        body.name = "Guardian seal"
+        body.position = box.get_center()
+        add_child(body)
+        _block(body, Vector3.ZERO, box.size, glow)
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = box.size
+        collision.shape = shape
+        body.add_child(collision)
+        seals.append(body)
+
+## Rooms that cannot be walked to from the entrance with these extra blockers.
+func unreachable(blockers: Array, skip: String = "") -> Array:
+    var cell := 1.5
+    var solid: Array = blockers.duplicate()
+    for wall in walls:
+        solid.append(wall["box"])
+    var blocked := {}
+    for box: AABB in solid:
+        var grown := box.grow(0.35)
+        for x in range(ceili(grown.position.x / cell), floori(grown.end.x / cell) + 1):
+            for z in range(ceili(grown.position.z / cell), floori(grown.end.z / cell) + 1):
+                blocked[Vector2i(x, z)] = true
+    var waiting := {}
+    for room in rooms:
+        if str(room["id"]) != skip:
+            waiting[str(room["id"])] = room["rect"]
+    var start: Vector2 = (waiting.get("entrance", rooms[0]["rect"]) as Rect2).get_center()
+    var queue: Array[Vector2i] = [Vector2i(roundi(start.x / cell), roundi(start.y / cell))]
+    var seen := {queue[0]: true}
+    var head := 0
+    while head < queue.size() and not waiting.is_empty():
+        var here := queue[head]
+        head += 1
+        var flat := Vector2(here) * cell
+        for id in waiting.keys():
+            if (waiting[id] as Rect2).grow(-2.0).has_point(flat):
+                waiting.erase(id)
+        for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+            var next := here + step
+            if seen.has(next) or blocked.has(next):
+                continue
+            seen[next] = true
+            if _walkable(Vector3(next.x * cell, 0, next.y * cell)):
+                queue.append(next)
+    return waiting.keys()
+
+func set_sealed(sealed: bool) -> void:
+    for body: StaticBody3D in seals:
+        body.visible = sealed
+        (body.get_child(1) as CollisionShape3D).set_deferred("disabled", not sealed)
+
 func _street_lamps() -> void:
     var iron := _flat(Color("#2a2c34"))
     var light := _flat([Color("#ffe6a8"), Color("#ffc86a"), Color("#a8f4e8"), Color("#d890ff")][stage], true)
@@ -252,7 +483,7 @@ func _skyline() -> void:
             var clear := true
             for dx in [-0.5, 0.0, 0.5]:
                 for dz in [-0.5, 0.0, 0.5]:
-                    clear = clear and not _walkable(at + Vector3(width * dx, 0, depth * dz), null, 2.0)
+                    clear = clear and not _walkable(at + Vector3(width * dx, 0, depth * dz), null, 1.0)
             if not clear:
                 continue
             var tall := true
@@ -290,4 +521,14 @@ func _process(delta: float) -> void:
     var world := get_parent()
     var game: Node = world.get_parent() if world != null else null
     if game != null and is_instance_valid(game.get("player")):
-        refresh((game.get("player") as Node3D).global_position)
+        var at: Vector3 = (game.get("player") as Node3D).global_position
+        refresh(at)
+        var sealed: bool = game.call("guardian_sealed")
+        set_sealed(sealed)
+        warned -= 0.1
+        if sealed and warned <= 0.0:
+            for body: StaticBody3D in seals:
+                if Vector2(at.x - body.position.x, at.z - body.position.z).length() < 2.5:
+                    warned = 4.0
+                    game.call("_show_notice", "GUARDIAN SEALED — CLEAR %d MORE AREAS" % (game.call("areas_left") as Array).size())
+                    break
