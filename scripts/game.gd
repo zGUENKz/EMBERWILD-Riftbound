@@ -93,8 +93,11 @@ func _ready() -> void:
     button_style.set_corner_radius_all(0)
     audio_manager = AudioManager.new()
     add_child(audio_manager)
-    audio_manager.set_music_enabled(false)
-    audio_manager.set_sfx_enabled(false)
+    var settings: Dictionary = SaveSystem.load_game()
+    music_setting = bool(settings.get("music_on", true))
+    sfx_setting = bool(settings.get("sfx_on", true))
+    audio_manager.set_music_enabled(music_setting)
+    audio_manager.set_sfx_enabled(sfx_setting)
     _build_title_menu()
 
 func _load_progress() -> void:
@@ -105,8 +108,8 @@ func _load_progress() -> void:
     camp_level = maxi(1, int(data.get("camp_level", 1)))
     weapon_level = maxi(1, int(data.get("weapon_level", 1)))
     potions = maxi(0, int(data.get("potions", 0)))
-    music_setting = false
-    sfx_setting = false
+    music_setting = bool(data.get("music_on", true))
+    sfx_setting = bool(data.get("sfx_on", true))
 
 func _save_progress() -> void:
     var data := {
@@ -115,8 +118,8 @@ func _save_progress() -> void:
         "camp_level": camp_level,
         "weapon_level": weapon_level,
         "potions": potions,
-        "music_enabled": audio_manager.music_enabled if is_instance_valid(audio_manager) else music_setting,
-        "sfx_enabled": audio_manager.sfx_enabled if is_instance_valid(audio_manager) else sfx_setting,
+        "music_on": audio_manager.music_enabled if is_instance_valid(audio_manager) else music_setting,
+        "sfx_on": audio_manager.sfx_enabled if is_instance_valid(audio_manager) else sfx_setting,
         "max_health": player.max_health if is_instance_valid(player) else 60
     }
     if not SaveSystem.save_game(data):
@@ -312,15 +315,10 @@ func _build_title_menu() -> void:
     settings_title.add_theme_font_size_override("font_size", 15)
     settings_title.add_theme_color_override("font_color", Color("#f0d69c"))
     settings_panel.add_child(settings_title)
-    var audio_notice := Label.new()
-    audio_notice.text = "AUDIO PLAYBACK\nDISABLED FOR REVIEW\n\nDISPLAY OPTIONS NOT YET\nEXPOSED IN THIS BUILD"
-    audio_notice.position = Vector2(10, 48)
-    audio_notice.size = Vector2(155, 76)
-    audio_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    audio_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    audio_notice.add_theme_font_size_override("font_size", 8)
-    audio_notice.add_theme_color_override("font_color", Color("#d9bd87"))
-    settings_panel.add_child(audio_notice)
+    settings_music_button = _button(settings_panel, "MUSIC: ON" if audio_manager.music_enabled else "MUSIC: OFF", Vector2(17, 54), Vector2(141, 26))
+    settings_music_button.pressed.connect(_toggle_music)
+    settings_sfx_button = _button(settings_panel, "SFX: ON" if audio_manager.sfx_enabled else "SFX: OFF", Vector2(17, 86), Vector2(141, 26))
+    settings_sfx_button.pressed.connect(_toggle_sfx)
     var back := _button(settings_panel, "BACK", Vector2(17, 128), Vector2(141, 24))
     back.pressed.connect(_close_title_subpanel)
     settings_panel.visible = false
@@ -832,9 +830,11 @@ func _set_touch_move(direction_name: String, pressed: bool) -> void:
 func _toggle_music() -> void:
     var enabled: bool = not audio_manager.music_enabled
     audio_manager.set_music_enabled(enabled)
-    music_button.text = "MUSIC: ON" if enabled else "MUSIC: OFF"
+    var music_caption := "MUSIC: ON" if enabled else "MUSIC: OFF"
+    if is_instance_valid(music_button):
+        music_button.text = music_caption
     if is_instance_valid(settings_music_button):
-        settings_music_button.text = music_button.text
+        settings_music_button.text = music_caption
     music_setting = enabled
     _save_progress()
 
@@ -846,9 +846,11 @@ func _toggle_inventory() -> void:
 func _toggle_sfx() -> void:
     var enabled: bool = not audio_manager.sfx_enabled
     audio_manager.set_sfx_enabled(enabled)
-    sfx_button.text = "SFX: ON" if enabled else "SFX: OFF"
+    var sfx_caption := "SFX: ON" if enabled else "SFX: OFF"
+    if is_instance_valid(sfx_button):
+        sfx_button.text = sfx_caption
     if is_instance_valid(settings_sfx_button):
-        settings_sfx_button.text = sfx_button.text
+        settings_sfx_button.text = sfx_caption
     sfx_setting = enabled
     _save_progress()
 

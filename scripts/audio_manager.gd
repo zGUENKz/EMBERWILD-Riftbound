@@ -18,8 +18,8 @@ const SFX_PATHS := {
     "death": "res://assets/audio/runtime/death.ogg"
 }
 const SFX_POOL_SIZE := 6
-# Audio is intentionally muted during the visual/gameplay redesign. Re-enable only after user review.
-const AUDIO_ENABLED := false
+# Re-enabled with the user's approval (2027-01-02).
+const AUDIO_ENABLED := true
 
 var music_enabled := false
 var sfx_enabled := false
@@ -49,10 +49,9 @@ func _ready() -> void:
         add_child(player)
         sfx_players.append(player)
 
-func set_music_enabled(_enabled: bool) -> void:
-    music_enabled = false
-    if is_instance_valid(music_player):
-        music_player.stop()
+func set_music_enabled(enabled: bool) -> void:
+    music_enabled = enabled and AUDIO_ENABLED
+    _sync_music()
 
 func set_music_mode(mode: String) -> void:
     if mode == "camp" or mode == "expedition":
@@ -61,11 +60,12 @@ func set_music_mode(mode: String) -> void:
             music_player.pitch_scale = 1.0 if mode == "camp" else 0.965
             music_player.volume_db = -15.0 if mode == "camp" else -12.5
 
-func set_sfx_enabled(_enabled: bool) -> void:
-    sfx_enabled = false
-    for player in sfx_players:
-        if is_instance_valid(player):
-            player.stop()
+func set_sfx_enabled(enabled: bool) -> void:
+    sfx_enabled = enabled and AUDIO_ENABLED
+    if not sfx_enabled:
+        for player in sfx_players:
+            if is_instance_valid(player):
+                player.stop()
 
 func play_sfx(kind: String) -> void:
     if not AUDIO_ENABLED or not sfx_enabled or sfx_players.is_empty():

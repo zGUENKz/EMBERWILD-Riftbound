@@ -680,7 +680,8 @@ func _run() -> void:
         roguelite.set("dodge_remaining", 0.0)
         roguelite.set("dodge_cooldown_remaining", 0.0)
         roguelite.set("player_invulnerability", 0.0)
-        _expect(roguelite.get("audio_manager").get("sfx_players").is_empty(), "Playable roguelite stage keeps all audio playback disabled")
+        _expect(roguelite.get("audio_manager").get("sfx_players").size() == 6 and roguelite.get("audio_manager").get("sfx_enabled"), "Playable roguelite stage has sound effects enabled")
+        _expect((roguelite.get("player_sprite").get("data")["anims"] as Dictionary).has_all(["run", "aim", "cast", "stagger", "respawn", "interact", "pickup"]), "Detective atlas carries every extra animation")
         var stage_camera: Camera3D = roguelite.get("camera")
         roguelite.set("current_firearm_id", "birdseye_sniper")
         roguelite.call("_process", 1.0)
@@ -1443,8 +1444,8 @@ func _run() -> void:
         _expect(world_root != null and world_root.get_node_or_null("BlenderCloudreachArtDecoKit") != null, "Blender GLB is parented under the stationary district root")
         var preview_audio: Node = visual_slice.get("audio_manager")
         var preview_music: AudioStreamPlayer = preview_audio.get("music_player")
-        _expect(not preview_audio.get("music_enabled") and not preview_audio.get("sfx_enabled") and not preview_music.playing and preview_music.stream == null, "3D field test keeps audio stopped and does not load streams")
-        _expect(preview_audio.get("sfx_players").is_empty() and preview_audio.get("sfx_streams").is_empty(), "3D field test allocates no SFX players or audio streams")
+        _expect(preview_audio.get("music_enabled") and preview_music.stream != null, "3D field test loads the imported music stream")
+        _expect(preview_audio.get("sfx_players").size() == 6 and preview_audio.get("sfx_streams").size() == 11, "3D field test loads every sound effect")
         if world_root != null:
             _expect(world_root.position.is_zero_approx(), "World root starts at a fixed world-space origin")
         if slice_joystick != null:

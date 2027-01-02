@@ -58,6 +58,6 @@ static func load_game() -> Dictionary:
         "camp_level": clampi(int(data.get("camp_level", 1)), 1, 100),
         "weapon_level": clampi(int(data.get("weapon_level", 1)), 1, 100),
         "potions": clampi(int(data.get("potions", 0)), 0, 999),
-        "music_enabled": bool(data.get("music_enabled", true)),
-        "sfx_enabled": bool(data.get("sfx_enabled", true))
+        "music_on": bool(data.get("music_on", true)),
+        "sfx_on": bool(data.get("sfx_on", true))
     }

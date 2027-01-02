@@ -105,6 +105,8 @@ func _refresh() -> void:
             var planar := Vector2((body as CharacterBody3D).velocity.x, (body as CharacterBody3D).velocity.z)
             if planar.length() > 0.35 and anims.has("walk"):
                 current = "walk"
+            if planar.length() > 5.0 and anims.has("run"):
+                current = "run"
         anim = current
     if not anims.has(current):
         current = "idle"
@@ -121,7 +123,7 @@ func _refresh() -> void:
         var span := end - first_frame + 1
         index = first_frame + mini(span - 1, int(clock / duration * span))
     else:
-        index = int(loop_clock * (10.0 if current == "walk" else 4.0)) % frames.size()
+        index = int(loop_clock * (12.0 if current == "run" else (10.0 if current == "walk" else 4.0))) % frames.size()
     var f: Array = frames[index]
     region_rect = Rect2(f[0], f[1], f[2], f[3])
     offset = Vector2(f[4], -(f[5] + f[3]))

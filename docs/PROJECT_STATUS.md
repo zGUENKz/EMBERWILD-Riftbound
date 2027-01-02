@@ -143,3 +143,9 @@ Rooms have shop-front walls (new collision), central streets, street furniture, 
 - SAFE autosaves on every arrival, has a floor ring, beacons, sign and minimap colour, and keeps hostiles out.
 - Cloudreach scenery is now floating islands, clouds and balloons; walkways have kerbs and no longer z-fight with room floors.
 - Not tested on a physical Android device.
+
+## v0.26.0 detective animations and audio
+
+- Audio re-enabled with the user's approval (2027-01-02): music and SFX, with MUSIC/SFX switches in title Settings (`music_on`, `sfx_on`). This replaces the earlier mute rule for the existing imported OGG files.
+- Detective atlas gains run, aim, cast, stagger, respawn, interact and pickup in 8 directions (`tools/pixel_art/append_detective_anims.py`). Visual only; controls and timings are unchanged.
+- Not tested on a physical Android device; audio has not been listened to.

@@ -159,6 +159,11 @@ func _update_player_sprite() -> void:
 func _melee_arc() -> void:
     VfxLib.spawn(self, "slash", player.global_position + Vector3(0, 0.9, 0), 4.3, 0.22, true, player_facing)
 
+## Flavour poses never cut off an attack or dodge already playing.
+func animate_player_if_free(anim_name: String, seconds: float) -> void:
+    if is_instance_valid(player_sprite) and not player_sprite.is_busy():
+        animate_player(anim_name, seconds)
+
 func animate_player(anim_name: String, seconds: float) -> void:
     if is_instance_valid(player_sprite):
         player_sprite.call("play", anim_name, seconds)
@@ -315,6 +320,8 @@ func take_player_damage(amount: int) -> void:
     if player_invulnerability > 0.0 or player_health <= 0:
         return
     player_health = maxi(0, player_health - amount)
+    if player_health > 0:
+        animate_player("stagger", 0.28)
     audio_manager.call("play_sfx", "hit")
     player_invulnerability = 0.72
 

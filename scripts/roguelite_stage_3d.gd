@@ -205,6 +205,10 @@ func _ready() -> void:
     _refresh_run_ui()
     # Runs while the loading card still covers the screen.
     _warm_district_art()
+    animate_player("respawn", 0.8)
+    var settings: Dictionary = preload("res://scripts/save_system.gd").load_game()
+    audio_manager.call("set_music_enabled", bool(settings.get("music_on", true)))
+    audio_manager.call("set_sfx_enabled", bool(settings.get("sfx_on", true)))
 
 func _seed_run_random_streams() -> void:
     var content_seed := int(run_model.get("seed_value"))
@@ -795,6 +799,7 @@ func _enter_room(room_id: String, initial: bool = false) -> void:
     if room_id == "checkpoint":
         var first := not bool(run_model.get("checkpoint_activated"))
         if bool(run_model.call("activate_checkpoint")) and _save_profile():
+            audio_manager.call("play_sfx", "camp")
             _show_notice("SAFE ZONE — PROGRESS SAVED" if not first else "FIRST SAFE ARRIVAL — CAMPAIGN AUTOSAVED")
     _refresh_run_ui()
 
@@ -840,6 +845,7 @@ func _note_area_progress(fallen: Node3D) -> void:
     purged.append(home)
     if areas_left().is_empty():
         purged.append("seal_broken")
+        audio_manager.call("play_sfx", "rift")
         _show_notice("GUARDIAN SEAL BROKEN")
         if active_room_id == "guardian":
             _wake_guardian()
@@ -1859,6 +1865,7 @@ func _update_interaction_target() -> void:
 func _interact() -> void:
     if interaction_target.is_empty() or interaction_open:
         return
+    animate_player_if_free("interact", 0.35)
     if interaction_target == "archive_portal":
         _enter_archive_zone()
         return
@@ -2422,6 +2429,7 @@ func perform_melee() -> void:
         return
     melee_cooldown = float(Arsenal.MELEE["sky_hook"]["cooldown"])
     animate_player("attack", 0.34)
+    audio_manager.call("play_sfx", "attack")
     _melee_arc()
     var skills: Dictionary = run_model.get("special_skills")
     for enemy in enemies.duplicate():
@@ -2461,6 +2469,7 @@ func fire_weapon() -> void:
     magazine_ammo[current_firearm_id] = current_magazine - 1
     fire_cooldown = float(firearm.get("cooldown", 0.4))
     animate_player("attack", 0.26)
+    audio_manager.call("play_sfx", "fire")
     var pellet_count := int(firearm.get("pellets", 1))
     var spread := float(firearm.get("spread", 0.0))
     var specialist_id := "weapon_specialist:" + current_firearm_id
@@ -2528,6 +2537,8 @@ func _ensure_ammo_for_unlocked_weapons(fill_magazine: bool = true) -> void:
         if not ammo_reserves.has(ammo_type):
             ammo_reserves[ammo_type] = int(firearm.get("starting_reserve", 0))
 func select_firearm(firearm_id: String) -> bool:
+    if equipped_firearms.has(firearm_id) and firearm_id != current_firearm_id:
+        animate_player_if_free("aim", 0.4)
     if reload_in_progress or not equipped_firearms.has(firearm_id) or not Arsenal.FIREARMS.has(firearm_id):
         return false
     current_firearm_id = firearm_id
@@ -2580,7 +2591,8 @@ func cast_volt() -> void:
         return
     salts -= cost
     volt_cooldown = float(vigor.get("cooldown", 3.0))
-    animate_player("attack", 0.4)
+    animate_player("cast", 0.45)
+    audio_manager.call("play_sfx", "volt")
     var radius := float(vigor.get("radius", 4.0))
     var damage := int(vigor.get("damage", 20))
     if current_vigor_id == "possession":
@@ -2717,6 +2729,8 @@ func _pickup_equip_slot(equipped_items: Array, selected_item_id: String, request
     return selected_slot if selected_slot >= 0 else 0
 
 func collect_item_pickup(kind: String, item_id: String = "", amount: int = 0, replace_slot: int = -1) -> void:
+    animate_player_if_free("pickup", 0.35)
+    audio_manager.call("play_sfx", "pickup")
     match kind:
         "health":
             player_health = mini(_max_player_health(), player_health + 28)
