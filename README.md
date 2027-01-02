@@ -6,7 +6,7 @@ Explore unstable districts connected by Rifts, fight escalating encounters, asse
 
 ## Current build
 
-- **Version:** v0.23.0
+- **Version:** v0.23.1
 - **Engine:** Godot 4.8 Stable
 - **Renderer:** GL Compatibility
 - **Primary platform:** Android, landscape
@@ -99,3 +99,9 @@ The production authoring pipeline includes Pixelorama, LDtk, Blender, LMMS and A
 - Broad atmospheric inspiration only; no copied characters, locations, logos or proprietary game assets.
 - Prefer reusable scenes/resources, consistent asset folders and centralized data definitions.
 - Keep gameplay rules independent of replaceable visual assets.
+
+### Graphics pass (v0.23.1)
+- Story characters redrawn at the detective sprite's proportions; the office uses the real detective sprite.
+- Office objects and city characters use small markers with invisible touch areas.
+- Sanctum exits are Art Deco arches: an animated Rift tear and a lit home door.
+- Each district crossing shows its own picture (sky-tram, pressure lift, repeating corridor).

@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const Art = preload("res://scripts/hud_art.gd")
 const MIN_SECONDS := 1.4
+const PASSAGE_SECONDS := 2.6 # Long enough to take in the crossing picture.
 const DISTRICTS := [
     {"art": "cloudreach", "name": "CLOUDREACH", "sub": "THE SKYWARD PARADISE", "tint": Color("#96c8eb"),
         "tip": "SAVE AT A SAFE REST OR THE RIFT SANCTUM. DEATH ENDS THE WHOLE CAMPAIGN."},
@@ -37,7 +38,13 @@ func _ready() -> void:
     card.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(card)
     var picture := TextureRect.new()
-    picture.texture = load("res://assets/brand/loading_%s.png" % info["art"])
+    # Crossings between districts have their own picture of the way travelled.
+    var crossing := "res://assets/brand/passage_%d.png" % district
+    if not passage.is_empty() and ResourceLoader.exists(crossing):
+        picture.texture = load(crossing)
+        picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    else:
+        picture.texture = load("res://assets/brand/loading_%s.png" % info["art"])
     picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -102,8 +109,9 @@ func _process(delta: float) -> void:
         return
     # One slow load frame must not eat the whole minimum display time.
     elapsed += minf(delta, 0.05)
-    fill.offset_right = -120.0 + 240.0 * clampf(elapsed / MIN_SECONDS, 0.0, 1.0)
-    if elapsed >= MIN_SECONDS:
-        card.modulate.a = clampf(1.0 - (elapsed - MIN_SECONDS) / 0.25, 0.0, 1.0)
-        if elapsed >= MIN_SECONDS + 0.25:
+    var duration := MIN_SECONDS if passage.is_empty() else PASSAGE_SECONDS
+    fill.offset_right = -120.0 + 240.0 * clampf(elapsed / duration, 0.0, 1.0)
+    if elapsed >= duration:
+        card.modulate.a = clampf(1.0 - (elapsed - duration) / 0.25, 0.0, 1.0)
+        if elapsed >= duration + 0.25:
             queue_free()

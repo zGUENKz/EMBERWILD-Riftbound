@@ -119,3 +119,7 @@ Latest inspected push workflows for baseline commit `dc5e312daf9dfcc39a18cb20949
 ## v0.23.0 — story hub (2027-01-02)
 
 Detective office, Vanta City, Sanctum doors, persistent death count, endings. Office and city are tap screens built from rendered art. Verified by the headless smoke suite and desktop screenshots; not yet tested on a physical Android device. Story dialogue is a first draft.
+
+## v0.23.1 graphics pass
+
+Character art, office/city markers, Sanctum door models and `assets/brand/passage_1..3.png` crossing pictures. No system or control changes. Not yet validated on a physical Android device.

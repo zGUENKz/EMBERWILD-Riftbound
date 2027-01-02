@@ -2838,29 +2838,98 @@ func _build_sanctum_doors() -> void:
         door.name = "RiftDoor" if onward else "HomeDoor"
         door.position = DOOR_SPOTS[door_id]
         archive_zone.add_child(door)
-        var frame_color := Color("#c29448")
-        var leaf_color := Color("#5a1c9a") if onward else Color("#6e4a30")
-        for part in [[Vector3(-0.95, 1.3, 0), Vector3(0.2, 2.6, 0.3), frame_color], [Vector3(0.95, 1.3, 0), Vector3(0.2, 2.6, 0.3), frame_color],
-                [Vector3(0, 2.7, 0), Vector3(2.1, 0.2, 0.3), frame_color], [Vector3(0, 1.3, 0), Vector3(1.7, 2.6, 0.12), leaf_color]]:
-            var mesh := MeshInstance3D.new()
-            var box := BoxMesh.new()
-            box.size = part[1]
-            mesh.mesh = box
-            mesh.position = part[0]
-            var material := StandardMaterial3D.new()
-            material.albedo_color = part[2]
-            material.emission_enabled = onward and part[2] == leaf_color
-            material.emission = leaf_color
-            mesh.material_override = material
-            door.add_child(mesh)
+        _build_deco_arch(door)
+        if onward:
+            _build_rift_tear(door)
+        else:
+            _build_home_leaf(door)
         var sign_label := Label3D.new()
         sign_label.text = ("GO DEEPER" if int(run_model.get("stage_index")) < int(run_model.call("get_stage_count")) - 1 else "CLOSE THE CASE") if onward else "HOME"
-        sign_label.font_size = 40
+        sign_label.font_size = 56
+        sign_label.outline_size = 14
         sign_label.pixel_size = 0.008
         sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        sign_label.position = Vector3(0, 3.2, 0)
+        sign_label.position = Vector3(0, 3.95, 0)
         sign_label.modulate = Color("#d9a0ff") if onward else Color("#ffd27a")
         door.add_child(sign_label)
+
+## Fluted columns under a stepped Art Deco crown.
+func _build_deco_arch(door: Node3D) -> void:
+    var brass := Color("#c29448")
+    var shade := Color("#6e5228")
+    var stone := Color("#243447")
+    for side in [-1.0, 1.0]:
+        _door_part(door, Vector3(side * 1.08, 0.12, 0), Vector3(0.55, 0.24, 0.55), stone)
+        _door_part(door, Vector3(side * 1.08, 1.34, 0), Vector3(0.34, 2.2, 0.34), stone)
+        for flute in [-0.09, 0.0, 0.09]:
+            _door_part(door, Vector3(side * 1.08 + flute, 1.34, 0.18), Vector3(0.035, 2.0, 0.03), brass)
+        _door_part(door, Vector3(side * 1.08, 2.52, 0), Vector3(0.46, 0.14, 0.46), brass)
+        _door_part(door, Vector3(side * 0.88, 1.3, 0), Vector3(0.07, 2.6, 0.24), shade)
+    for tier in [[2.70, 2.55, 0.22, stone], [2.84, 2.5, 0.06, brass], [3.01, 1.8, 0.28, stone], [3.18, 1.75, 0.06, brass], [3.33, 1.0, 0.24, stone], [3.48, 0.95, 0.06, brass]]:
+        _door_part(door, Vector3(0, tier[0], 0), Vector3(tier[1], tier[2], 0.36), tier[3])
+    var keystone := _door_part(door, Vector3(0, 2.98, 0.22), Vector3(0.28, 0.28, 0.08), brass)
+    keystone.rotation_degrees.z = 45.0
+    for ray in [-52.0, -26.0, 26.0, 52.0]:
+        var spoke := _door_part(door, Vector3(sin(deg_to_rad(ray)) * 0.42, 2.72 + cos(deg_to_rad(ray)) * 0.3, 0.2), Vector3(0.04, 0.34, 0.03), brass)
+        spoke.rotation_degrees.z = -ray
+
+## A jagged tear that breathes, with shards turning around it.
+func _build_rift_tear(door: Node3D) -> void:
+    _door_part(door, Vector3(0, 1.3, -0.08), Vector3(1.7, 2.6, 0.08), Color("#12081f"))
+    var tear := Node3D.new()
+    tear.name = "Tear"
+    tear.position = Vector3(0, 1.35, 0)
+    door.add_child(tear)
+    for piece in [[0.0, 0.0, 0.82, 12.0], [0.08, 0.58, 0.55, -8.0], [-0.07, -0.55, 0.6, 5.0], [-0.03, 0.98, 0.32, 15.0], [0.05, -0.98, 0.34, -12.0]]:
+        var outer := _door_part(tear, Vector3(piece[0], piece[1], 0), Vector3(piece[2], piece[2], 0.05), Color("#7a22c8"), 0.9)
+        outer.rotation_degrees.z = 45.0 + piece[3]
+        var core := _door_part(tear, Vector3(piece[0], piece[1], 0.05), Vector3(piece[2] * 0.45, piece[2] * 0.45, 0.04), Color("#efc8ff"), 1.4)
+        core.rotation_degrees.z = 45.0 + piece[3]
+    var breathe := tear.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+    breathe.tween_property(tear, "scale", Vector3(1.14, 1.03, 1.0), 0.7)
+    breathe.tween_property(tear, "scale", Vector3(0.82, 0.97, 1.0), 0.7)
+    var orbit := Node3D.new()
+    orbit.position = Vector3(0, 1.35, 0.14)
+    door.add_child(orbit)
+    for index in 7:
+        var angle := TAU * index / 7.0
+        var shard := _door_part(orbit, Vector3(cos(angle) * 0.62, sin(angle) * 0.9, 0), Vector3(0.08, 0.16, 0.04), Color("#c66bff"), 1.2)
+        shard.rotation = Vector3(0, 0, angle)
+    var turn := orbit.create_tween().set_loops()
+    turn.tween_property(orbit, "rotation:z", TAU, 6.0).from(0.0)
+
+## Panelled double door with warm light behind its window.
+func _build_home_leaf(door: Node3D) -> void:
+    var wood := Color("#6e4a30")
+    var dark := Color("#4a2f1e")
+    var brass := Color("#d9a845")
+    _door_part(door, Vector3(0, 1.3, 0), Vector3(1.7, 2.6, 0.1), wood)
+    _door_part(door, Vector3(0, 1.3, 0.06), Vector3(0.03, 2.6, 0.02), dark)
+    for side in [-1.0, 1.0]:
+        _door_part(door, Vector3(side * 0.42, 0.62, 0.06), Vector3(0.58, 0.86, 0.03), dark)
+        _door_part(door, Vector3(side * 0.42, 1.82, 0.06), Vector3(0.58, 1.08, 0.03), brass)
+        _door_part(door, Vector3(side * 0.42, 1.82, 0.08), Vector3(0.48, 0.98, 0.03), Color("#ffd27a"), 0.8)
+        _door_part(door, Vector3(side * 0.42, 1.82, 0.1), Vector3(0.035, 0.98, 0.02), dark)
+        _door_part(door, Vector3(side * 0.42, 1.82, 0.1), Vector3(0.48, 0.035, 0.02), dark)
+        _door_part(door, Vector3(side * 0.1, 1.15, 0.12), Vector3(0.07, 0.24, 0.07), brass)
+    _door_part(door, Vector3(0, 0.03, 0.55), Vector3(1.5, 0.05, 0.8), Color("#7a2e36"))
+
+func _door_part(parent: Node3D, at: Vector3, dimensions: Vector3, color: Color, glow: float = 0.0) -> MeshInstance3D:
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = dimensions
+    mesh.mesh = box
+    mesh.position = at
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.8
+    if glow > 0.0:
+        material.emission_enabled = true
+        material.emission = color
+        material.emission_energy_multiplier = glow
+    mesh.material_override = material
+    parent.add_child(mesh)
+    return mesh
 
 ## One optional find per district: a lost memory, or the missing man in the safe room.
 func _sync_story_marker() -> String:

@@ -6,13 +6,15 @@ const Story = preload("res://scripts/story_state.gd")
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const RogueliteRun = preload("res://scripts/roguelite_run.gd")
 const RogueliteProfileStore = preload("res://scripts/roguelite_save_store.gd")
+const DETECTIVE_FEET := Vector2(222, 145)
+const DETECTIVE_SCALE := 0.38
 const PROFILE_PATH := "user://emberwild_roguelite_profile.json"
 
 const SPOTS := [
     ["board", "BOARD", Vector2(142, 59)], ["desk", "DESK", Vector2(199, 96)],
-    ["evidence", "EVIDENCE", Vector2(240, 70)], ["files", "FILES", Vector2(201, 38)],
-    ["locker", "LOCKER", Vector2(388, 121)], ["sofa", "SOFA", Vector2(286, 156)],
-    ["tv", "TV", Vector2(110, 114)], ["door", "DOOR", Vector2(70, 132)],
+    ["evidence", "EVIDENCE", Vector2(240, 70)], ["files", "FILES", Vector2(201, 50)],
+    ["locker", "LOCKER", Vector2(388, 121)], ["sofa", "SOFA", Vector2(286, 148)],
+    ["tv", "TV", Vector2(110, 114)], ["door", "DOOR", Vector2(79, 124)],
 ]
 const PEOPLE := [
     ["inspector", "DUARTE", Vector2(44, 206), "TWELVE MISSING THIS MONTH. I CAN'T FOLLOW THEM IN. YOU CAN."],
@@ -58,6 +60,7 @@ func show_office() -> void:
     picture.texture = load("res://assets/story/office_%d.png" % wear)
     header.text = "DETECTIVE OFFICE  ·  DEATHS %d" % int(state["deaths"])
     _clear_spots()
+    _add_detective()
     var cat := TextureButton.new()
     cat.name = "Cat"
     cat.texture_normal = load("res://assets/story/cat_%d.png" % wear)
@@ -66,11 +69,70 @@ func show_office() -> void:
     cat.pressed.connect(_on_spot.bind("cat"))
     spots_root.add_child(cat)
     for spot in SPOTS:
-        var button := _button(spots_root, spot[1], Vector2(spot[2]) - Vector2(20, 7), Vector2(40, 13))
-        button.add_theme_font_size_override("font_size", 5)
-        button.modulate = Color(1, 1, 1, 0.85)
+        var button := _marker(spot[1], spot[2])
         button.name = "Spot_" + str(spot[0])
         button.pressed.connect(_on_spot.bind(spot[0]))
+
+## The same sprite the player controls, standing in the room and breathing.
+func _add_detective() -> void:
+    var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/detective.json"))
+    if not parsed is Dictionary:
+        push_error("Missing sprite sheet: detective")
+        return
+    var sheet: Texture2D = load("res://assets/sprites/detective.png")
+    var frames: Array[AtlasTexture] = []
+    var rects: Array = parsed["anims"]["idle"]["0"]
+    var canvas := Vector2(96, 144)
+    for i in rects.size():
+        var r: Array = rects[i]
+        var frame := AtlasTexture.new()
+        frame.atlas = sheet
+        frame.region = Rect2(r[0], r[1], r[2], r[3])
+        # Pad every frame to one canvas so the feet stay planted.
+        var left: float = canvas.x * 0.5 + float(r[4])
+        var top: float = canvas.y - 8.0 + float(r[5])
+        frame.margin = Rect2(left, top, canvas.x - float(r[2]), canvas.y - float(r[3]))
+        frames.append(frame)
+    var figure := _texture_rect(spots_root, DETECTIVE_FEET - Vector2(canvas.x * 0.5, canvas.y - 8.0) * DETECTIVE_SCALE, canvas * DETECTIVE_SCALE)
+    figure.name = "Detective"
+    figure.texture = frames[0]
+    var breathing := figure.create_tween().set_loops()
+    for frame in frames:
+        breathing.tween_callback(figure.set_texture.bind(frame))
+        breathing.tween_interval(0.25)
+
+## A small gold diamond with a caption; the touch area around it is invisible.
+func _marker(caption: String, at: Vector2) -> Button:
+    var button := _hotspot(at - Vector2(17, 9), Vector2(34, 24))
+    var diamond := ColorRect.new()
+    diamond.color = Color("#ffd27a")
+    diamond.size = Vector2(4, 4)
+    diamond.pivot_offset = Vector2(2, 2)
+    diamond.position = Vector2(15, 6)
+    diamond.rotation = PI / 4.0
+    diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    button.add_child(diamond)
+    _caption(button, caption, Vector2(0, 11), 34.0, 5)
+    return button
+
+func _hotspot(at: Vector2, dimensions: Vector2) -> Button:
+    var button := Button.new()
+    for kind in ["normal", "hover", "focus"]:
+        button.add_theme_stylebox_override(kind, StyleBoxEmpty.new())
+    var pressed := StyleBoxFlat.new()
+    pressed.bg_color = Color(1.0, 0.82, 0.48, 0.18)
+    pressed.set_corner_radius_all(4)
+    button.add_theme_stylebox_override("pressed", pressed)
+    spots_root.add_child(button)
+    button.position = at
+    button.size = dimensions
+    return button
+
+func _caption(parent: Node, text: String, at: Vector2, width: float, font_size: int) -> void:
+    var label := _label(parent, at, Vector2(width, font_size + 3), font_size, Color("#ede3c8"))
+    label.text = text
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func show_city() -> void:
     view = "city"
@@ -79,9 +141,10 @@ func show_city() -> void:
     header.text = "VANTA CITY"
     _clear_spots()
     for person in PEOPLE:
-        var figure := _texture_rect(spots_root, Vector2(person[2]) - Vector2(22, 60), Vector2(44, 58))
+        var figure := _texture_rect(spots_root, Vector2(person[2]) - Vector2(28, 70), Vector2(56, 76))
         figure.texture = load("res://assets/story/%s.png" % person[0])
-        var button := _button(spots_root, person[1], Vector2(person[2]) - Vector2(30, 0), Vector2(60, 20))
+        _caption(spots_root, person[1], Vector2(person[2]) + Vector2(-30, 6), 60.0, 6)
+        var button := _hotspot(Vector2(person[2]) - Vector2(28, 70), Vector2(56, 86))
         button.pressed.connect(_open.bind(person[1], person[3], person[0]))
     var back := _button(spots_root, "OFFICE", Vector2(8, 244), Vector2(90, 22))
     back.pressed.connect(show_office)
@@ -210,8 +273,6 @@ func _label(parent: Node, at: Vector2, dimensions: Vector2, font_size: int, colo
 func _button(parent: Node, caption: String, at: Vector2, dimensions: Vector2) -> Button:
     var button := Button.new()
     button.text = caption
-    button.position = at
-    button.size = dimensions
     button.add_theme_font_override("font", Art.font("bold"))
     button.add_theme_font_size_override("font_size", 7)
     for kind in ["normal", "hover", "pressed", "focus"]:
@@ -222,4 +283,6 @@ func _button(parent: Node, caption: String, at: Vector2, dimensions: Vector2) ->
         box.set_corner_radius_all(3)
         button.add_theme_stylebox_override(kind, box)
     parent.add_child(button)
+    button.position = at
+    button.size = dimensions
     return button
