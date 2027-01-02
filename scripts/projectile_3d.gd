@@ -103,7 +103,7 @@ func _physics_process(delta: float) -> void:
         prop_offset.y = 0.0
         if prop_offset.length() <= hit_radius + 0.22 and vertical_gap <= 1.1:
             _impact(global_position)
-            prop.call("take_hit", 1)
+            prop.call("take_hit", 1, "shot", direction)
             _burst(global_position, null, prop)
             queue_free()
             return
@@ -134,7 +134,7 @@ func _burst(center: Vector3, direct: Node3D = null, struck_prop: Node3D = null) 
             continue
         var at := Vector3(prop.global_position.x, 1.0, prop.global_position.z)
         if from.distance_to(at) <= splash_radius:
-            prop.call("take_hit", 1)
+            prop.call("take_hit", 1, "blast", at - from)
 
 
 func _distance_squared_to_segment(point: Vector3, segment_start: Vector3, segment_end: Vector3) -> float:

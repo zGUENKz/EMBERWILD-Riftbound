@@ -4,9 +4,9 @@ extends Node3D
 
 const Vfx = preload("res://scripts/vfx.gd")
 const GRAVITY := 13.0
-const CRACK_SECONDS := 0.07
+const CRACK_SECONDS := 0.09
 const FLASH_SECONDS := 0.05
-const LIFETIME := 1.5
+const LIFETIME := 2.2
 const SPARKS := [
     {"crate": Color("#e0a862"), "urn": Color("#f4efe0"), "glow": Color("#8fd8ff")},
     {"crate": Color("#e8bc50"), "urn": Color("#d8485c"), "glow": Color("#ffd27a")},
@@ -15,6 +15,11 @@ const SPARKS := [
 ]
 
 static var _dot: ImageTexture
+static var _star: ImageTexture
+static var _ring: ImageTexture
+
+var source := "melee"
+var flashes: Array = [] # short-lived swipe, star and shockwave sprites
 
 var art: Dictionary
 var atlas: Texture2D
@@ -36,6 +41,30 @@ static func dot() -> ImageTexture:
         _dot = ImageTexture.create_from_image(image)
     return _dot
 
+## Four-point sparkle.
+static func star() -> ImageTexture:
+    if _star == null:
+        var image := Image.create(17, 17, false, Image.FORMAT_RGBA8)
+        for y in 17:
+            for x in 17:
+                var dx := absf(x - 8.0)
+                var dy := absf(y - 8.0)
+                if dx * dy <= 3.0 and dx + dy <= 8.0 or dx + dy <= 3.0:
+                    image.set_pixel(x, y, Color.WHITE)
+        _star = ImageTexture.create_from_image(image)
+    return _star
+
+static func ring() -> ImageTexture:
+    if _ring == null:
+        var image := Image.create(48, 48, false, Image.FORMAT_RGBA8)
+        for y in 48:
+            for x in 48:
+                var radius := Vector2(x - 23.5, y - 23.5).length()
+                if radius <= 23.5 and radius >= 20.0:
+                    image.set_pixel(x, y, Color.WHITE)
+        _ring = ImageTexture.create_from_image(image)
+    return _ring
+
 func _ready() -> void:
     var frame: Array = art["frame"]
     body = _sprite(atlas, Rect2(float(frame[0]) + 2.0, 0, frame[0], frame[1]))
@@ -47,6 +76,7 @@ func _process(delta: float) -> void:
     age += delta
     if not shattered:
         var frame: Array = art["frame"]
+        body.position = lean + Vector3(randf_range(-0.05, 0.05), 0, randf_range(-0.05, 0.05))
         if age >= CRACK_SECONDS:
             body.region_rect.position.x = (float(frame[0]) + 2.0) * 2.0
             body.scale = Vector3(1.1, 1.12, 1.0)
@@ -70,6 +100,11 @@ func _process(delta: float) -> void:
         node.position = (bit["ground"] as Vector3) + Vector3(0, height, 0) + lean
         node.rotation.z += float(bit["spin"]) * delta
         node.modulate.a = clampf((float(bit["life"]) - age) / 0.35, 0.0, 1.0)
+    for flash in flashes:
+        var node: Sprite3D = flash["node"]
+        var t := clampf((age - float(flash["born"])) / float(flash["time"]), 0.0, 1.0)
+        node.scale = (flash["from"] as Vector3).lerp(flash["to"], 1.0 - (1.0 - t) * (1.0 - t))
+        node.modulate.a = float(flash["alpha"]) * (1.0 - t * t)
     if is_instance_valid(stain):
         stain.modulate.a = 0.5 * clampf((LIFETIME - age) / 0.6, 0.0, 1.0)
     if age >= LIFETIME:
@@ -78,7 +113,9 @@ func _process(delta: float) -> void:
 func _shatter() -> void:
     shattered = true
     body.queue_free()
-    Vfx.spawn(self, "impact_cannon" if kind == "crate" else "impact_shotgun", global_position + Vector3(0, 0.6, 0), 2.6, 0.24)
+    _impact_mark()
+    if source != "melee":
+        Vfx.spawn(self, "impact_shotgun", global_position + Vector3(0, 0.6, 0), 1.6, 0.2)
     var colors: Dictionary = SPARKS[clampi(stage, 0, SPARKS.size() - 1)]
     for shard in art["shards"]:
         var node := _sprite(atlas, Rect2(shard[0], shard[1], shard[2], shard[3]))
@@ -99,6 +136,7 @@ func _shatter() -> void:
         var glowing := index >= 14
         var velocity := out * randf_range(1.0, 4.2) + push * randf_range(0.5, 3.0) + Vector3(0, randf_range(2.0, 5.5), 0)
         _throw(chip, Vector3.ZERO, randf_range(0.25, 0.8), velocity, randf_range(-14.0, 14.0), 0.35 if glowing else 1.0, randf_range(0.5, 1.1))
+    _district_scatter(colors)
     # Dust rolling outward along the floor.
     for index in 8:
         var puff := _sprite(dot(), Rect2(0, 0, 2, 2))
@@ -114,6 +152,75 @@ func _shatter() -> void:
     stain.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
     stain.modulate = Color(0.08, 0.05, 0.08, 0.5)
     stain.position = Vector3(0, 0.03, 0)
+
+## The blow itself: a swipe for the hook, a piercing star for a bullet,
+## and a shockwave on the floor either way.
+func _impact_mark() -> void:
+    var heart := Vector3(0, 0.6, 0) + lean * 1.2
+    if source == "melee":
+        for index in 2:
+            var swipe := _sprite(dot(), Rect2(0, 0, 2, 2))
+            swipe.pixel_size = 0.5
+            swipe.position = heart + Vector3(0, index * 0.16 - 0.08, 0)
+            var line := swipe.transform
+            swipe.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+            swipe.transform = line
+            swipe.rotation_degrees = Vector3(0, 45, -34 + index * 12)
+            _flash(swipe, Vector3(0.4, 0.2, 1), Vector3(2.8 - index * 0.8, 0.09, 1), 0.22, 1.0)
+    else:
+        var burst := _sprite(star(), Rect2(0, 0, 17, 17))
+        burst.position = heart
+        burst.modulate = Color("#fff3c0")
+        _flash(burst, Vector3.ONE * 2.0, Vector3.ONE * 7.0 if source == "blast" else Vector3.ONE * 4.5, 0.18, 1.0)
+        # Debris punched out of the far side.
+        for index in 10:
+            var streak := _sprite(dot(), Rect2(0, 0, 2, 2))
+            streak.modulate = Color("#ffe6a0")
+            streak.pixel_size = 0.04
+            var velocity := push * randf_range(5.0, 9.0) + Vector3(randf_range(-1.2, 1.2), randf_range(0.2, 2.0), randf_range(-1.2, 1.2))
+            _throw(streak, Vector3.ZERO, 0.6, velocity, 0.0, 0.3, age + randf_range(0.18, 0.35))
+    var wave := _sprite(ring(), Rect2(0, 0, 48, 48))
+    wave.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+    wave.axis = Vector3.AXIS_Y
+    wave.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+    wave.pixel_size = 0.045
+    wave.position = Vector3(0, 0.06, 0)
+    _flash(wave, Vector3.ONE * 0.3, Vector3.ONE * (1.7 if source == "blast" else 1.25), 0.32, 0.75)
+
+func _flash(node: Sprite3D, from: Vector3, to: Vector3, time: float, alpha: float) -> void:
+    node.scale = from
+    flashes.append({"node": node, "born": age, "time": time, "from": from, "to": to, "alpha": alpha})
+
+## What was inside differs by district: paper, coins, water or rift wisps.
+func _district_scatter(colors: Dictionary) -> void:
+    var district := clampi(stage, 0, SPARKS.size() - 1)
+    var tones: Array = [
+        [Color("#fff6e0"), Color("#cfe4ff")], [Color("#ffd860"), Color("#fff0b0")],
+        [Color("#8fe8f0"), Color("#d8ffff")], [Color("#c66bff"), Color("#f0c8ff")],
+    ][district]
+    for index in 12:
+        var piece := _sprite(dot(), Rect2(0, 0, 2, 2))
+        piece.modulate = tones[index % 2]
+        piece.pixel_size = randf_range(0.04, 0.07)
+        var out := Vector3(cos(TAU * index / 12.0), 0, sin(TAU * index / 12.0))
+        match district:
+            0: # loose paper drifting down
+                piece.scale = Vector3(1.6, 1.1, 1)
+                _throw(piece, out * 0.2, 0.9, out * randf_range(0.8, 2.0) + Vector3(0, randf_range(2.0, 3.5), 0), randf_range(-6.0, 6.0), 0.18, randf_range(1.2, LIFETIME))
+            1: # coins ringing as they bounce
+                _throw(piece, out * 0.1, 0.7, out * randf_range(1.5, 3.0) + Vector3(0, randf_range(3.0, 5.0), 0), randf_range(-12.0, 12.0), 1.1, randf_range(0.9, 1.6))
+            2: # a splash of seawater
+                piece.scale = Vector3(0.8, 1.5, 1)
+                _throw(piece, out * 0.15, 0.5, out * randf_range(2.0, 3.6) + Vector3(0, randf_range(2.5, 4.5), 0), 0.0, 1.4, randf_range(0.45, 0.8))
+            _: # wisps that rise instead of falling
+                piece.scale = Vector3(1, 1.8, 1)
+                _throw(piece, out * 0.3, 0.3, out * 0.4 + Vector3(0, randf_range(0.8, 1.8), 0), 0.0, -0.12, randf_range(0.8, 1.6))
+    # Bright sparkles where it stood.
+    for index in 5:
+        var glint := _sprite(star(), Rect2(0, 0, 17, 17))
+        glint.modulate = colors["glow"]
+        glint.position = lean + Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 1.3), randf_range(-0.4, 0.4))
+        _flash(glint, Vector3.ONE * randf_range(1.0, 2.0), Vector3.ZERO, randf_range(0.35, 0.7), 1.0)
 
 func _throw(node: Sprite3D, ground: Vector3, height: float, velocity: Vector3, spin: float, weight: float, life: float) -> void:
     node.position = ground + Vector3(0, height, 0) + lean
